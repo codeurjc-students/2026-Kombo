@@ -509,12 +509,12 @@ The server and the client have unit, integration and system tests. The system te
 
 The Selenium tests share their setup in `E2ETestSupport`: headless Chrome with a fixed window size, clicks without scroll animation, and a screenshot and the HTML of the page of every failed test in `backend/target/e2e-failures` (in CI, the `e2e-failures` artifact of the run).
 
-Statistics (25 November 2026; the screenshots below are from Phase 2):
+Statistics (25 November 2026; the screenshots below are from Phase 3):
 
 | | Server | Client | Total |
 | :--- | :---: | :---: | :---: |
 | Number of tests | 242 (92 unit, 118 integration and REST API system, 32 Selenium) | 283 (252 unit, 31 integration) | 525 |
-| Line coverage | 92.9 % (JaCoCo, `./mvnw verify`) | 97.5 % (unit tests, `npm run test:coverage`) | |
+| Line coverage | 92.8 % (JaCoCo, `./mvnw verify`) | 97.8 % (unit tests, `npm run test:coverage`) | |
 
 ![Server tests execution](images/tests-backend.png)
 
@@ -604,15 +604,27 @@ Each phase ends with a version of the application, published as a GitHub release
 
 | Version | Date | Features |
 | :--- | :--- | :--- |
-| 0.1 | Not published yet | Basic features (MVP): see [Features](functionalities.md) |
+| 0.0.1 | 28 November 2026 | Test release, to check the release process before version 0.1 (same features as version 0.1) |
+| 0.1 | 28 November 2026 | Basic features (MVP): see [Features](functionalities.md) |
 
-To publish a release:
+The code of each Git tag has the version of its release, and `main` has the version that is being developed. For this, the version of `backend/pom.xml`, `frontend/package.json` and the image of `docker/docker-compose.yml` change just before and just after each release. As `main` is protected, both changes are done with pull requests. To publish a release (for example `0.1.0`):
 
 1. Merge into `main` all the pull requests of the version, with the full quality control in green.
-2. In `CHANGELOG.md`, move the changes of `[Unreleased]` to a section with the version and date (in a pull request).
-3. In GitHub, *Releases → Draft a new release*: create the tag (for example `0.1.0`) on `main`, use the version as title and the changelog section as description, and press *Publish release*.
+2. Pull request *before the release* (for example, branch `prepare-release-0.1.0`):
+   - `backend/pom.xml`: version `0.1.0` (it was `0.1.0-SNAPSHOT`).
+   - `frontend/package.json`: version `0.1.0` (`npm version 0.1.0 --no-git-tag-version` in `frontend`, which also changes `package-lock.json`).
+   - `docker/docker-compose.yml`: image `deliaml10/kombo:0.1`.
+   - `CHANGELOG.md`: the changes of `[Unreleased]` move to a section `[0.1.0]` with the date, and the date goes in the table above.
+3. In GitHub, *Releases → Draft a new release*: create the tag `0.1.0` on `main`, use the version as title and the changelog section as description, and press *Publish release*. No other pull request is merged between step 2 and this step.
 4. The Continuous delivery workflow publishes the images `deliaml10/kombo:0.1.0`, `deliaml10/kombo:0.1` and `deliaml10/kombo:latest` and the Compose artifacts `deliaml10/kombo-compose:0.1.0`, `deliaml10/kombo-compose:0.1` and `deliaml10/kombo-compose:latest`. Check it in *Actions* and in DockerHub.
 5. Try it: `docker compose -f oci://docker.io/deliaml10/kombo-compose:0.1.0 up -d` and open https://localhost.
+6. Pull request *after the release* (for example, branch `post-release-0.1.0`), with the next version:
+   - `backend/pom.xml`: version `0.2.0-SNAPSHOT`.
+   - `frontend/package.json`: version `0.2.0`.
+   - `docker/docker-compose.yml`: image `deliaml10/kombo:0.2` (it exists when version 0.2 is published; until then, `docker-compose-dev.yml` runs the development version).
+   - `CHANGELOG.md`: a new empty `[Unreleased]` section.
+
+Before version 0.1, the test release 0.0.1 was published with the same steps (`0.0.1`, image `deliaml10/kombo:0.0`), to check the process.
 
 ## Running and editing the code
 
@@ -625,24 +637,29 @@ cd 2026-Kombo
 
 ### Configuration (environment variables)
 
-Secrets are never in the code. The application reads them from environment variables or from a `.env` file in the root of the repository, which Git ignores. Create it from the example and change the values:
+Secrets are never in the code. The application reads them from environment variables or from a `.env` file in the root of the repository, which Git ignores. Where it is needed depends on how the application is run:
+
+- **From the code** (server with `./mvnw spring-boot:run` and database with `docker/docker-compose-db.yml`, see [Running the application](#running-the-application)): the `.env` file **is required**, because the server and the database have no default values for the secrets.
+- **With the Compose files of the application** (`docker/docker-compose.yml` and `docker/docker-compose-dev.yml`, see [Running with Docker](#running-with-docker)) and with the published Compose file ([Execution](execution.md)): the `.env` file **is optional**. Without it, they use default values only meant for a local computer; with `--env-file .env`, they use your own values.
+
+To create it, copy the example and change the values:
 
 ```
 cp .env.example .env
 ```
 
-| Variable | Required | Description |
-| :--- | :---: | :--- |
-| `KOMBO_DB_PASSWORD` | Yes | Password of the MySQL `root` user (the database container is created with it) |
-| `KOMBO_DB_URL`, `KOMBO_DB_USERNAME` | No | JDBC URL and user of the database (default `jdbc:mysql://localhost:3306/kombo` and `root`) |
-| `KOMBO_ADMIN_EMAIL` | No | Email of the administrator (default `admin@kombo.com`) |
-| `KOMBO_ADMIN_PASSWORD_HASH` | Yes | BCrypt hash of the password of the administrator. In `.env`, every `$` is written as `$$` (see below) |
-| `KOMBO_JWT_SECRET` | Yes | Key used to sign the session JWT, at least 32 characters (for example `openssl rand -base64 48`) |
-| `KOMBO_JWT_EXPIRATION` | No | Duration of the session, ISO-8601 format (default `PT2H`, 2 hours) |
-| `KOMBO_SSL_KEY_STORE` | No | Location of the keystore (default `file:certs/kombo-keystore.p12`, relative to the folder where the server runs) |
-| `KOMBO_SSL_KEY_STORE_PASSWORD` | Yes | Password of the keystore |
-| `SERVER_PORT` | No | HTTPS port (default `443`) |
-| `KOMBO_SAMPLEDATA_ENABLED` | No | `false` to start without sample data |
+| Variable | Required to run from the code | Default value in the Compose files | Description |
+| :--- | :---: | :--- | :--- |
+| `KOMBO_DB_PASSWORD` | Yes | `kombo-local-password` | Password of the MySQL `root` user (the database container is created with it) |
+| `KOMBO_DB_URL`, `KOMBO_DB_USERNAME` | No | `jdbc:mysql://db:3306/kombo` (fixed) and `root` | JDBC URL and user of the database (default `jdbc:mysql://localhost:3306/kombo` and `root`) |
+| `KOMBO_ADMIN_EMAIL` | No | `admin@kombo.com` | Email of the administrator (default `admin@kombo.com`) |
+| `KOMBO_ADMIN_PASSWORD_HASH` | Yes | Hash of the password `admin` | BCrypt hash of the password of the administrator. In `.env`, every `$` is written as `$$` (see below) |
+| `KOMBO_JWT_SECRET` | Yes | A fixed key, only for a local computer | Key used to sign the session JWT, at least 32 characters (for example `openssl rand -base64 48`) |
+| `KOMBO_JWT_EXPIRATION` | No | `PT2H` | Duration of the session, ISO-8601 format (default `PT2H`, 2 hours) |
+| `KOMBO_SSL_KEY_STORE` | No | `file:/app/certs/kombo-keystore.p12` (set in the image) | Location of the keystore (default `file:certs/kombo-keystore.p12`, relative to the folder where the server runs) |
+| `KOMBO_SSL_KEY_STORE_PASSWORD` | Yes | `kombo-local-keystore` | Password of the keystore |
+| `SERVER_PORT` | No | `8443` inside the container (set in the image), published as `443` | HTTPS port (default `443`) |
+| `KOMBO_SAMPLEDATA_ENABLED` | No | `true` | `false` to start without sample data |
 
 To generate the BCrypt hash of the administrator password (with Docker, or with the `htpasswd` tool of Apache):
 
@@ -666,7 +683,7 @@ On Linux and macOS, port 443 needs administrator permissions: use `sudo` or chan
 
 ### Running the application
 
-1. Create the `.env` file and the certificate (see the two sections above).
+1. Create the `.env` file and the certificate (see the two sections above). Here the `.env` file is required: the server run from the code and `docker-compose-db.yml` have no default values for the secrets.
 
 2. Run the database with Docker (Docker Desktop on Windows and Mac, Docker and Docker Compose on Linux), from the root of the repository:
 
@@ -695,30 +712,29 @@ On Linux and macOS, port 443 needs administrator permissions: use `sudo` or chan
 
 ### Running with Docker
 
-To run a published version without the code, see [Execution](execution.md). With the code of the repository, only Docker is needed (Docker Desktop on Windows and Mac). From the root of the repository:
+To run a published version without the code, see [Execution](execution.md). With the code of the repository, only Docker is needed (Docker Desktop on Windows and Mac), and no `.env` file or certificate. From the root of the repository:
 
-1. Create the `.env` file from `.env.example` (see [Configuration](#configuration-environment-variables)).
-2. Run the application with one of the two Compose files:
+1. Run the application with one of the two Compose files:
 
    | File | Image | Use |
    | :--- | :--- | :--- |
-   | `docker/docker-compose.yml` | `deliaml10/kombo:0.1` | Version 0.1 (not published yet: until the release, use `docker-compose-dev.yml`) |
+   | `docker/docker-compose.yml` | `deliaml10/kombo:0.1` | Version 0.1, the last published version |
    | `docker/docker-compose-dev.yml` | `deliaml10/kombo:dev` | Last version of `main`, published by CI, or built from the local code with `--build` |
 
    ```
-   docker compose --env-file .env -f docker/docker-compose.yml up -d
-   docker compose --env-file .env -f docker/docker-compose-dev.yml up -d
-   docker compose --env-file .env -f docker/docker-compose-dev.yml up -d --build
+   docker compose -f docker/docker-compose.yml up -d
+   docker compose -f docker/docker-compose-dev.yml up -d
+   docker compose -f docker/docker-compose-dev.yml up -d --build
    ```
 
-   `--env-file .env` is only needed to use your own values: Docker Compose looks for the `.env` file in the folder of the Compose file (`docker/`), and the `.env` file is in the root of the repository. Without it, Compose uses default values only meant for a local computer.
+   These commands use default values only meant for a local computer (see [Configuration](#configuration-environment-variables)). To use your own passwords and keys, create the `.env` file and add `--env-file .env` to the command (for example `docker compose --env-file .env -f docker/docker-compose.yml up -d`). The option is needed because Docker Compose looks for the `.env` file in the folder of the Compose file (`docker/`), and the `.env` file is in the root of the repository. To start without sample data, set `KOMBO_SAMPLEDATA_ENABLED=false` (in the `.env` file or in the terminal, as in [Execution](execution.md#running-without-the-sample-data)).
 
-3. Open https://localhost: the client and the REST API (https://localhost/api/v1, Swagger UI at https://localhost/swagger-ui.html) are served by the same container. The certificate is self-signed, so the browser shows a warning the first time.
+2. Open https://localhost: the client and the REST API (https://localhost/api/v1, Swagger UI at https://localhost/swagger-ui.html) are served by the same container. The certificate is self-signed, so the browser shows a warning the first time.
 
 Each Compose file runs two services:
 
 - `db`: MySQL 8.4 with its data in a volume. Its *healthcheck* connects with the `mysql` client over TCP, so it only passes when the real server is ready (while MySQL creates the database it runs a temporary server without network), and `app` waits for it (`depends_on: condition: service_healthy`).
-- `app`: the Kombo image, configured only with environment variables taken from `.env`: `KOMBO_DB_PASSWORD`, `KOMBO_ADMIN_EMAIL`, `KOMBO_ADMIN_PASSWORD_HASH`, `KOMBO_JWT_SECRET`, `KOMBO_SSL_KEY_STORE_PASSWORD` and `KOMBO_SAMPLEDATA_ENABLED`. The required ones have default values only meant for a local computer, which the .env file replaces.
+- `app`: the Kombo image, configured only with environment variables: `KOMBO_DB_PASSWORD`, `KOMBO_ADMIN_EMAIL`, `KOMBO_ADMIN_PASSWORD_HASH`, `KOMBO_JWT_SECRET`, `KOMBO_SSL_KEY_STORE_PASSWORD` and `KOMBO_SAMPLEDATA_ENABLED`. Each one takes the value of the `.env` file (with `--env-file .env`) or of the terminal, or else a default value only meant for a local computer. `KOMBO_DB_URL` points to the `db` service.
 
 **HTTPS certificate in Docker.** When the container starts, `docker/entrypoint.sh` generates a self-signed keystore with `keytool` if there is none, and keeps it in the `certs` volume, so no private key is stored in the image or in Git. To use your own certificate, mount a PKCS12 keystore with the alias `kombo` in `/app/certs/kombo-keystore.p12` (or point `KOMBO_SSL_KEY_STORE` to it).
 
@@ -743,7 +759,7 @@ When the server starts with an empty database, it loads sample data (class `Samp
   | :--- | :--- | :--- |
   | Customer | `customer@kombo.com` | `customer` |
   | Employee | `employee@kombo.com` | `employee` |
-  | Administrator | `KOMBO_ADMIN_EMAIL` (`admin@kombo.com`) | The one of `KOMBO_ADMIN_PASSWORD_HASH` (`admin` with `.env.example`) |
+  | Administrator | `KOMBO_ADMIN_EMAIL` (`admin@kombo.com`) | The one of `KOMBO_ADMIN_PASSWORD_HASH` (`admin` with `.env.example` and with the default values of the Compose files) |
 
 - 4 orders, of the customer and of anonymous users, in every status.
 - The pictures of the products, read from `backend/src/main/resources/sample-images/` and stored in the database. The [README of that folder](../backend/src/main/resources/sample-images/README.md) lists the expected files; a product without its file is loaded without picture.
@@ -774,7 +790,9 @@ When the application is run from the jar, the argument is `--kombo.sample-data.e
 | :--- | :--- | :--- | :--- |
 | `./mvnw test` | `backend` | Server unit tests | |
 | `./mvnw verify` | `backend` | Server unit, integration and system tests, and coverage report (`target/site/jacoco/index.html`) | Docker running |
-| `./mvnw verify -Pe2e` | `backend` | Client system test (Selenium) | Database, server and client running, and Google Chrome |
+| `./mvnw verify -Pe2e` | `backend` | Client system tests (Selenium) | Google Chrome, and the application running: database, server and client at http://localhost:5173 (default), or the application of `docker-compose-dev.yml` with `-De2e.baseUrl=https://localhost` (as in CI) |
+| `npm run lint` | `frontend` | ESLint checks of the client code | |
 | `npm test` | `frontend` | Client unit tests | |
+| `npm run test:coverage` | `frontend` | Client unit tests with coverage report (`coverage/index.html`), the coverage given in the statistics and in SonarQube Cloud | |
 | `npm run test:integration` | `frontend` | Client integration tests | Server running (on https://localhost, or the address of `KOMBO_BACKEND_URL`) |
 | `npm run coverage` | `frontend` | Client unit and integration tests with coverage report (`coverage/index.html`) | Server running |

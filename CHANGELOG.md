@@ -6,7 +6,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-Phase 3 - Version 0.1 (in progress). These changes will be published in the release 0.1.0.
+## [0.1.0] - 2026-11-28
+
+Phase 3 - Version 0.1: basic features (MVP), Docker and continuous delivery.
 
 ### Added
 
@@ -166,10 +168,15 @@ Phase 3 - Version 0.1 (in progress). These changes will be published in the rele
 - The Compose files run without a `.env` file, with default values only meant for a local computer; a `.env` file passed with `--env-file` replaces them.
 - The manual run of the Continuous delivery workflow also publishes the Compose OCI artifact, and can build a specific commit of the chosen branch (new optional *commit* field); a commit outside the branch stops the run.
 - A published release also publishes the image and the Compose OCI artifact with the short tag `<major.minor>` (for example `0.1`), the one used by `docker/docker-compose.yml`, besides `<version>` and `latest`.
+- Development guide: when the `.env` file is required (running from the code) and when it is optional (Compose files of the application), default values of the Compose files, release procedure with the version changes before and after each release, test release 0.0.1, and the lint and coverage commands of the client.
 
 ### Removed
 
 - `ImageRepository`, which no class used: the pictures are saved in cascade with their product or user.
+
+## [0.0.1] - 2026-11-28
+
+Test release, published to check the release process before version 0.1. It contains the code of Phase 3 on that date; its changes are listed in [0.1.0].
 
 ## Phase 2 - 2026-10-29
 

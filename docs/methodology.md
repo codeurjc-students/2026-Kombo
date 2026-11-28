@@ -8,7 +8,7 @@ The development is organised in seven phases with the final delivery around 10 J
 |:---:|---|---|
 | **1** | Definition of features and screens (wireframes, entity model, algorithm, complementary technology, README) | 28 Sep – 4 Oct 2026 |
 | **2** | Repository, tests and CI (backend and frontend projects, minimal feature, automated tests, continuous integration and static code analysis) | 5 Oct – 26 Oct 2026 |
-| **3** | Version 0.1 - Basic features (MVP) and Docker | 27 Oct – 3 Dec 2026 |
+| **3** | Version 0.1 - Basic features (MVP) and Docker | 27 Oct – 28 Nov 2026 |
 | **4** | Version 0.2 - Intermediate features (search, customisation, recommendations, PDF ticket, inventory, cash register closing) and deployment | 4 Dec – 20 Dec 2026 |
 | **5** | Version 1.0 - Advanced features (charts, stock estimation) | 21 Dec – 27 Dec 2026 |
 | **6** | Report | 28 Dec 2026 – 10 Jan 2027 |
@@ -59,10 +59,11 @@ gantt
     Profile link, long names and searchable lists    :done, f3v, 2026-11-24, 1d
     Order phone, refunds and cancellation            :done, f3w, 2026-11-24, 1d
     Removing products from kombos                    :done, f3y, 2026-11-25, 1d
-    Documentation review against the code            :active, f3z, 2026-11-25, 1d
-    Phase 3 documentation (version 0.1)              :f3r, 2026-11-26, 3d
-    Screenshots and video of version 0.1             :f3t, after f3r, 2d
-    Release workflow and release 0.1.0               :f3j, after f3t, 3d
+    Documentation review against the code            :done, f3z, 2026-11-25, 1d
+    Phase 3 documentation (version 0.1)              :done, f3r, 2026-11-25, 4d
+    Screenshots and video of version 0.1             :done, f3t, 2026-11-25, 4d
+    Release workflow and test release 0.0.1          :done, f3i, 2026-11-28, 1d
+    Release 0.1.0                                    :done, f3j, 2026-11-28, 1d
 
     section Phase 4 - Version 0.2
     Open kombos and sizes                            :f4h, 2026-12-04, 4d

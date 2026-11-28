@@ -1,4 +1,4 @@
-# Kombo version 0.0: image published in DockerHub and MySQL database.
+# Kombo version 0.1: image published in DockerHub and MySQL database.
 # From the root of the repository:
 #   docker compose -f docker/docker-compose.yml up -d
 # It works without configuration, with default values only meant for a local computer. To use your own
@@ -26,7 +26,7 @@ services:
       start_period: 20s
 
   app:
-    image: deliaml10/kombo:0.0
+    image: deliaml10/kombo:0.1
     restart: unless-stopped
     depends_on:
       db:

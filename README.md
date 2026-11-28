@@ -26,8 +26,7 @@
 
 ## Video
 
-<!-- TODO: link to the 1 minute video of version 0.1 -->
-[Video of version 0.1](VIDEO_URL) (1 minute): the main features of each type of user (anonymous user, customer, employee and administrator), with a voice-over explanation.
+[Video of version 0.1](https://youtu.be/5_YNPqBKxfQ) (1 minute): the main features of each type of user (anonymous user, customer, employee and administrator), with a voice-over explanation.
 
 ## Next versions
 
@@ -58,7 +57,7 @@ Summary of the AI tools used in each phase of the project:
 | :---- | :----- | :--- | :-- |
 | Phase 1: Definition of features and screens | Completed | Claude Sonnet 5.5 (Anthropic) | Conversion of the documentation to Markdown, writing and structuring of the README, proposal of the mockup descriptions and Gantt chart. The mockups and the design decisions are the author's |
 | Phase 2: Repository, tests and CI | Completed | Claude (Anthropic), claude-opus-5-5 | Phase planning, GitHub issues proposal, guidance and initial code for the backend, frontend, automated tests and CI workflows, error diagnosis and documentation drafting |
-| Phase 3: Version 0.1 - Basic features and Docker | In progress | Claude (Anthropic), claude-opus-5-5 | Proposals and code of the entities, REST API, security, client pages, Docker and continuous delivery, the six types of tests of each feature, reviews against the code, error diagnosis in CI and documentation, with every product and design decision taken by the author |
+| Phase 3: Version 0.1 - Basic features and Docker | Completed | Claude (Anthropic), claude-opus-5-5 | Proposals and code of the entities, REST API, security, client pages, Docker and continuous delivery, the six types of tests of each feature, reviews against the code, error diagnosis in CI and documentation, with every product and design decision taken by the author |
 | Phase 4: Version 0.2 - Intermediate features and deployment | Pending | | |
 | Phase 5: Version 1.0 - Advanced features | Pending | | |
 | Phase 6: Report | Pending | | |
