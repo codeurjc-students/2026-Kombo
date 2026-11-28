@@ -1,7 +1,9 @@
 # Continuous delivery: publishes the Docker image of Kombo in DockerHub (deliaml10/kombo).
 #  - push to main             -> image and Compose OCI artifact with the tag "dev"
-#  - published GitHub release -> image and Compose OCI artifact with the tags "<version>" and "latest"
-#  - manual run               -> image with the tag "<branch>-<yyyymmddhhmm>-<short commit>"
+#  - published GitHub release -> image and Compose OCI artifact with the tags "<version>", "<major.minor>" and "latest"
+#                                (release "0.1.0", "v0.1.0" or "0.1" -> "0.1.0", "0.1" and "latest")
+#  - manual run               -> image and Compose OCI artifact with the tag "<branch>-<yyyymmddhhmm>-<short commit>",
+#                                from the branch chosen in GitHub and its last commit or the commit written in "commit"
 # The tags are decided here; the build is done by the reusable workflow docker-publish.yml.
 name: Continuous delivery
 
@@ -13,6 +15,12 @@ on:
     types:
       - published
   workflow_dispatch:
+    inputs:
+      commit:
+        description: Commit of the chosen branch to build (empty = its last commit)
+        required: false
+        type: string
+        default: ''
 
 jobs:
   tags:
@@ -22,13 +30,20 @@ jobs:
       tags: ${{ steps.tags.outputs.tags }}
       compose-tags: ${{ steps.tags.outputs.compose-tags }}
       compose-image-tag: ${{ steps.tags.outputs.compose-image-tag }}
+      ref: ${{ steps.tags.outputs.ref }}
     steps:
+      # The whole history of the branch, to find the commit of a manual run
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
       - id: tags
         env:
           EVENT: ${{ github.event_name }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
           BRANCH: ${{ github.ref_name }}
           SHA: ${{ github.sha }}
+          COMMIT: ${{ inputs.commit }}
         run: |
           case "$EVENT" in
             push)
@@ -37,17 +52,35 @@ jobs:
               echo "compose-image-tag=dev" >> "$GITHUB_OUTPUT"
               ;;
             release)
-              # A release "v0.1.0" or "0.1.0" publishes the tag "0.1.0"
+              # A release "v0.1.0", "0.1.0" or "0.1" publishes the tags "0.1.0", "0.1" and "latest":
+              # "0.1.0" is the full version and "0.1" is the tag used by docker/docker-compose.yml
               version="${RELEASE_TAG#v}"
-              echo "tags=$version latest" >> "$GITHUB_OUTPUT"
-              echo "compose-tags=$version latest" >> "$GITHUB_OUTPUT"
+              if [[ "$version" =~ ^[0-9]+\.[0-9]+$ ]]; then
+                version="$version.0"
+              fi
+              short="${version%.*}"
+              echo "tags=$version $short latest" >> "$GITHUB_OUTPUT"
+              echo "compose-tags=$version $short latest" >> "$GITHUB_OUTPUT"
               # Both Compose artifacts point to the image of this version, not to "latest"
               echo "compose-image-tag=$version" >> "$GITHUB_OUTPUT"
               ;;
             workflow_dispatch)
+              # The commit written in the form (full or short) must be in the chosen branch; empty = its last one
+              commit="$SHA"
+              if [ -n "$COMMIT" ]; then
+                if ! commit=$(git rev-parse --verify --quiet --end-of-options "$COMMIT^{commit}") \
+                    || ! git merge-base --is-ancestor "$commit" "$SHA"; then
+                  echo "::error::The commit $COMMIT is not in the branch $BRANCH"
+                  exit 1
+                fi
+              fi
               # Docker tags cannot contain "/", so a branch "feature/x" becomes "feature-x"
               branch=$(echo "$BRANCH" | tr '/' '-' | tr -cd 'A-Za-z0-9_.-')
-              echo "tags=$branch-$(date -u +%Y%m%d%H%M)-${SHA::7}" >> "$GITHUB_OUTPUT"
+              tag="$branch-$(date -u +%Y%m%d%H%M)-${commit::7}"
+              echo "tags=$tag" >> "$GITHUB_OUTPUT"
+              echo "compose-tags=$tag" >> "$GITHUB_OUTPUT"
+              echo "compose-image-tag=$tag" >> "$GITHUB_OUTPUT"
+              echo "ref=$commit" >> "$GITHUB_OUTPUT"
               ;;
           esac
 
@@ -59,6 +92,7 @@ jobs:
       tags: ${{ needs.tags.outputs.tags }}
       compose-tags: ${{ needs.tags.outputs.compose-tags }}
       compose-image-tag: ${{ needs.tags.outputs.compose-image-tag }}
+      ref: ${{ needs.tags.outputs.ref }}
     secrets:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
       DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}

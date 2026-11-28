@@ -13,11 +13,11 @@ Each file is named after the key of its product in `SampleDataLoader` (in Englis
 | `bacon-cheeseburger` | Hamburguesa doble con bacon | `bacon-cheeseburger.jpg` |
 | `chicken-nuggets` | Nuggets de pollo | `chicken-nuggets.jpg` |
 | `orange-soda` | Refresco de naranja | `orange-soda.jpg` |
-| `water` | Agua | `water.jpeg` |
+| `water` | Agua | `water.jpg` |
 | `chocolate-sundae` | Sundae de chocolate | `chocolate-sundae.jpg` |
-| `classic-menu` | Kombo clásico | `classic-menu.jpeg` |
+| `classic-menu` | Kombo clásico | `classic-menu.jpg` |
 | `chicken-menu` | Kombo de pollo | `chicken-menu.jpg` |
-| `family-menu` | Kombo familiar | `family-menu.jpeg` |
+| `family-menu` | Kombo familiar | `family-menu.jpg` |
 
 Format of the pictures:
 

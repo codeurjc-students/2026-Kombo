@@ -2,7 +2,71 @@
 
 [← Back to README](../README.md)
 
-The screen mockups and the navigation flow are in the [README](../README.md).
+## Screens and navigation
+
+Mockups of the screens designed in Phase 1, before the development started. The [features](functionalities.md) page shows the screens of the current version.
+
+1. **Home screen**
+![Main Page](../images/mainPage.png)
+> Home page accessible to anonymous users, registered customers and employees. From here users can access the login page, the profile page, the product detail page and the cart page.
+
+
+2. **Product detail screen**
+![Detail Page](../images/detailPage.png)
+
+> Product detail page that will be accessible to anonymous users, registered customers and employees. Users can navigate to the home page, the cart page and the user profile page.
+
+3. **Cart screen**
+![Cart Page](../images/cartPage.png)
+> Page accessible to anonymous users, registered customers and employees. From here users can access the checkout page and the detail page of the recommended products.
+
+4. **Checkout screen**
+![Checkout Page](../images/checkout.png)
+> Checkout page that is accessible to anonymous users, registered users and employees. From here users can navigate to the home page or go back to the cart.
+
+5. **Log-in screen**
+![Log in Page](../images/loginPage.png)
+> Log in or sign up page, which will be accessed by anonymous users. From here users can go back to the home page.
+
+6. **Profile screen**
+![Profile Page](../images/profilePage.png)
+> Profile page that will be accessible to registered customers and employees. Users can navigate to the home page and the cart page.
+
+7. **Order dashboard screen**
+![Order dashboard Page](../images/orderDashboardPage.png)
+> Order dashboard screen that will be accessible to employees. Employees can navigate to the home page, the inventory page and the cash register closing page.
+
+8. **Inventory screen**
+![Inventory Page](../images/inventoryPage.png)
+> Inventory screen that will be accessible to employees. Employees can navigate to the home page, the order dashboard page and the cash register closing page.
+
+9. **Cash register closing screen**
+![End of day balancing Page](../images/eodBalancingPage.png)
+> Cash register closing screen that will be accessible to employees. Employees can navigate to the home page, the inventory page and the order dashboard page.
+
+10. **General dashboard screen**
+![General dashboard Page](../images/dashboardPage.png)
+> General dashboard screen that will only be accessible to the administrator. The administrator can navigate to the product management page, the inventory management page and the user management page.
+
+11. **Product management screen**
+![Product management Page](../images/productManagePage.png)
+> Product management screen that will only be accessible to the administrator. The administrator can navigate to the general dashboard page, the inventory management page and the user management page.
+
+12. **Inventory management screen**
+![Inventory Management Page](../images/inventoryManagePage.png)
+> Inventory management screen that will only be accessible to the administrator. The administrator can navigate to the product management page, the general dashboard page and the user management page.
+
+13. **User management screen**
+![User management Page](../images/userManagePage.png)
+> User management screen that will only be accessible to the administrator. The administrator can navigate to the product management page, the inventory management page and the general dashboard page.
+
+**Navigation flow**
+
+![General Flow](../images/GeneralFlow.png)
+> Navigation diagram of the application, showing the pages each type of user can access. Blue represents the flow of anonymous users, green the flow of registered customers and orange the flow of employees. Registered customers and employees can also follow the flow of anonymous users, and employees can also follow the flow of registered customers.
+
+![Admin Flow](../images/AdminFlow.png)
+> Navigation diagram of the administrators.
 
 ## Entities
 1. **Entity 1**: User.
@@ -14,7 +78,7 @@ The screen mockups and the navigation flow are in the [README](../README.md).
 7. **Entity 7**: OrderLine.
 8. **Entity 8**: Settings.
 
-Compared to the first version of the analysis, two entities have been added. **Combo** is a special type of product that groups several products, and **OrderLine** replaces the direct relation between Order and Product, so that each line of an order stores its quantity and the price paid. **Settings** was added later to store the delivery cost, which the administrator can change.
+Compared to the first version of the analysis, two entities have been added. **Combo** is a special type of product that groups several products, and **OrderLine** replaces the direct relation between Order and Product, so that each line of an order stores its quantity and the price paid. **Settings** was added later to store the delivery cost and the cancellation fee, which the administrator can change.
 
 - User - Order (1:N): a user can place several orders, but an order belongs to one user (anonymous orders do not have a user).
 
@@ -28,11 +92,11 @@ Compared to the first version of the analysis, two entities have been added. **C
 
 - Combo - Product (N:N): a combo contains N products, each one with its quantity, and a product can be in N combos.
 
-- Image - User (1:1): each user has an associated image and an image belongs to one user.
+- Image - User (1:1): each user can have a profile picture, and an image belongs to one user.
 
 - Settings has no relations: it is a single row with the values of the restaurant that the administrator can change (the delivery cost and the cancellation fee).
 
-- Image - Product (1:1): each product has an associated image and an image belongs to one product.
+- Image - Product (1:1): each product can have a picture, and an image belongs to one product.
 
 The following diagram shows the entities and their relations. A combo is a product, so it also has the relations of Product (image, ingredients and order lines).
 
@@ -144,7 +208,7 @@ The ingredients used by a combo are the sum of the ingredients of its products, 
 | Create an order and pay it (simulated payment); employees create counter orders | X | X | X | |
 | Check out without filling in the data form | | X | | |
 | Download the PDF ticket of their own order | X | X | | |
-| View their order history and repeat the last one | | X | | |
+| View their order history and repeat any of their orders | | X | | |
 | Cancel their own order while it is in preparation or ready (paying the cancellation fee if it is ready and paid) | | X | | |
 | Manage their profile (personal data, password and picture) | | X | X | X |
 | Delete their account | | X | X | |
@@ -162,9 +226,9 @@ The ingredients used by a combo are the sum of the ingredients of its products, 
 
 
 ## Entities with associated images
-- **User**: profile picture. A default one will be set when the user is created, and the user will be able to change it in the settings.
+- **User**: profile picture, uploaded, changed or deleted by the user in *Mi perfil* (and by the administrator). Users without a picture are shown with the initial of their name.
 
-- **Product**: picture of the product.
+- **Product**: picture of the product or kombo, uploaded by the administrator. Products without a picture are shown with the Kombo icon.
 
 
 ## Complementary technology
