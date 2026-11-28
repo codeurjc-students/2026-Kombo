@@ -20,6 +20,11 @@ on:
         required: false
         type: string
         default: ''
+      ref:
+        description: Commit to build (empty = the commit that started the workflow)
+        required: false
+        type: string
+        default: ''
     secrets:
       DOCKERHUB_USERNAME:
         required: true
@@ -36,6 +41,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
 
       - name: Log in to DockerHub
         uses: docker/login-action@v4
@@ -68,16 +75,11 @@ jobs:
           cache-to: type=gha,mode=max
 
       # docker/docker-compose.yml points to the version 0.1 image; the published copy points to the image
-      # that was just built (dev, or the version of the release). The values of the variables are not
-      # published (no --with-env): Compose only needs placeholders to read the file, and users provide
-      # the real values in their own .env file.
+      # that was just built (dev, the version of the release or the manual build). The file is published with
+      # its default values (only meant for a local computer), not with values of this runner (no --with-env):
+      # users who want their own passwords and keys pass a .env file with --env-file.
       - name: Publish docker-compose.yml as OCI artifact
         if: inputs.compose-tags != ''
-        env:
-          KOMBO_DB_PASSWORD: placeholder
-          KOMBO_ADMIN_PASSWORD_HASH: placeholder
-          KOMBO_JWT_SECRET: placeholder
-          KOMBO_SSL_KEY_STORE_PASSWORD: placeholder
         run: |
           sed "s|image: $IMAGE:.*|image: $IMAGE:${{ inputs.compose-image-tag }}|" docker/docker-compose.yml > "$RUNNER_TEMP/docker-compose.yml"
           grep "image: $IMAGE:" "$RUNNER_TEMP/docker-compose.yml"

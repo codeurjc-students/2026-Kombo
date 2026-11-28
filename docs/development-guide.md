@@ -9,6 +9,7 @@
   - [Domain model](#domain-model)
   - [Deployment](#deployment)
   - [Security](#security)
+  - [Server architecture](#server-architecture)
   - [Client](#client)
   - [REST API](#rest-api)
 - [Quality control](#quality-control)
@@ -19,7 +20,7 @@
   - [Git](#git)
   - [Continuous integration](#continuous-integration)
   - [Continuous delivery](#continuous-delivery)
-  - [Publishing a release](#publishing-a-release)
+  - [Versioning](#versioning)
 - [Running and editing the code](#running-and-editing-the-code)
   - [Cloning the repository](#cloning-the-repository)
   - [Configuration (environment variables)](#configuration-environment-variables)
@@ -48,6 +49,8 @@ Kombo is a web application with a SPA (Single Page Application) architecture. In
 - **Spring Boot 4.1**: framework used to develop the server. It provides the REST API (Spring Web MVC) and the access to the database (Spring Data JPA, with Hibernate). https://spring.io/projects/spring-boot
 - **Spring Security 7**: authentication (BCrypt passwords, `UserDetailsService`) and access rules by role and owner. https://spring.io/projects/spring-security
 - **JJWT**: creates and validates the JSON Web Token (JWT) of the session. https://github.com/jwtk/jjwt
+- **Bean Validation (Hibernate Validator)**: validates the data received by the REST API (`@Valid` and annotations such as `@NotBlank` in the DTOs). https://beanvalidation.org
+- **MapStruct**: generates the code that converts the entities into the DTOs returned by the REST API (`*Mapper` interfaces). https://mapstruct.org
 - **springdoc-openapi**: generates the OpenAPI documentation of the REST API from the controllers and offers it with Swagger UI. https://springdoc.org
 - **MySQL 8.4**: relational database where the server stores the data. https://www.mysql.com
 - **React 19**: JavaScript library used to develop the client. https://react.dev
@@ -183,6 +186,7 @@ flowchart LR
     A -- "JDBC :3306" --> D[("Container db<br/>MySQL")]
 ```
 
+- The image is published in DockerHub: [`deliaml10/kombo`](https://hub.docker.com/r/deliaml10/kombo), and the Compose file of the application as an OCI artifact in [`deliaml10/kombo-compose`](https://hub.docker.com/r/deliaml10/kombo-compose). [Execution](execution.md) explains how to run it.
 - The image is built in three stages (`docker/Dockerfile`): the React client is built with Node.js, its static files are copied into the Spring Boot jar, and the final image only contains the Java runtime (JRE) and the jar.
 - The server returns the client for `/` and for the client routes (`SpaConfig` returns `index.html` for any path that is not a file or `/api`), so the client and the REST API share the same origin and the session cookie works without CORS.
 - Inside the container the server listens on port 8443 (a non-root user cannot use ports below 1024) and Docker Compose publishes it as port 443.
@@ -212,7 +216,7 @@ Users log in with their email and password. Passwords are stored encoded with BC
 | `POST /api/v1/admin/users` (create a customer or an employee) | 401 | 403 | 403 | ✓ (400 for the role `ADMIN`) |
 | `/api/v1/admin/products` (`GET` also the deactivated ones, `POST`; `GET`, `PUT` and `PATCH` of `/{id}`; `PUT` and `GET` of `/{id}/image`), `/api/v1/admin/combos` (`POST`, `PUT /{id}`) and `GET /api/v1/admin/ingredients` | 401 | 403 | 403 | ✓ |
 | `GET /api/v1/settings` | ✓ | ✓ | ✓ | ✓ |
-| `PUT /api/v1/settings` (delivery cost) | 401 | 403 | 403 | ✓ |
+| `PUT /api/v1/settings` (delivery cost and cancellation fee) | 401 | 403 | 403 | ✓ |
 | `POST /api/v1/orders` (checkout and counter orders) | ✓ | ✓ | ✓ | 403 |
 | `GET /api/v1/orders/{id}` | 401 | Only their own (403) | ✓ | ✓ |
 | `GET /api/v1/orders` and `PATCH /api/v1/orders/{id}` (order dashboard) | 401 | 403 | ✓ | ✓ |
@@ -220,9 +224,178 @@ Users log in with their email and password. Passwords are stored encoded with BC
 
 Errors 401 (not logged in, invalid or expired token, wrong credentials) and 403 (role not allowed or data of another user) have the same `ProblemDetail` format as the rest of the errors of the REST API.
 
+### Server architecture
+
+The server is a Spring Boot application divided in layers (package `es.urjc.kombo`), from left to right in the diagram. A solid arrow means that a class uses another one: each layer only uses the next one (a controller never uses a repository), and a repository reads and saves its entity. Dotted arrows are the relations between entities; `OrderLine` and `Image` have no repository, because they are saved in cascade with their order, product or user.
+
+```mermaid
+flowchart LR
+    subgraph C["Controllers (controller)"]
+        direction TB
+        AuthController
+        ProductController
+        AdminProductController
+        AdminIngredientController
+        UserController
+        AdminUserController
+        OrderController
+        SettingsController
+    end
+    subgraph S["Services (service)"]
+        direction TB
+        ProductService
+        IngredientService
+        UserService
+        OrderService
+        SettingsService
+        ImageService
+    end
+    subgraph R["Repositories (repository)"]
+        direction TB
+        ProductRepository
+        ComboRepository
+        IngredientRepository
+        UserRepository
+        OrderRepository
+        SettingsRepository
+    end
+    subgraph M["Entities (model)"]
+        direction TB
+        Product
+        Combo
+        Ingredient
+        User
+        Image
+        Order
+        OrderLine
+        Settings
+    end
+
+    AuthController --> UserService
+    ProductController --> ProductService
+    AdminProductController --> ProductService
+    AdminIngredientController --> IngredientService
+    UserController --> UserService
+    UserController --> OrderService
+    AdminUserController --> UserService
+    OrderController --> OrderService
+    SettingsController --> SettingsService
+
+    ProductService --> ProductRepository
+    ProductService --> ComboRepository
+    ProductService --> IngredientRepository
+    ProductService --> ImageService
+    IngredientService --> IngredientRepository
+    UserService --> UserRepository
+    UserService --> OrderRepository
+    UserService --> ImageService
+    OrderService --> OrderRepository
+    OrderService --> UserRepository
+    OrderService --> ProductRepository
+    OrderService --> SettingsService
+    SettingsService --> SettingsRepository
+
+    ProductRepository --> Product
+    ComboRepository --> Combo
+    IngredientRepository --> Ingredient
+    UserRepository --> User
+    OrderRepository --> Order
+    SettingsRepository --> Settings
+
+    Combo -. extends .-> Product
+    Order -. lines .-> OrderLine
+    Product -. picture .-> Image
+    User -. picture .-> Image
+```
+
+| Layer | Package | Responsibility |
+| :--- | :--- | :--- |
+| Controllers | `controller` | Receive the HTTP requests of the REST API, check the role with `@PreAuthorize`, validate the bodies (`@Valid`) and return DTOs with the right status code. `GlobalExceptionHandler` turns the exceptions into `ProblemDetail` errors (400, 401, 403, 404, 409 and 413) |
+| Services | `service` | Business logic and rules: prices, delivery cost, order statuses and cancellation, ownership of the orders, kombos, images, users. They are transactional and return DTOs |
+| Repositories | `repository` | Spring Data JPA interfaces that read and save the entities; the filters and the order are done in the database with their queries |
+| Entities | `model` | Persistent classes (see [Domain model](#domain-model)) |
+| DTOs and mappers | `dto` | Records of the REST API and MapStruct mappers that convert the entities into them |
+| Security | `security` | Spring Security configuration, the JWT cookie (`JwtService`, `JwtAuthenticationFilter`) and the users of the session (`KomboUserDetailsService`) |
+| Configuration | `config` | Administrator from the configuration (`AdminInitializer`), sample data (`SampleDataLoader`), OpenAPI and the forwarding of the client routes (`SpaConfig`) |
+
 ### Client
 
-The client is a React SPA. Its code is in `frontend/src`:
+The client is a React SPA. Its code is in `frontend/src`.
+
+**Client architecture.** The pages show the data and react to the user; they use components, hooks and contexts for the shared parts and the services for every call to the REST API. Only the services use `httpClient.js`, so no page or component calls `fetch` directly.
+
+```mermaid
+classDiagram
+    direction LR
+    namespace pages {
+        class HomePage
+        class ProductDetailPage
+        class CartPage
+        class CheckoutPage
+        class ProfilePage
+        class OrderDetailPage
+        class OrdersDashboardPage
+        class AdminProductsPage
+        class ProductFormPage
+        class ComboFormPage
+        class UsersPage
+        class AdminSettingsPage
+    }
+    namespace components_hooks_context {
+        class ProductList
+        class CancelOrderButton
+        class SearchableSelect
+        class AccountForms
+        class usePagedList
+        class useSettings
+        class useRepeatOrder
+        class AuthContext
+        class CartContext
+    }
+    namespace services {
+        class productService
+        class orderService
+        class userService
+        class authService
+        class settingsService
+        class httpClient
+    }
+    HomePage --> ProductList
+    ProductList --> productService
+    ProductDetailPage --> productService
+    ProductDetailPage --> CartContext
+    CartPage --> CartContext
+    CheckoutPage --> orderService
+    CheckoutPage --> AuthContext
+    ProfilePage --> orderService
+    ProfilePage --> CancelOrderButton
+    ProfilePage --> useRepeatOrder
+    OrderDetailPage --> orderService
+    OrderDetailPage --> CancelOrderButton
+    CancelOrderButton --> orderService
+    CancelOrderButton --> useSettings
+    OrdersDashboardPage --> orderService
+    OrdersDashboardPage --> usePagedList
+    AdminProductsPage --> productService
+    ProductFormPage --> SearchableSelect
+    ProductFormPage --> productService
+    ComboFormPage --> SearchableSelect
+    ComboFormPage --> productService
+    UsersPage --> userService
+    AdminSettingsPage --> useSettings
+    AdminSettingsPage --> settingsService
+    useSettings --> settingsService
+    AuthContext --> authService
+    AccountForms --> userService
+    productService --> httpClient
+    orderService --> httpClient
+    userService --> httpClient
+    authService --> httpClient
+    settingsService --> httpClient
+```
+
+The diagram shows the main pages and their dependencies; the table below lists every folder.
+
 
 | Folder or file | Content |
 | :--- | :--- |
@@ -230,12 +403,12 @@ The client is a React SPA. Its code is in `frontend/src`:
 | `theme.css` | Design tokens: the palette, the typefaces and the Bootstrap variables, defined in a single place |
 | `context/` | `AuthContext` and `AuthProvider`: session state (`user`, `loading`, `login`, `signUp`, `logout`, `refreshUser`) shared by every page; `CartContext`, `CartProvider` and `cartReducer`: the cart, kept in `localStorage` |
 | `services/` | `httpClient.js` (common HTTP client: `credentials: 'include'`, JSON or `FormData` for file uploads, and `ApiError` with the status, the `detail` and the whole ProblemDetail) and one service per resource: `authService`, `productService`, `userService`, `orderService` and `settingsService` |
-| `hooks/` | `usePagedList` (pages of a paginated resource, with loading, error, retry, the *Más resultados* button and a refresh without the loading state), `useRepeatOrder` (adds the products of an order to the cart), `useSettings` (delivery cost), `useSaveProduct` (saves a product or kombo and then its picture) and `useNow` (current time updated every few seconds, for the waiting time of the orders) |
+| `hooks/` | `usePagedList` (pages of a paginated resource, with loading, error, retry, the *Más resultados* button and a refresh without the loading state), `useRepeatOrder` (adds the products of an order to the cart), `useSettings` (delivery cost and cancellation fee), `useSaveProduct` (saves a product or kombo and then its picture) and `useNow` (current time updated every few seconds, for the waiting time of the orders) |
 | `components/` | `Layout` (navigation bar, content, footer and confirmation messages), `AppNavbar`, `ProtectedRoute`, `ProductList`, `ProductCard`, `OrderSummary`, `UserAvatar` (profile picture or initial), `AccountForms` (personal data, picture and addresses, shared by the profile settings and the user management), `DeleteUserModal`, `ProductFormFields` and `ProductPhotoField` (shared by the forms of products and kombos), `SearchableSelect` (drop-down list that filters its options while the user writes, used to choose the ingredients of a product and the products of a kombo), `CancelOrderButton` (*Cancelar pedido* button of a customer, with a confirmation window that says how much is given back), `StatusPage`, `LoadingState` and `ErrorState` |
 | `pages/` | One component per page (see the table below) |
-| `utils/` | Formats (prices, dates, minutes and order status), delivery cost and the validation of the checkout, of the profile settings and of the products and kombos |
+| `utils/` | Formats (prices, dates, minutes, order status and text to search), delivery cost, payment text and cancellation fee, and the validation of the checkout, of the profile settings and of the products and kombos |
 
-**Lists.** Lists with more than 10 items (menu, order history, order dashboard and users) show the first 10 and a *Más resultados* button that loads the next 10.
+**Lists.** Paginated lists show a few items and a *Más resultados* button that loads the next ones: 10 at a time in the menu, the order dashboard and the users, 12 in the products page of the administrator and 4 in *Mis pedidos*.
 
 **Session.** The JWT is in an httpOnly cookie that JavaScript cannot read, so when the application starts `AuthProvider` asks `GET /api/v1/auth/me` who the user is. `ProtectedRoute` only shows its pages to logged in users with an allowed role: anonymous users are sent to the log in page (and back to the page they wanted after logging in) and other roles see a 403 page. The server checks the same rules; the client only avoids showing pages that would fail.
 
@@ -300,6 +473,7 @@ The server and the client have unit, integration and system tests. The system te
 | System | Server | JUnit and Rest Assured (HTTPS) | `AccessRulesApiIT` | 401 without login, 403 with a role that is not allowed, 403 for the `/users/{id}` paths to every user but the administrator (also with their own id), 403 for the order of another customer, and access of the owner (with `/auth/me` and `/users/me/orders`), employees and administrator |
 | Unit | Client | Vitest and Testing Library | `ProductList.test.jsx` | The menu shows the products and their prices, filters by category and goes back to the whole menu with *Todo*, loads more pages, links each card to its detail page, shows errors with *Retry*, the empty state and the image fallback, with the service mocked and a virtual DOM |
 | Unit | Client | Vitest and Testing Library | `AdminProductsPage.test.jsx`, `ProductFormPage.test.jsx`, `ComboFormPage.test.jsx`, `productValidation.test.js` | The products page shows every product and kombo with their ingredients or products, the deactivated ones in grey, deactivates and activates them; a product in active kombos opens a window with those kombos and a link to change each one (it closes when one is opened and opens again with the next try), and a kombo with a deactivated product and other errors are explained; the product form creates a product with its ingredients and a picture of 2 MB, starts with the data of a product, shows the wrong fields and a picture of more than 10 MB without calling the server, shows the errors of the server, keeps the product when the picture fails and sends a kombo to its own form; the kombo form offers only active products that are not kombos, shows the sum of their prices, creates and changes a kombo and asks for at least 2 units; the validation of each field; the window of a product in active kombos loads them, removes the product from a kombo with a new price (a wrong price cannot be saved), offers *Desactivar kombo* to a kombo that would keep fewer than 2 products and, when no kombo is left, deactivates the product; loading and saving errors |
+| Unit | Client | Vitest and Testing Library | `SearchableSelect.test.jsx` | The list opens with every option, filters them while the user writes without taking into account upper case or accents, chooses an option with the mouse or the keyboard, closes with Escape and shows the chosen option again when the user leaves without choosing |
 | Unit | Client | Vitest | `httpClient.test.js`, `authService.test.js`, `productService.test.js`, `userService.test.js` | The HTTP client sends the cookie (`credentials: 'include'`), JSON and `FormData` (multipart) and turns errors into `ApiError`; each service calls its endpoints (also the account, addresses, picture and deletion of the user) |
 | Unit | Client | Vitest and Testing Library | `ProfileSettingsPage.test.jsx`, `profileValidation.test.js` | The settings show the name, email and tabs of each role (no addresses for employees, no deletion for the administrator); the personal data is saved on its own (the email cannot be changed, *Volver a mis pedidos* saves nothing, wrong fields and server errors are shown); the password changes and the wrong current password is marked; a picture is uploaded or removed and a file that is not a picture or is too big is rejected; addresses are added (not empty or repeated) and deleted; the account is deleted only after the confirmation, which closes the session; the validation of each field |
 | Unit | Client | Vitest and Testing Library | `OrdersDashboardPage.test.jsx`, `format.test.js` | The dashboard shows the pending orders oldest first with the minutes they have been waiting (red after 10, and they keep counting) and the finished ones of today with their time, and reads both lists again every 30 seconds without hiding them or closing an open confirmation; it marks an order as ready, charges a cash order (which is delivered only when paid), delivers it and cancels it after the confirmation, reloading the lists; 409 and other errors, empty lists and the counter order button; only for employees and the administrator. The minutes and times are formatted |
@@ -335,12 +509,12 @@ The server and the client have unit, integration and system tests. The system te
 
 The Selenium tests share their setup in `E2ETestSupport`: headless Chrome with a fixed window size, clicks without scroll animation, and a screenshot and the HTML of the page of every failed test in `backend/target/e2e-failures` (in CI, the `e2e-failures` artifact of the run).
 
-Statistics (22 November 2026; the screenshots below are from Phase 2):
+Statistics (25 November 2026; the screenshots below are from Phase 2):
 
 | | Server | Client | Total |
 | :--- | :---: | :---: | :---: |
-| Number of tests | 187 (66 unit, 95 integration and REST API system, 26 Selenium) | 198 (175 unit, 23 integration) | 385 |
-| Line coverage | 89.4 % (JaCoCo, `./mvnw verify`) | 98.1 % (unit tests, `npm run test:coverage`) | |
+| Number of tests | 242 (92 unit, 118 integration and REST API system, 32 Selenium) | 283 (252 unit, 31 integration) | 525 |
+| Line coverage | 92.9 % (JaCoCo, `./mvnw verify`) | 97.5 % (unit tests, `npm run test:coverage`) | |
 
 ![Server tests execution](images/tests-backend.png)
 
@@ -354,20 +528,22 @@ Statistics (22 November 2026; the screenshots below are from Phase 2):
 
 The code is analysed with [SonarQube Cloud](https://sonarcloud.io/project/overview?id=codeurjc-students_2026-Kombo) on every push, in the basic quality control workflow. The analysis includes the coverage of all the server tests and of the client unit tests (the client integration and system tests need the server running, so they are not included). The configuration is in `sonar-project.properties`.
 
+Results of the `main` branch (25 November 2026):
+
 | Security | Reliability | Maintainability | Security hotspots reviewed | Coverage | Duplications |
 | :---: | :---: | :---: | :---: | :---: | :---: |
-| A (0 issues) | A (0 issues) | A (0 issues) | 100 % | 70.7 % | 0.0 % |
+| A (0 issues) | C (9 issues) | A (21 issues) | 100 % | 95.9 % | 0.0 % |
 
 ![SonarQube Cloud analysis](images/sonar-overview.png)
 
-Code size (lines of code, without blank lines and comments, measured by SonarQube Cloud):
+Code size (lines of code, without blank lines and comments, measured by SonarQube Cloud on 25 November 2026):
 
-<!-- TODO: update with the values of SonarQube Cloud -->
 | Language | Lines of code |
 | :--- | :---: |
-| Java | 120 |
-| JavaScript | 55 |
-| **Total** | **175** |
+| Java (server) | 2,884 |
+| JavaScript (client) | 4,323 |
+| CSS (client) | 893 |
+| **Total** | **8,100** |
 
 ![SonarQube Cloud code size](images/sonar-size.png)
 
@@ -386,11 +562,11 @@ The code is stored in a Git repository on GitHub. The branching strategy is GitH
 - `main`: stable branch. No direct commits are made on it: the changes are merged through pull requests, and only if the full quality control passes.
 - Feature branches: each task is developed in a branch with a short descriptive name in English (for example, `add-backend-tests`), which is merged into `main` with a pull request.
 
-| Metric | Value (25 October 2026) |
+| Metric | Value (25 November 2026) |
 | :--- | :---: |
-| Commits in `main` | 22 |
-| Branches | 9 |
-| Pull requests merged | 7 |
+| Commits in `main` | 140 |
+| Branches (in GitHub) | 34 |
+| Pull requests merged | 33 |
 
 ### Continuous integration
 
@@ -406,8 +582,8 @@ The Docker image is published in DockerHub (`deliaml10/kombo`) by the **Continuo
 | Trigger | Image tags | Other |
 | :--- | :--- | :--- |
 | Push to `main` (merged pull request) | `dev` | `docker/docker-compose.yml` published as an OCI artifact in `deliaml10/kombo-compose:dev`, pointing to the image `dev` |
-| Published GitHub release (for example `0.1.0` or `v0.1.0`) | `0.1.0` and `latest` | Compose OCI artifact `deliaml10/kombo-compose:0.1.0` and `deliaml10/kombo-compose:latest`, both pointing to the image `0.1.0` |
-| Manual run (*Actions → Continuous delivery → Run workflow*, choosing a branch) | `<branch>-<yyyymmddhhmm>-<commit>` (UTC), for example `add-login-page-202611091352-3f2a9c1` (`/` in the branch name becomes `-`) | |
+| Published GitHub release (for example `0.1.0`, `v0.1.0` or `0.1`) | `0.1.0`, `0.1` and `latest` (`0.1` is the tag used by `docker/docker-compose.yml`) | Compose OCI artifacts `deliaml10/kombo-compose:0.1.0`, `deliaml10/kombo-compose:0.1` and `deliaml10/kombo-compose:latest`, all pointing to the image `0.1.0` |
+| Manual run (*Actions → Continuous delivery → Run workflow*, choosing a branch and, optionally, a commit of that branch in the *commit* field; empty = its last commit) | `<branch>-<yyyymmddhhmm>-<commit>` (UTC), for example `add-login-page-202611091352-3f2a9c1` (`/` in the branch name becomes `-`) | Compose OCI artifact `deliaml10/kombo-compose:<same tag>`, pointing to that image. A commit that is not in the branch stops the run with an error |
 
 The workflow needs two repository secrets, created in GitHub in *Settings → Secrets and variables → Actions → New repository secret* (repository administrator permissions are needed):
 
@@ -416,18 +592,26 @@ The workflow needs two repository secrets, created in GitHub in *Settings → Se
 | `DOCKERHUB_USERNAME` | DockerHub user (`deliaml10`) |
 | `DOCKERHUB_TOKEN` | DockerHub access token with *Read & Write* permission, created in DockerHub in *Account settings → Personal access tokens* (never the password) |
 
-The published Compose application can be run without cloning the repository, with a `.env` file in the current folder:
+The published Compose application can be run without cloning the repository and without configuration (see [Execution](execution.md)):
 
 ```
 docker compose -f oci://docker.io/deliaml10/kombo-compose:0.1.0 up -d
 ```
 
-### Publishing a release
+### Versioning
+
+Each phase ends with a version of the application, published as a GitHub release. Its Docker image and its Compose file are published in DockerHub by the Continuous delivery workflow, and [Execution](execution.md) explains how to run them.
+
+| Version | Date | Features |
+| :--- | :--- | :--- |
+| 0.1 | Not published yet | Basic features (MVP): see [Features](functionalities.md) |
+
+To publish a release:
 
 1. Merge into `main` all the pull requests of the version, with the full quality control in green.
 2. In `CHANGELOG.md`, move the changes of `[Unreleased]` to a section with the version and date (in a pull request).
 3. In GitHub, *Releases → Draft a new release*: create the tag (for example `0.1.0`) on `main`, use the version as title and the changelog section as description, and press *Publish release*.
-4. The Continuous delivery workflow publishes the images `deliaml10/kombo:0.1.0` and `deliaml10/kombo:latest` and the Compose artifacts `deliaml10/kombo-compose:0.1.0` and `deliaml10/kombo-compose:latest`. Check it in *Actions* and in DockerHub.
+4. The Continuous delivery workflow publishes the images `deliaml10/kombo:0.1.0`, `deliaml10/kombo:0.1` and `deliaml10/kombo:latest` and the Compose artifacts `deliaml10/kombo-compose:0.1.0`, `deliaml10/kombo-compose:0.1` and `deliaml10/kombo-compose:latest`. Check it in *Actions* and in DockerHub.
 5. Try it: `docker compose -f oci://docker.io/deliaml10/kombo-compose:0.1.0 up -d` and open https://localhost.
 
 ## Running and editing the code
@@ -511,14 +695,14 @@ On Linux and macOS, port 443 needs administrator permissions: use `sudo` or chan
 
 ### Running with Docker
 
-Only Docker is needed (Docker Desktop on Windows and Mac). From the root of the repository:
+To run a published version without the code, see [Execution](execution.md). With the code of the repository, only Docker is needed (Docker Desktop on Windows and Mac). From the root of the repository:
 
 1. Create the `.env` file from `.env.example` (see [Configuration](#configuration-environment-variables)).
 2. Run the application with one of the two Compose files:
 
    | File | Image | Use |
    | :--- | :--- | :--- |
-   | `docker/docker-compose.yml` | `deliaml10/kombo:0.1` | Version 0.1, published in DockerHub |
+   | `docker/docker-compose.yml` | `deliaml10/kombo:0.1` | Version 0.1 (not published yet: until the release, use `docker-compose-dev.yml`) |
    | `docker/docker-compose-dev.yml` | `deliaml10/kombo:dev` | Last version of `main`, published by CI, or built from the local code with `--build` |
 
    ```
@@ -527,14 +711,14 @@ Only Docker is needed (Docker Desktop on Windows and Mac). From the root of the 
    docker compose --env-file .env -f docker/docker-compose-dev.yml up -d --build
    ```
 
-   `--env-file .env` is needed because Docker Compose looks for the `.env` file in the folder of the Compose file (`docker/`), and the `.env` file is in the root of the repository.
+   `--env-file .env` is only needed to use your own values: Docker Compose looks for the `.env` file in the folder of the Compose file (`docker/`), and the `.env` file is in the root of the repository. Without it, Compose uses default values only meant for a local computer.
 
 3. Open https://localhost: the client and the REST API (https://localhost/api/v1, Swagger UI at https://localhost/swagger-ui.html) are served by the same container. The certificate is self-signed, so the browser shows a warning the first time.
 
 Each Compose file runs two services:
 
 - `db`: MySQL 8.4 with its data in a volume. Its *healthcheck* connects with the `mysql` client over TCP, so it only passes when the real server is ready (while MySQL creates the database it runs a temporary server without network), and `app` waits for it (`depends_on: condition: service_healthy`).
-- `app`: the Kombo image, configured only with environment variables taken from `.env`: `KOMBO_DB_PASSWORD`, `KOMBO_ADMIN_EMAIL`, `KOMBO_ADMIN_PASSWORD_HASH`, `KOMBO_JWT_SECRET`, `KOMBO_SSL_KEY_STORE_PASSWORD` and `KOMBO_SAMPLEDATA_ENABLED`. Compose stops with a clear message if a required variable is missing.
+- `app`: the Kombo image, configured only with environment variables taken from `.env`: `KOMBO_DB_PASSWORD`, `KOMBO_ADMIN_EMAIL`, `KOMBO_ADMIN_PASSWORD_HASH`, `KOMBO_JWT_SECRET`, `KOMBO_SSL_KEY_STORE_PASSWORD` and `KOMBO_SAMPLEDATA_ENABLED`. The required ones have default values only meant for a local computer, which the .env file replaces.
 
 **HTTPS certificate in Docker.** When the container starts, `docker/entrypoint.sh` generates a self-signed keystore with `keytool` if there is none, and keeps it in the `certs` volume, so no private key is stored in the image or in Git. To use your own certificate, mount a PKCS12 keystore with the alias `kombo` in `/app/certs/kombo-keystore.p12` (or point `KOMBO_SSL_KEY_STORE` to it).
 

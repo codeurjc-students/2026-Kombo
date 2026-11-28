@@ -1,78 +1,72 @@
-# **Features**
+# Detailed features
 
 [← Back to README](../README.md)
 
-## **Basic features (MVP)**
+Features of the application by priority and type of user. ✅ means implemented in the current version (0.1) and ⬜ not implemented yet. The features as they were defined at the start of the project are in [Initial features](initial-features.md), and the implemented ones are shown with screenshots in [Features](functionalities.md).
+
+## Basic features (MVP) - version 0.1
 
 **Anonymous user**
-- View the menu by category on the home page.
 
-- View the detail of a product or combo.
+- ✅ View the menu on the home page, 10 products at a time with a *Más resultados* button, filtered by category (*Hamburguesas*, *Kombos*, *Acompañamientos*, *Bebidas* and *Postres*).
+- ✅ View the detail of a product (picture, price, description and ingredients) or of a kombo (its products, each one with a link to its detail).
+- ✅ Add products to the cart and view the cart: change the units, remove products and see the subtotal. The delivery cost and the total are shown in the checkout, once the delivery type is chosen.
+- ✅ Choose whether the order is to eat in, take away or be delivered at home. Home deliveries cost 2,50 € (changed by the administrator), and are free from 25 €.
+- ✅ Complete the checkout with a contact form: name and email, a phone (required only for home deliveries) and the address of home deliveries.
+- ✅ Pay by simulated payment, with a card (the card data is only checked in the browser) or in cash when the order is collected, and see the confirmation with the order number.
+- ✅ Sign up (and be logged in at once) and log in.
 
-- Add products to the cart and view the cart with quantities, subtotal, delivery costs and total.
+**Registered user (customer)**
 
-- Choose whether the order is to eat in, take away or be delivered.
-
-- Complete the checkout by filling in a contact form (with address and personal data).
-
-- Pay by simulated payment (card or cash) and see the confirmation with the order number.
-
-- Sign up and log in.
-
-**Registered user**
-- All the features of the anonymous user, but without filling in the checkout form, since the saved data is used.
-
-- Basic profile: personal data, password change and saved addresses.
-
-- View the order history.
-
+- ✅ All the features of the anonymous user, but without filling in the checkout form: the data of the profile and the saved addresses are used, and a new address is saved in the profile.
+- ✅ *Mi perfil*: personal data, profile picture, password change, saved addresses and deletion of the account.
+- ✅ *Mis pedidos*: the last orders, 4 at a time, with the detail of each one (products with the price paid, delivery, payment and totals).
+- ✅ Cancel an order from *Mis pedidos* or its detail while it is in preparation (everything is given back) or ready (the restaurant keeps a percentage of a paid order, 80 % by default, set by the administrator).
 
 **Employee**
-- Order dashboard: pending and finished orders, sorted by age, with the option to change their status and to mark cash orders as paid.
 
-- Counter ordering.
+- ✅ Order dashboard: pending orders, oldest first, with the minutes they have been waiting (in red after 10 minutes), and the finished orders of the day. The employee marks an order as ready, charges a cash order, delivers a paid order or cancels it. The lists are read again every 30 seconds.
+- ✅ Counter ordering: the employee uses the menu, the cart and the checkout with only the name of the customer.
+- ✅ *Mi perfil*: personal data, profile picture, password change and deletion of the account.
 
 **Administrator**
-- Product and combo management: basic CRUD.
-- User management: basic CRUD of employees.
 
+- ✅ Product and kombo management: create and change products (with their category, ingredients and quantities, and picture) and kombos (with their products, units, picture and a price written by the administrator), and deactivate them and activate them again (they are never deleted, because the orders keep them). A product in an active kombo cannot be deactivated: a window lets the administrator remove it from each kombo (changing the price of the kombo) or deactivate the kombo.
+- ✅ User management: list the users, create customers and employees, and change and delete their accounts.
+- ✅ Settings: delivery cost of home deliveries and cancellation fee.
+- ✅ Order dashboard, like the employees.
 
-## **Intermediate features**
+## Intermediate features - version 0.2
 
 **Anonymous and registered user**
 
-- Search engine and filters in the menu.
-
-- Product customisation (removing ingredients).
-
-- Recommendations section in the cart.
-
-- Checkout logic: hide the cash payment if the order is delivered.
-
-- Drop-down side panel to see the current order without leaving the page.
-
-- Download of the order ticket in PDF.
+- ⬜ Search engine and filters in the menu.
+- ⬜ Product customisation (removing ingredients).
+- ⬜ Open kombos and sizes: kombos where the customer chooses some of the products (for example, the burger and the drink), and sides, drinks and kombos in small, medium or large size, with a supplement set by the administrator.
+- ⬜ Recommendations section in the cart.
+- ⬜ Checkout logic: hide the cash payment if the order is delivered.
+- ⬜ Drop-down side panel to see the current order without leaving the page.
+- ⬜ Download of the order ticket in PDF.
 
 **Registered user**
-- Repeat the last order from the profile.
 
-- Cancel an order from *Mis pedidos* while it is in preparation (everything is given back) or ready (the restaurant keeps a percentage of a paid order, set by the administrator).
+- ✅ Repeat an order from *Mis pedidos* or its detail: its products are added to the cart with their current price.
 
 **Employee**
-- Inventory view, with the ingredients highlighted in red if their stock is low.
 
-- Cash register closing.
-
-- Print or download the PDF ticket of any order.
-
-**Administrator**
-- Product management: association of each product with its list of ingredients and quantities.
-- Inventory management: CRUD of ingredients and alert thresholds.
-- Basic dashboard: daily sales chart.
-
-
-## **Advanced features**
+- ⬜ Inventory view, with the ingredients highlighted in red if their stock is low.
+- ⬜ Cash register closing.
+- ⬜ Print or download the PDF ticket of any order.
 
 **Administrator**
-- Full dashboard: best-selling products chart, daily or monthly view of the sales, average ticket and peak hours.
-- Estimation of the remaining stock based on historical consumption.
+
+- ✅ Product management: association of each product with its list of ingredients and quantities.
+- ⬜ Inventory management: CRUD of ingredients and alert thresholds.
+- ⬜ Basic dashboard: daily sales chart.
+
+## Advanced features - version 1.0
+
+**Administrator**
+
+- ⬜ Full dashboard: best-selling products chart, daily or monthly view of the sales, average ticket and peak hours.
+- ⬜ Estimation of the remaining stock based on historical consumption.

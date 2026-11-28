@@ -99,6 +99,7 @@ Phase 3 - Version 0.1 (in progress). These changes will be published in the rele
 - Cancellation fee percentage in the settings (80 % by default), changed by the administrator in *Ajustes* (`cancellationFeePercent` in `GET` and `PUT /api/v1/settings`).
 - Tests of the cancellation and the phone rule: `OrderServiceTest`, `SettingsServiceTest`, `OrderServiceIT`, `OrderApiIT`, `delivery.test.js`, the page and service tests of the client, `orderService.integration.test.js` and `OrderHistoryE2E`.
 - Tests of the removal of a product from its kombos: `ProductServiceTest`, `ProductServiceIT`, `AdminProductApiIT`, `AdminProductsPage.test.jsx`, `productValidation.test.js`, `productService.integration.test.js` and `ProductManagementE2E`.
+- Documentation of version 0.1, as the TFG guide asks: [Features](docs/functionalities.md) (the features of version 0.1 with screenshots), [Execution](docs/execution.md) (running the published version, sample data, running without sample data and deployment on a server), [Initial features](docs/initial-features.md) (the features defined in Phase 1), the status of each feature in [Detailed features](docs/features.md), and the server and client architecture diagrams and the versioning section in the development guide.
 
 ### Changed
 
@@ -161,6 +162,14 @@ Phase 3 - Version 0.1 (in progress). These changes will be published in the rele
 - `PUT /api/v1/settings` requires `cancellationFeePercent` (0 to 100) besides `deliveryCost`.
 - The window shown when a product in active kombos cannot be deactivated lets the administrator remove the product from each kombo right there (*Quitar*, with a new price for the kombo), shows *Se queda con menos de 2 productos* with a *Desactivar kombo* button for a kombo that would keep fewer than 2 units, and deactivates the product from the window when no kombo is left. It uses the existing `PUT /api/v1/admin/combos/{id}` and `PATCH /api/v1/admin/products/{id}`.
 - `validatePrice` of the client is shared by the product and kombo forms and that window.
+- The README follows the structure of the TFG guide for version 0.1 (summary, screenshots, video, next versions and the index with *Project start*); the screen mockups moved to the analysis.
+- The Compose files run without a `.env` file, with default values only meant for a local computer; a `.env` file passed with `--env-file` replaces them.
+- The manual run of the Continuous delivery workflow also publishes the Compose OCI artifact, and can build a specific commit of the chosen branch (new optional *commit* field); a commit outside the branch stops the run.
+- A published release also publishes the image and the Compose OCI artifact with the short tag `<major.minor>` (for example `0.1`), the one used by `docker/docker-compose.yml`, besides `<version>` and `latest`.
+
+### Removed
+
+- `ImageRepository`, which no class used: the pictures are saved in cascade with their product or user.
 
 ## Phase 2 - 2026-10-29
 
