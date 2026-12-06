@@ -9,8 +9,8 @@ The development is organised in seven phases with the final delivery around 10 J
 | **1** | Definition of features and screens (wireframes, entity model, algorithm, complementary technology, README) | 28 Sep – 4 Oct 2026 |
 | **2** | Repository, tests and CI (backend and frontend projects, minimal feature, automated tests, continuous integration and static code analysis) | 5 Oct – 26 Oct 2026 |
 | **3** | Version 0.1 - Basic features (MVP) and Docker | 27 Oct – 28 Nov 2026 |
-| **4** | Version 0.2 - Intermediate features (search, customisation, recommendations, PDF ticket, inventory, cash register closing) and deployment | 4 Dec – 20 Dec 2026 |
-| **5** | Version 1.0 - Advanced features (charts, stock estimation) | 21 Dec – 27 Dec 2026 |
+| **4** | Version 0.2 - Intermediate features (open kombos and sizes, search, customisation, recommendations, PDF ticket, inventory, cash register closing). The deployment is pending the decision of the tutor, because it is the subject of another Final Degree Project of the author | 4 Dec – 21 Dec 2026 |
+| **5** | Version 1.0 - Advanced features (saved cards, charts, stock estimation) | 22 Dec – 28 Dec 2026 |
 | **6** | Report | 28 Dec 2026 – 10 Jan 2027 |
 | **7** | Defence | To be determined |
 
@@ -66,15 +66,28 @@ gantt
     Release 0.1.0                                    :done, f3j, 2026-11-28, 1d
 
     section Phase 4 - Version 0.2
-    Open kombos and sizes                            :f4h, 2026-12-04, 4d
-    Search, filters and customisation                :f4a, after f4h, 4d
-    Recommendation algorithm and PDF ticket          :f4b, after f4a, 3d
-    Inventory and cash register closing              :f4c, after f4b, 3d
-    Deployment and release 0.2                       :f4d, after f4c, 3d
+    Open kombos and sizes                  :active, f4a, 2026-12-06, 4d
+    Hide cash payment for home deliveries      :f4b, 2026-12-09, 1d
+    Search engine and filters                  :f4c, 2026-12-10, 1d
+    Product customisation                       :f4d, 2026-12-11, 1d
+    Ingredient inventory management             :f4e, 2026-12-12, 1d
+    Inventory view for employees               :f4f, 2026-12-13, 1d
+    PDF order ticket                            :f4g, 2026-12-13, 2d
+    Cash register closing                       :f4h, 2026-12-15, 1d
+    Daily sales chart                           :f4i, 2026-12-16, 1d
+    Recommendations in the cart                 :f4j, 2026-12-16, 1d
+    Checkpoint                                       :milestone, f4m, 2026-12-16, 0d
+    Side panel with the current order           :f4k, 2026-12-17, 1d
+    Clear the cart when the user changes        :f4l, 2026-12-17, 1d
+    More sample data                            :f4n, 2026-12-18, 1d
+    Quality review        :f4o, 2026-12-19, 1d
+    Documentation, video and release 0.2.0      :f4p, 2026-12-20, 2d
+    Release 0.2.0                                    :milestone, f4r, 2026-12-21, 0d
 
     section Phase 5 - Version 1.0
-    Dashboard, charts and stock estimation           :f5a, 2026-12-21, 4d
-    Database migration and release 1.0               :f5b, after f5a, 3d
+    Saved cards encrypted (#79)                      :f5c, 2026-12-22, 2d
+    Dashboard, charts and stock estimation           :f5a, 2026-12-24, 3d
+    Database migration and release 1.0               :f5b, 2026-12-27, 2d
 
     section Phase 6 - Report
     Report                                           :f6a, 2026-12-28, 14d

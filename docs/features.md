@@ -66,6 +66,10 @@ Features of the application by priority and type of user. ✅ means implemented 
 
 ## Advanced features - version 1.0
 
+**Registered user**
+
+- ⬜ Saved cards: the customer can save a card in the checkout, choose it in later orders and delete it in *Mi perfil*. The number and the holder are encrypted in the database and the CVV is never saved (simulated payment).
+
 **Administrator**
 
 - ⬜ Full dashboard: best-selling products chart, daily or monthly view of the sales, average ticket and peak hours.
