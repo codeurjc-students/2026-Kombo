@@ -23,7 +23,7 @@ class ProductListE2E extends E2ETestSupport {
                 .contains("Hamburguesa clásica", "Hamburguesa de pollo", "Patatas fritas", "Refresco de cola");
     }
 
-    // The menu shows the first 10 of the 12 sample products and the rest with "Más resultados"
+    // The menu shows the first 10 of the 13 sample products and the rest with "Más resultados"
     @Test
     void moreResultsShowsTheNextProducts() {
         driver.get(BASE_URL);
@@ -33,7 +33,7 @@ class ProductListE2E extends E2ETestSupport {
 
         click(By.xpath("//button[normalize-space()='Más resultados']"));
 
-        wait.until(ExpectedConditions.numberOfElementsToBe(cards, 12));
+        wait.until(ExpectedConditions.numberOfElementsToBe(cards, 13));
         assertThat(driver.findElements(By.xpath("//button[normalize-space()='Más resultados']"))).isEmpty();
     }
 

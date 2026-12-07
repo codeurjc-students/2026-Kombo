@@ -177,14 +177,15 @@ function OrderCard({ order, onChange, now }) {
         </div>
       </div>
       {/* Each line with its size and the products chosen in a kombo, which the kitchen needs */}
-      <ul className="list-unstyled small mb-2 mt-1" aria-label={`Productos del pedido nº ${number}`}>
+      {/* Not a list: each order is already an item of the list of orders */}
+      <div className="small mb-2 mt-1">
         {order.lines.map((line) => (
-          <li key={line.id}>
+          <div key={line.id}>
             {line.quantity} × {line.productName ?? line.product.name}
             <LineDetails line={line} className="d-block text-secondary ms-3" />
-          </li>
+          </div>
         ))}
-      </ul>
+      </div>
       {order.deliveryAddress && <p className="small text-secondary mb-2">Entrega en {order.deliveryAddress}</p>}
       <div className="d-flex flex-wrap align-items-center gap-2">
         <span className={`small ${paymentClass(order)}`}>{paymentStatus(order)}</span>

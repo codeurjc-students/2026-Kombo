@@ -105,14 +105,15 @@ function RecentOrders() {
                 </div>
               </div>
               <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-1">
-                <ul className="list-unstyled small text-secondary mb-0" aria-label={`Productos del pedido nº ${order.orderNumber}`}>
+                {/* Not a list: each order is already an item of the list of orders */}
+                <div className="small text-secondary">
                   {order.lines.map((line) => (
-                    <li key={line.id}>
+                    <div key={line.id}>
                       {line.quantity} × {line.productName ?? line.product.name}
                       <LineDetails line={line} className="d-block ms-3" />
-                    </li>
+                    </div>
                   ))}
-                </ul>
+                </div>
                 <div className="d-flex flex-wrap gap-2">
                   <CancelOrderButton
                     order={order}
