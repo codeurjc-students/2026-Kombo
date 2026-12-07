@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, Badge, Button, Modal, Spinner, Tab, Tabs } from 'react-bootstrap';
 import { Link } from 'react-router';
 import ErrorState from '../components/ErrorState';
+import LineDetails from '../components/LineDetails';
 import LoadingState from '../components/LoadingState';
 import useNow from '../hooks/useNow';
 import usePagedList from '../hooks/usePagedList';
@@ -14,8 +15,7 @@ import {
   formatMinutes,
   formatPrice,
   formatTime,
-    minutesSince,
-  orderLinesSummary,
+  minutesSince,
 } from '../utils/format';
 
 // A pending order that has waited longer than this is shown in red
@@ -176,7 +176,16 @@ function OrderCard({ order, onChange, now }) {
           <div className="order-total">{formatPrice(order.total)}</div>
         </div>
       </div>
-      <p className="small mb-2 mt-1">{orderLinesSummary(order)}</p>
+      {/* Each line with its size and the products chosen in a kombo, which the kitchen needs */}
+      {/* Not a list: each order is already an item of the list of orders */}
+      <div className="small mb-2 mt-1">
+        {order.lines.map((line) => (
+          <div key={line.id}>
+            {line.quantity} × {line.productName ?? line.product.name}
+            <LineDetails line={line} className="d-block text-secondary ms-3" />
+          </div>
+        ))}
+      </div>
       {order.deliveryAddress && <p className="small text-secondary mb-2">Entrega en {order.deliveryAddress}</p>}
       <div className="d-flex flex-wrap align-items-center gap-2">
         <span className={`small ${paymentClass(order)}`}>{paymentStatus(order)}</span>

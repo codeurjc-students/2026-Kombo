@@ -3,6 +3,7 @@ package es.urjc.kombo.service;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.springframework.data.domain.Page;
@@ -17,10 +18,9 @@ import es.urjc.kombo.dto.OrderMapper;
 import es.urjc.kombo.dto.OrderRequestDTO;
 import es.urjc.kombo.dto.OrderUpdateDTO;
 import es.urjc.kombo.model.Order;
-import es.urjc.kombo.model.Product;
+import es.urjc.kombo.model.Settings;
 import es.urjc.kombo.model.User;
 import es.urjc.kombo.repository.OrderRepository;
-import es.urjc.kombo.repository.ProductRepository;
 import es.urjc.kombo.repository.UserRepository;
 import es.urjc.kombo.security.KomboUserDetails;
 
@@ -30,21 +30,22 @@ public class OrderService {
 
     private final OrderRepository orderRepository;
     private final UserRepository userRepository;
-    private final ProductRepository productRepository;
+    private final PricingService pricingService;
     private final SettingsService settingsService;
     private final OrderMapper orderMapper;
 
     public OrderService(OrderRepository orderRepository, UserRepository userRepository,
-            ProductRepository productRepository, SettingsService settingsService, OrderMapper orderMapper) {
+            PricingService pricingService, SettingsService settingsService, OrderMapper orderMapper) {
         this.orderRepository = orderRepository;
         this.userRepository = userRepository;
-        this.productRepository = productRepository;
+        this.pricingService = pricingService;
         this.settingsService = settingsService;
         this.orderMapper = orderMapper;
     }
 
-    // Places an order from the checkout. The prices come from the database (never from the client) and are
-    // copied into the lines; the delivery cost comes from the settings. currentUser is null for anonymous users;
+    // Places an order from the checkout. The prices are calculated by PricingService (never taken from the client),
+    // with the size supplements and the choices of the kombos checked, and copied into the lines; the delivery
+    // cost comes from the settings. currentUser is null for anonymous users;
     // the order of a customer is saved in their history (and a new delivery address in their profile), and an
     // employee places counter orders without a user.
     // The payment is simulated: a card payment is always accepted, and cash is paid when the order is collected.
@@ -52,8 +53,9 @@ public class OrderService {
     public OrderDTO create(OrderRequestDTO request, KomboUserDetails currentUser) {
         Order order = new Order(customerOf(currentUser), request.deliveryType(), request.paymentMethod());
         setContactData(order, request, isEmployee(currentUser));
+        Settings settings = settingsService.findSettings();
         for (OrderLineRequestDTO line : request.lines()) {
-            order.addLine(findProductOnTheMenu(line.productId()), line.quantity());
+            order.addLine(pricingService.priceLine(line, settings, false, new ArrayList<>()));
         }
         if (request.deliveryType() == Order.DeliveryType.DELIVERY) {
             if (request.deliveryAddress() == null || request.deliveryAddress().isBlank()) {
@@ -63,7 +65,7 @@ public class OrderService {
             order.setDeliveryAddress(address);
             saveNewAddress(order.getUser(), address);
         }
-        order.setDeliveryCost(settingsService.findSettings().deliveryCostFor(request.deliveryType(), order.getSubtotal()));
+        order.setDeliveryCost(settings.deliveryCostFor(request.deliveryType(), order.getSubtotal()));
         order.setPaid(request.paymentMethod() == Order.PaymentMethod.CARD);
 
         Order saved = orderRepository.save(order);
@@ -228,11 +230,6 @@ public class OrderService {
         }
         return userRepository.findById(currentUser.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("User " + currentUser.getId() + " not found"));
-    }
-
-    private Product findProductOnTheMenu(long productId) {
-        return productRepository.findByIdAndActiveTrue(productId)
-                .orElseThrow(() -> new InvalidOrderException("Product " + productId + " is not on the menu"));
     }
 
     private boolean isOwner(Order order, KomboUserDetails currentUser) {

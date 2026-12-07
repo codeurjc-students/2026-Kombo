@@ -11,11 +11,13 @@ import es.urjc.kombo.model.Product;
 
 public interface ComboRepository extends JpaRepository<Combo, Long> {
 
-    // Active kombos that include the product (a product in one of them cannot be deactivated)
+    // Active kombos with a slot that has the product among its chosen options or as its default product. A drink
+    // that is only an option because of "Todas las bebidas" (and is not a default) is not here: it can be
+    // deactivated and simply stops being offered.
     @Query("""
-            select c from Combo c join c.products item
-            where key(item) = :product and c.active = true
+            select distinct c from Combo c join c.choiceGroups g left join g.options option
+            where c.active = true and (option = :product or g.defaultProduct = :product)
             order by c.name
             """)
-    List<Combo> findActiveCombosWith(@Param("product") Product product);
+    List<Combo> findActiveCombosWithOption(@Param("product") Product product);
 }

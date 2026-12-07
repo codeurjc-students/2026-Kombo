@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { parsePrice, validateCombo, validatePrice, validateProduct } from './productValidation';
 
 const PRODUCT = { name: 'Hamburguesa', price: '6,50', description: '', category: 'Burgers', ingredients: [] };
-const COMBO = { name: 'Kombo', price: '8.90', description: '', products: [{ productId: '1', quantity: '2' }] };
+const GROUP = { name: 'Hamburguesa', numberOfChoices: '2', allDrinks: false, optionIds: ['1'], defaultProductId: '1' };
+const COMBO = { name: 'Kombo', price: '8.90', description: '', choiceGroups: [GROUP] };
 
 describe('validateProduct', () => {
   it('accepts a product without ingredients and a price with a comma or a dot', () => {
@@ -45,21 +46,29 @@ describe('validateProduct', () => {
 });
 
 describe('validateCombo', () => {
-  it('accepts a kombo with 2 units', () => {
+  it('accepts a kombo with 2 products, also in a single group with a single option', () => {
     expect(validateCombo(COMBO)).toEqual({});
+    expect(
+      validateCombo({ ...COMBO, choiceGroups: [{ ...GROUP, numberOfChoices: '1', allDrinks: true, optionIds: [] }, { ...GROUP, numberOfChoices: '1' }] }),
+    ).toEqual({});
   });
 
-  it('asks for products, once each, with at least 2 units in total', () => {
-    expect(validateCombo({ ...COMBO, products: [] }).products).toBe('Elige el producto de cada línea.');
-    expect(validateCombo({ ...COMBO, products: [{ productId: '1', quantity: '1' }] }).products).toBe(
-      'Un kombo tiene al menos 2 unidades.',
+  it('asks for at least one group and 2 products in total', () => {
+    expect(validateCombo({ ...COMBO, choiceGroups: [] }).choiceGroups).toBe('Añade al menos un grupo de elección.');
+    expect(validateCombo({ ...COMBO, choiceGroups: [{ ...GROUP, numberOfChoices: '1' }] }).choiceGroups).toMatch(
+      /^Un kombo tiene al menos 2 productos/,
     );
-    expect(
-      validateCombo({ ...COMBO, products: [{ productId: '1', quantity: '1' }, { productId: '1', quantity: '1' }] })
-        .products,
-    ).toBe('Cada producto aparece una sola vez: cambia sus unidades.');
-    expect(validateCombo({ ...COMBO, products: [{ productId: '1', quantity: '0' }] }).products).toBe(
-      'Las unidades de cada producto son un número entero de 1 a 20.',
+  });
+
+  it('checks each group: name, number of products, options and default product', () => {
+    const errorOf = (group) => validateCombo({ ...COMBO, choiceGroups: [GROUP, group] }).choiceGroups;
+
+    expect(errorOf({ ...GROUP, name: ' ' })).toBe('Grupo 2: escribe un nombre de 50 caracteres como máximo.');
+    expect(errorOf({ ...GROUP, numberOfChoices: '6' })).toBe('Grupo 2: el número de productos es un número entero de 1 a 5.');
+    expect(errorOf({ ...GROUP, optionIds: [] })).toBe('Grupo 2: marca al menos un producto o «Todas las bebidas».');
+    expect(errorOf({ ...GROUP, defaultProductId: '9' })).toBe('Grupo 2: elige el producto predeterminado entre sus opciones.');
+    expect(errorOf({ ...GROUP, allDrinks: true, optionIds: [], defaultProductId: '' })).toBe(
+      'Grupo 2: elige el producto predeterminado entre sus opciones.',
     );
   });
 });

@@ -20,15 +20,17 @@ import org.springframework.data.domain.Sort;
 
 import es.urjc.kombo.TestcontainersConfiguration;
 import es.urjc.kombo.dto.AdminProductDTO;
-import es.urjc.kombo.dto.ComboItemDTO;
-import es.urjc.kombo.dto.ComboItemRequestDTO;
+import es.urjc.kombo.dto.ChoiceGroupDTO;
+import es.urjc.kombo.dto.ChoiceGroupRequestDTO;
 import es.urjc.kombo.dto.ComboRequestDTO;
 import es.urjc.kombo.dto.ImageFileDTO;
 import es.urjc.kombo.dto.IngredientQuantityDTO;
 import es.urjc.kombo.dto.ProductDTO;
 import es.urjc.kombo.dto.ProductDetailDTO;
 import es.urjc.kombo.dto.ProductIngredientDTO;
+import es.urjc.kombo.dto.ProductReferenceDTO;
 import es.urjc.kombo.dto.ProductRequestDTO;
+import es.urjc.kombo.model.ChoiceGroup;
 import es.urjc.kombo.model.Combo;
 import es.urjc.kombo.model.Image;
 import es.urjc.kombo.model.Ingredient;
@@ -81,7 +83,7 @@ class ProductServiceIT {
         productRepository.saveAll(List.of(burger, drink, hidden));
 
         menu = new Combo("Test Menu", new BigDecimal("9.00"), "Two burgers", "Combos");
-        menu.addProduct(burger, 2);
+        menu.addChoiceGroup(new ChoiceGroup("Hamburguesas", 2, false, List.of(burger), burger));
         productRepository.save(menu);
     }
 
@@ -122,7 +124,7 @@ class ProductServiceIT {
         ProductDetailDTO detail = productService.findById(burger.getId());
 
         assertThat(detail.combo()).isFalse();
-        assertThat(detail.products()).isEmpty();
+        assertThat(detail.choiceGroups()).isEmpty();
         assertThat(detail.ingredients())
                 .extracting(ProductIngredientDTO::name, ProductIngredientDTO::quantity)
                 .containsExactly(tuple("Beef", 150),
@@ -130,12 +132,13 @@ class ProductServiceIT {
     }
 
     @Test
-    void findByIdReturnsTheProductsAndIngredientsOfACombo() {
+    void findByIdReturnsTheSlotsAndIngredientsOfACombo() {
         ProductDetailDTO detail = productService.findById(menu.getId());
 
         assertThat(detail.combo()).isTrue();
-        assertThat(detail.products()).extracting(item -> item.product().name(), ComboItemDTO::quantity)
-                .containsExactly(tuple("Test Burger", 2));
+        assertThat(detail.choiceGroups()).extracting(ChoiceGroupDTO::name, ChoiceGroupDTO::numberOfChoices)
+                .containsExactly(tuple("Hamburguesas", 2));
+        assertThat(detail.choiceGroups().get(0).options()).extracting(ProductDTO::name).containsExactly("Test Burger");
         assertThat(detail.ingredients())
                 .extracting(ProductIngredientDTO::name, ProductIngredientDTO::quantity)
                 .containsExactly(tuple("Beef", 300),
@@ -180,20 +183,25 @@ class ProductServiceIT {
     }
 
     @Test
-    void createComboStoresItsProductsAndUpdateComboReplacesThem() {
+    void createComboStoresItsSlotsAndUpdateComboReplacesThem() {
         AdminProductDTO combo = productService.createCombo(new ComboRequestDTO("New Menu", new BigDecimal("6.00"),
-                null, List.of(new ComboItemRequestDTO(burger.getId(), 1), new ComboItemRequestDTO(drink.getId(), 1))));
+                null, List.of(slot("Hamburguesa", 1, burger), slot("Bebida", 1, drink))));
 
-        assertThat(productService.findById(combo.id()).products())
-                .extracting(item -> item.product().name()).containsExactly("Test Burger", "Test Drink");
+        assertThat(productService.findById(combo.id()).choiceGroups()).extracting(ChoiceGroupDTO::name)
+                .containsExactly("Hamburguesa", "Bebida");
         assertThat(productRepository.findById(combo.id()).orElseThrow().getCategory()).isEqualTo("Combos");
 
         productService.updateCombo(combo.id(), new ComboRequestDTO("New Menu", new BigDecimal("4.00"), null,
-                List.of(new ComboItemRequestDTO(drink.getId(), 2))));
+                List.of(slot("Bebidas", 2, drink))));
 
-        assertThat(productService.findById(combo.id()).products())
-                .extracting(item -> item.product().name(), ComboItemDTO::quantity)
-                .containsExactly(tuple("Test Drink", 2));
+        assertThat(productService.findById(combo.id()).choiceGroups())
+                .extracting(ChoiceGroupDTO::name, ChoiceGroupDTO::numberOfChoices)
+                .containsExactly(tuple("Bebidas", 2));
+    }
+
+    // A slot with a single option (the default)
+    private static ChoiceGroupRequestDTO slot(String name, int choices, Product option) {
+        return new ChoiceGroupRequestDTO(name, choices, false, List.of(option.getId()), option.getId());
     }
 
     @Test
@@ -218,14 +226,15 @@ class ProductServiceIT {
     void aProductRemovedFromItsKomboWithANewPriceCanBeDeactivated() {
         // The kombo keeps 2 units of the drink, with the price written by the administrator
         productService.updateCombo(menu.getId(), new ComboRequestDTO("Test Menu", new BigDecimal("3.50"), "Drinks",
-                List.of(new ComboItemRequestDTO(drink.getId(), 2))));
+                List.of(slot("Bebidas", 2, drink))));
 
         productService.changeActive(burger.getId(), false);
 
         // Read again from the database (the products of the kombo are loaded lazily)
         AdminProductDTO stored = productService.findForManagement(menu.getId());
         assertThat(stored.price()).isEqualByComparingTo("3.50");
-        assertThat(stored.products()).extracting(item -> item.product().id()).containsExactly(drink.getId());
+        assertThat(stored.choiceGroups()).singleElement()
+                .satisfies(group -> assertThat(group.defaultProduct().id()).isEqualTo(drink.getId()));
         assertThat(productRepository.findById(burger.getId()).orElseThrow().isActive()).isFalse();
     }
 
@@ -241,5 +250,52 @@ class ProductServiceIT {
                 .containsExactly("Hidden Burger");
         assertThat(productService.findForManagement(null, true, page).getContent()).extracting(AdminProductDTO::name)
                 .containsExactly("Test Menu");
+    }
+
+    // Kombos: the options of a slot at each moment and the deactivation of the products of the slots
+
+    @Test
+    void aSlotWithEveryDrinkOffersTheActiveDrinksOfEachMoment() {
+        Product water = productRepository.save(new Product("Test Water", new BigDecimal("1.20"), null, "Drinks"));
+        Combo open = new Combo("Open Menu", new BigDecimal("8.00"), null, "Combos");
+        open.addChoiceGroup(new ChoiceGroup("Bebida", 1, true, List.of(), drink));
+        productRepository.save(open);
+        // A drink created after the kombo is also an option
+        productRepository.save(new Product("Test Juice", new BigDecimal("2.00"), null, "Drinks"));
+
+        assertThat(drinkOptions(open)).containsExactly("Test Drink", "Test Juice", "Test Water");
+
+        // A drink that is only an option because of "Todas las bebidas" can be deactivated and is no longer offered
+        productService.changeActive(water.getId(), false);
+        assertThat(drinkOptions(open)).containsExactly("Test Drink", "Test Juice");
+        // The default drink cannot be deactivated
+        long drinkId = drink.getId();
+        assertThatThrownBy(() -> productService.changeActive(drinkId, false))
+                .isInstanceOf(ProductInUseException.class)
+                .hasMessage("The product is in active combos: Open Menu");
+    }
+
+    @Test
+    void anOptionChosenByTheAdministratorCannotBeDeactivatedWhileTheKomboIsActive() {
+        Product chicken = productRepository.save(new Product("Test Chicken", new BigDecimal("5.50"), null, "Burgers"));
+        Combo open = new Combo("Open Menu", new BigDecimal("8.00"), null, "Combos");
+        open.addChoiceGroup(new ChoiceGroup("Hamburguesa", 1, false, List.of(burger, chicken), burger));
+        productRepository.save(open);
+        long chickenId = chicken.getId();
+
+        assertThatThrownBy(() -> productService.changeActive(chickenId, false))
+                .isInstanceOf(ProductInUseException.class)
+                .extracting(exception -> ((ProductInUseException) exception).getProducts())
+                .satisfies(combos -> assertThat(combos).extracting(ProductReferenceDTO::name)
+                        .containsExactly("Open Menu"));
+
+        // Once the kombo is deactivated, the option can be deactivated too
+        productService.changeActive(open.getId(), false);
+        assertThat(productService.changeActive(chickenId, false).active()).isFalse();
+    }
+
+    private List<String> drinkOptions(Combo combo) {
+        return productService.findById(combo.getId()).choiceGroups().get(0).options().stream()
+                .map(ProductDTO::name).toList();
     }
 }

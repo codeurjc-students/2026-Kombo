@@ -62,9 +62,9 @@ class ProductApiIT {
         given().queryParam("category", "Combos").queryParam("page", 1).queryParam("size", 2)
                 .when().get("/api/v1/products")
                 .then().statusCode(200)
-                .body("content.name", contains("Kombo familiar"))
+                .body("content.name", contains("Kombo familiar", "Kombo a tu gusto"))
                 .body("page.number", equalTo(1))
-                .body("page.totalElements", equalTo(3))
+                .body("page.totalElements", equalTo(4))
                 .body("page.totalPages", equalTo(2));
     }
 
@@ -80,21 +80,45 @@ class ProductApiIT {
                 .body("combo", equalTo(false));
     }
 
-    // "Kombo clásico" of the sample data: a classic burger, fries and a cola
+    // "Kombo clásico" of the sample data: a classic burger (a slot of a single option), a side and a drink to choose
     @Test
-    void getProductOfAComboReturnsItsProductsAndIngredients() {
-        int id = given().queryParam("category", "Combos").queryParam("sort", "name")
+    void getProductOfAComboReturnsItsSlotsAndIngredients() {
+        int id = given().queryParam("category", "Combos").queryParam("sort", "id")
                 .when().get("/api/v1/products")
                 .then().extract().path("content[0].id");
 
         given().when().get("/api/v1/products/{id}", id)
                 .then().statusCode(200)
                 .body("name", equalTo("Kombo clásico"))
+                .body("customizable", equalTo(true))
                 .body("combo", equalTo(true))
-                .body("products.product.name", contains("Hamburguesa clásica", "Patatas fritas", "Refresco de cola"))
-                .body("products.quantity", contains(1, 1, 1))
+                .body("choiceGroups.name", contains("Hamburguesa", "Acompañamiento", "Bebida"))
+                .body("choiceGroups.numberOfChoices", contains(1, 1, 1))
+                .body("choiceGroups[0].options.name", contains("Hamburguesa clásica"))
+                .body("choiceGroups[1].options.name", contains("Nuggets de pollo", "Patatas fritas"))
+                .body("choiceGroups.defaultProduct.name", contains("Hamburguesa clásica", "Patatas fritas",
+                        "Refresco de cola"))
                 .body("ingredients.name", hasItems("Carne de ternera", "Patatas", "Refresco de cola"))
                 .body("ingredients.find { it.name == 'Patatas' }.quantity", equalTo(150));
+    }
+
+    // The sample open kombo: a slot with two burgers and a slot with every active drink, with their default products
+    @Test
+    void getProductOfAnOpenKomboReturnsItsSlotsWithTheOptionsResolved() {
+        int id = given().queryParam("category", "Combos").queryParam("size", 10)
+                .when().get("/api/v1/products")
+                .then().extract().path("content.find { it.name == 'Kombo a tu gusto' }.id");
+
+        given().when().get("/api/v1/products/{id}", id)
+                .then().statusCode(200)
+                .body("customizable", equalTo(true))
+                .body("sizes", contains("SMALL", "MEDIUM", "LARGE"))
+                .body("choiceGroups.name", contains("Hamburguesa", "Bebida"))
+                .body("choiceGroups[0].options.name", contains("Hamburguesa clásica", "Hamburguesa de pollo"))
+                .body("choiceGroups[0].defaultProduct.name", equalTo("Hamburguesa clásica"))
+                .body("choiceGroups[1].allDrinks", equalTo(true))
+                .body("choiceGroups[1].options.name", hasItems("Agua", "Refresco de cola", "Refresco de naranja"))
+                .body("choiceGroups[1].defaultProduct.name", equalTo("Refresco de cola"));
     }
 
     @Test

@@ -1,22 +1,36 @@
 import { Alert, Button, Col, Row } from 'react-bootstrap';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
+import LineDetails from '../components/LineDetails';
 import OrderSummary from '../components/OrderSummary';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { MAX_QUANTITY } from '../context/cartReducer';
+import useCartPrices from '../hooks/useCartPrices';
 import useSettings from '../hooks/useSettings';
 import { formatPrice } from '../utils/format';
 
-// Cart: change the units, remove products and see the subtotal. The delivery type is chosen in the checkout,
-// so the cart only explains the delivery cost of home deliveries; the checkout shows the total.
+// Cart: change the units, remove lines and see the subtotal. Each line shows its size and the products chosen in an
+// open kombo; the prices are the ones calculated by the server, which prices the cart again when the page opens.
+// The delivery type is chosen in the checkout, so the cart only explains the delivery cost of home deliveries.
 export default function CartPage() {
   const { items, subtotal, updateQuantity, removeItem } = useCart();
   const { user } = useAuth();
   const { settings } = useSettings();
+  const priceWarnings = useCartPrices();
+  // Warnings of "Repetir pedido" (products no longer on the menu, choices replaced by the default ones)
+  const warnings = [...(useLocation().state?.warnings ?? []), ...priceWarnings];
+  const warningsAlert = warnings.length > 0 && (
+    <Alert variant="warning" data-testid="cart-warnings">
+      {warnings.map((warning) => (
+        <div key={warning}>{warning}</div>
+      ))}
+    </Alert>
+  );
 
   if (items.length === 0) {
     return (
       <section className="panel text-center py-5">
+        {warningsAlert}
         <h1 className="page-title">Tu carrito está vacío</h1>
         <p className="text-secondary">Añade algo rico desde la carta.</p>
         <Button as={Link} to="/" variant="primary">Ver la carta</Button>
@@ -29,21 +43,25 @@ export default function CartPage() {
   return (
     <section aria-labelledby="cart-title">
       <h1 id="cart-title" className="page-title">Tu carrito</h1>
+      {warningsAlert}
       <Row className="g-4">
         <Col lg={8}>
           <ul className="panel cart-list" aria-label="Productos del carrito">
-            {items.map(({ product, quantity }) => (
-              <li key={product.id} className="cart-item">
+            {items.map((item) => {
+              const { key, product, quantity, unitPrice } = item;
+              return (
+              <li key={key} className="cart-item">
                 <div className="cart-item-name">
                   <Link to={`/products/${product.id}`}>{product.name}</Link>
-                  <span className="text-secondary small">{formatPrice(product.price)} / unidad</span>
+                  <LineDetails line={item} />
+                  <span className="text-secondary small">{formatPrice(unitPrice)} / unidad</span>
                 </div>
                 <div className="cart-quantity">
                   <Button
                     variant="outline-ink"
                     size="sm"
                     aria-label={`Quitar una unidad de ${product.name}`}
-                    onClick={() => updateQuantity(product.id, quantity - 1)}
+                    onClick={() => updateQuantity(key, quantity - 1)}
                   >
                     −
                   </Button>
@@ -58,7 +76,7 @@ export default function CartPage() {
                       // An empty field while typing keeps the product; 0 or less is ignored here (use the − or ✕ button)
                       const value = Number(event.target.value);
                       if (value >= 1) {
-                        updateQuantity(product.id, value);
+                        updateQuantity(key, value);
                       }
                     }}
                   />
@@ -67,22 +85,23 @@ export default function CartPage() {
                     size="sm"
                     aria-label={`Añadir una unidad de ${product.name}`}
                     disabled={quantity >= MAX_QUANTITY}
-                    onClick={() => updateQuantity(product.id, quantity + 1)}
+                    onClick={() => updateQuantity(key, quantity + 1)}
                   >
                     +
                   </Button>
                 </div>
-                <strong className="cart-line-total">{formatPrice(Number(product.price) * quantity)}</strong>
+                <strong className="cart-line-total">{formatPrice((Math.round(unitPrice * 100) * quantity) / 100)}</strong>
                 <Button
                   variant="link"
                   className="cart-remove"
                   aria-label={`Eliminar ${product.name} del carrito`}
-                  onClick={() => removeItem(product.id)}
+                  onClick={() => removeItem(key)}
                 >
                   ✕
                 </Button>
               </li>
-            ))}
+              );
+            })}
           </ul>
         </Col>
         <Col lg={4}>

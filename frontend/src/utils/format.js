@@ -43,9 +43,34 @@ export function formatTime(value) {
   return time.format(new Date(value));
 }
 
-// "2 × Hamburguesa clásica, 1 × Agua": the name of each line is the one it had when the order was placed
+// Sizes of the kombos, drinks and sides
+export const SIZE_LABELS = {
+  SMALL: 'Pequeño',
+  MEDIUM: 'Mediano',
+  LARGE: 'Grande',
+};
+
+// Size and choices of a line of the cart or of an order, for example
+// "Grande · Hamburguesa: Hamburguesa de pollo · Bebida: Agua" (empty for a line without them)
+export function lineDetailsText(line) {
+  const parts = line.size ? [SIZE_LABELS[line.size] ?? line.size] : [];
+  const groups = new Map();
+  (line.choices ?? []).forEach((choice) => {
+    groups.set(choice.groupName, [...(groups.get(choice.groupName) ?? []), choice.productName]);
+  });
+  groups.forEach((names, groupName) => parts.push(`${groupName}: ${names.join(', ')}`));
+  return parts.join(' · ');
+}
+
+// "2 × Hamburguesa clásica, 1 × Kombo a tu gusto (Grande · Bebida: Agua)": the name of each line is the one it had
+// when the order was placed
 export function orderLinesSummary(order) {
-  return order.lines.map((line) => `${line.quantity} × ${line.productName ?? line.product.name}`).join(', ');
+  return order.lines
+    .map((line) => {
+      const details = lineDetailsText(line);
+      return `${line.quantity} × ${line.productName ?? line.product.name}${details ? ` (${details})` : ''}`;
+    })
+    .join(', ');
 }
 
 // Text without accents and in lower case, so a search finds "Pan de hamburguesa" when "HAMBURGUÉSA" is written

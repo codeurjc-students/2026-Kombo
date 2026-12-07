@@ -21,7 +21,7 @@ describe('CheckoutPage with the real REST API', () => {
   async function storeWaterInTheCart(quantity) {
     const page = await getProductPage({ category: 'Drinks', size: 20 });
     const water = page.content.find((product) => product.name === 'Agua');
-    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify([{ product: water, quantity }]));
+    sessionStorage.setItem(CART_STORAGE_KEY, JSON.stringify([{ product: water, quantity }]));
   }
 
   function type(label, value) {
@@ -32,7 +32,7 @@ describe('CheckoutPage with the real REST API', () => {
     const page = await getProductPage({ category: 'Drinks', size: 20 });
     const water = page.content.find((product) => product.name === 'Agua');
     const settings = await getSettings();
-    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify([{ product: water, quantity: 2 }]));
+    sessionStorage.setItem(CART_STORAGE_KEY, JSON.stringify([{ product: water, quantity: 2 }]));
     renderApp('/checkout');
 
     fireEvent.click(screen.getByLabelText(/A domicilio/));

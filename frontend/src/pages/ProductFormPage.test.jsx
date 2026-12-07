@@ -147,10 +147,10 @@ describe('ProductFormPage', () => {
   });
 
   it('sends a kombo to its own form', async () => {
-    getAdminProduct.mockResolvedValue({ ...BURGER, combo: true, products: [] });
+    getAdminProduct.mockResolvedValue({ ...BURGER, combo: true, choiceGroups: [] });
     const { router } = renderApp('/admin/products/5', { user: ADMIN });
 
-    expect(await screen.findByText('Productos del kombo')).toBeInTheDocument();
+    expect(await screen.findByText('Grupos de elección')).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/admin/combos/5');
   });
 

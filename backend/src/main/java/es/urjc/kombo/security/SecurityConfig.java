@@ -55,6 +55,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/users").hasRole("ADMIN")
                         // Anonymous users can also place orders (the administrator cannot: see OrderController)
                         .requestMatchers(HttpMethod.POST, "/api/v1/orders").permitAll()
+                        // Prices of the cart, which anonymous users also have
+                        .requestMatchers(HttpMethod.POST, "/api/v1/quotes").permitAll()
                         // The delivery cost is shown to everyone, and only the administrator changes it
                         .requestMatchers(HttpMethod.GET, "/api/v1/settings").permitAll()
                         .requestMatchers(HttpMethod.PUT, "/api/v1/settings").hasRole("ADMIN")

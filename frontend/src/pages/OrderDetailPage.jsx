@@ -3,6 +3,7 @@ import { Badge, Button, Col, Row } from 'react-bootstrap';
 import { Link, useParams } from 'react-router';
 import CancelOrderButton from '../components/CancelOrderButton';
 import ErrorState from '../components/ErrorState';
+import LineDetails from '../components/LineDetails';
 import LoadingState from '../components/LoadingState';
 import OrderSummary from '../components/OrderSummary';
 import StatusPage from '../components/StatusPage';
@@ -99,7 +100,10 @@ function OrderDetail({ order, onCancelled }) {
               <tbody>
                 {order.lines.map((line) => (
                   <tr key={line.id}>
-                    <td>{line.productName ?? line.product.name}</td>
+                    <td>
+                      {line.productName ?? line.product.name}
+                      <LineDetails line={line} />
+                    </td>
                     <td className="text-center">{line.quantity}</td>
                     <td className="text-end">{formatPrice(line.unitPrice)}</td>
                     <td className="text-end">{formatPrice(line.subtotal)}</td>
@@ -121,7 +125,7 @@ function OrderDetail({ order, onCancelled }) {
                   Repetir pedido
                 </Button>
                 <p className="small text-secondary mt-2 mb-0">
-                  Se añaden al carrito con el precio actual de cada producto.
+                  Se añaden al carrito con el mismo tamaño y las mismas elecciones, al precio actual.
                 </p>
                 <CancelOrderButton order={order} onCancelled={onCancelled} className="w-100 mt-3" />
               </>

@@ -7,7 +7,9 @@ const MAX_DESCRIPTION = 255;
 const MAX_PRICE = 99999.99;
 const PRICE = /^\d{1,5}([.,]\d{1,2})?$/;
 const MAX_INGREDIENT_QUANTITY = 10000;
-const MAX_COMBO_UNITS = 20;
+const MAX_GROUP_NAME = 50;
+const MAX_CHOICES = 5;
+const MIN_OPTIONS = 1;
 
 // The price is written with a dot or a comma (6,50) and sent as a number
 export function parsePrice(text) {
@@ -63,18 +65,38 @@ export function validateProduct(form) {
   return errors;
 }
 
-// form: { name, price, description, products: [{ productId, quantity }] } (values as text)
+// Message for the first wrong group, or null. group: { name, numberOfChoices, allDrinks, optionIds, defaultProductId }
+function validateChoiceGroup(group, index) {
+  const which = `Grupo ${index + 1}`;
+  const name = group.name.trim();
+  if (!name || name.length > MAX_GROUP_NAME) {
+    return `${which}: escribe un nombre de ${MAX_GROUP_NAME} caracteres como máximo.`;
+  }
+  if (!isWholeNumber(group.numberOfChoices, MAX_CHOICES)) {
+    return `${which}: el número de productos es un número entero de 1 a ${MAX_CHOICES}.`;
+  }
+  if (!group.allDrinks && group.optionIds.length < MIN_OPTIONS) {
+    return `${which}: marca al menos un producto o «Todas las bebidas».`;
+  }
+  if (!group.defaultProductId || (!group.allDrinks && !group.optionIds.includes(group.defaultProductId))) {
+    return `${which}: elige el producto predeterminado entre sus opciones.`;
+  }
+  return null;
+}
+
+// form: { name, price, description, choiceGroups: [...] } (values as text). A kombo has at least one group and at
+// least 2 products: the ones chosen in all its groups.
 export function validateCombo(form) {
   const errors = validateCommon(form);
-  const ids = form.products.map((item) => item.productId);
-  if (ids.length === 0 || ids.some((id) => !id)) {
-    errors.products = 'Elige el producto de cada línea.';
-  } else if (new Set(ids).size !== ids.length) {
-    errors.products = 'Cada producto aparece una sola vez: cambia sus unidades.';
-  } else if (form.products.some((item) => !isWholeNumber(item.quantity, MAX_COMBO_UNITS))) {
-    errors.products = `Las unidades de cada producto son un número entero de 1 a ${MAX_COMBO_UNITS}.`;
-  } else if (form.products.reduce((units, item) => units + Number(item.quantity), 0) < 2) {
-    errors.products = 'Un kombo tiene al menos 2 unidades.';
+  const groups = form.choiceGroups;
+  const units = groups.reduce((total, group) => total + (Number(group.numberOfChoices) || 0), 0);
+  const groupError = groups.map(validateChoiceGroup).find(Boolean);
+  if (groups.length === 0) {
+    errors.choiceGroups = 'Añade al menos un grupo de elección.';
+  } else if (groupError) {
+    errors.choiceGroups = groupError;
+  } else if (units < 2) {
+    errors.choiceGroups = 'Un kombo tiene al menos 2 productos: sube los productos de un grupo o añade otro grupo.';
   }
   return errors;
 }

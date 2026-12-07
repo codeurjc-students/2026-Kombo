@@ -69,13 +69,25 @@ export function updateProduct(id, product) {
   return apiFetch(`${ADMIN_PATH}/products/${id}`, { method: 'PUT', body: product });
 }
 
-// combo: { name, price, description, products: [{ productId, quantity }] }
+// combo: { name, price, description, products: [{ productId, quantity }],
+//          choiceGroups: [{ name, numberOfChoices, allDrinks, optionIds, defaultProductId }] }
 export function createCombo(combo) {
   return apiFetch(`${ADMIN_PATH}/combos`, { method: 'POST', body: combo });
 }
 
 export function updateCombo(id, combo) {
   return apiFetch(`${ADMIN_PATH}/combos/${id}`, { method: 'PUT', body: combo });
+}
+
+// The slots of a kombo (as the server returns them) as they are sent to save the kombo again
+export function choiceGroupsRequest(choiceGroups = []) {
+  return choiceGroups.map((group) => ({
+    name: group.name,
+    numberOfChoices: group.numberOfChoices,
+    allDrinks: group.allDrinks,
+    optionIds: group.allDrinks ? [] : group.options.map((option) => option.id),
+    defaultProductId: group.defaultProduct.id,
+  }));
 }
 
 // Activates or deactivates a product or a kombo; 409 (ApiError with problem.products) when it is not possible

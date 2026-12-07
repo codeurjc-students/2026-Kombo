@@ -21,6 +21,10 @@ public class Settings {
     // Part of the total that the restaurant keeps when a customer cancels a paid order that is already ready
     public static final int DEFAULT_CANCELLATION_FEE_PERCENT = 80;
 
+    // Supplements of the medium and large sizes used until the administrator changes them (the small size has none)
+    public static final BigDecimal DEFAULT_MEDIUM_SUPPLEMENT = new BigDecimal("0.50");
+    public static final BigDecimal DEFAULT_LARGE_SUPPLEMENT = new BigDecimal("1.00");
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -30,6 +34,10 @@ public class Settings {
     // An Integer (not an int), so the column added to an existing database accepts null instead of being 0: the
     // getter then gives the default value
     private Integer cancellationFeePercent = DEFAULT_CANCELLATION_FEE_PERCENT;
+
+    // Null in the row of an existing database (the columns are new): the getters give the default values
+    private BigDecimal mediumSupplement = DEFAULT_MEDIUM_SUPPLEMENT;
+    private BigDecimal largeSupplement = DEFAULT_LARGE_SUPPLEMENT;
 
     public Settings() {
     }
@@ -46,6 +54,15 @@ public class Settings {
     public BigDecimal cancellationFeeFor(BigDecimal total) {
         return total.multiply(BigDecimal.valueOf(getCancellationFeePercent()))
                 .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+    }
+
+    // Supplement of a size, the same for every product with sizes (a kombo pays it once, not for each product)
+    public BigDecimal supplementFor(Product.Size size) {
+        return switch (size) {
+            case SMALL -> BigDecimal.ZERO.setScale(2);
+            case MEDIUM -> getMediumSupplement();
+            case LARGE -> getLargeSupplement();
+        };
     }
 
     public Long getId() {
@@ -66,5 +83,21 @@ public class Settings {
 
     public void setCancellationFeePercent(int cancellationFeePercent) {
         this.cancellationFeePercent = cancellationFeePercent;
+    }
+
+    public BigDecimal getMediumSupplement() {
+        return mediumSupplement == null ? DEFAULT_MEDIUM_SUPPLEMENT : mediumSupplement;
+    }
+
+    public void setMediumSupplement(BigDecimal mediumSupplement) {
+        this.mediumSupplement = mediumSupplement;
+    }
+
+    public BigDecimal getLargeSupplement() {
+        return largeSupplement == null ? DEFAULT_LARGE_SUPPLEMENT : largeSupplement;
+    }
+
+    public void setLargeSupplement(BigDecimal largeSupplement) {
+        this.largeSupplement = largeSupplement;
     }
 }

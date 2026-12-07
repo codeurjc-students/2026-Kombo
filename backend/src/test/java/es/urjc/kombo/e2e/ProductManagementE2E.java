@@ -79,7 +79,7 @@ class ProductManagementE2E extends E2ETestSupport {
         logIn("admin@kombo.com", "admin");
         wait.until(ExpectedConditions.textToBePresentInElementLocated(By.cssSelector(".navbar"), "Cerrar sesión"));
 
-        // A product and a kombo with 1 unit of it and 2 waters, so it keeps 2 units without the product
+        // A product and a kombo where it is an option of the side, with the fries as the default
         driver.get(BASE_URL + "/admin/products/new");
         wait.until(ExpectedConditions.visibilityOfElementLocated(By.id("product-name"))).sendKeys(product);
         driver.findElement(By.id("product-price")).sendKeys("0,50");
@@ -90,11 +90,12 @@ class ProductManagementE2E extends E2ETestSupport {
         driver.get(BASE_URL + "/admin/combos/new");
         wait.until(ExpectedConditions.visibilityOfElementLocated(By.id("product-name"))).sendKeys(kombo);
         driver.findElement(By.id("product-price")).sendKeys("4,00");
-        chooseKomboProduct(1, product, product);
-        chooseKomboProduct(2, "Agua", "Agua");
-        WebElement waters = driver.findElement(By.cssSelector("input[aria-label='Unidades del producto 2']"));
-        waters.clear();
-        waters.sendKeys("2");
+        // The new kombo starts with the groups Hamburguesa, Acompañamiento and Bebida (every drink)
+        checkOption(1, "Hamburguesa clásica");
+        checkOption(2, product);
+        checkOption(2, "Patatas fritas");
+        new Select(driver.findElement(By.id("group-1-default"))).selectByVisibleText("Patatas fritas");
+        new Select(driver.findElement(By.id("group-2-default"))).selectByVisibleText("Agua");
         click(By.xpath("//button[normalize-space()='Guardar']"));
         wait.until(ExpectedConditions.textToBePresentInElementLocated(By.tagName("body"), kombo + " se ha guardado."));
 
@@ -114,20 +115,17 @@ class ProductManagementE2E extends E2ETestSupport {
                 product + " ya no sale en la carta."));
         wait.until(ExpectedConditions.attributeContains(By.xpath(cardXpath(product)), "class", "is-inactive"));
         WebElement komboCard = showCardOf(kombo);
-        assertThat(komboCard.getText()).contains("3,50", "2 × Agua").doesNotContain(product);
+        assertThat(komboCard.getText()).contains("3,50", "1 × Patatas fritas").doesNotContain(product);
 
         // The kombo is left deactivated, so the menu of the other tests does not change
         click(By.xpath(cardXpath(kombo) + "//button[normalize-space()='Desactivar']"));
         wait.until(ExpectedConditions.attributeContains(By.xpath(cardXpath(kombo)), "class", "is-inactive"));
     }
 
-    // Chooses the product of a line of the kombo form by writing part of its name
-    private void chooseKomboProduct(int line, String text, String name) {
-        click(By.xpath("//button[normalize-space()='Añadir producto']"));
-        WebElement input = driver.findElement(By.cssSelector("[role='combobox'][aria-label='Producto " + line + "']"));
-        input.click();
-        input.sendKeys(text);
-        click(By.xpath("//li[@role='option' and starts-with(normalize-space(), '" + name + " (')]"));
+    // Checks a product among the options of a group of the kombo form
+    private void checkOption(int group, String name) {
+        click(By.xpath("//div[@aria-label='Opciones del grupo " + group + "']//label[normalize-space()='" + name
+                + "']"));
     }
 
     private static String cardXpath(String name) {

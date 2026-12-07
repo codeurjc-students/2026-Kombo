@@ -3,6 +3,7 @@ import { Alert, Badge, Button, Col, Row } from 'react-bootstrap';
 import { Link, Navigate } from 'react-router';
 import CancelOrderButton from '../components/CancelOrderButton';
 import ErrorState from '../components/ErrorState';
+import LineDetails from '../components/LineDetails';
 import LoadingState from '../components/LoadingState';
 import UserAvatar from '../components/UserAvatar';
 import { useAuth } from '../context/AuthContext';
@@ -10,7 +11,7 @@ import usePagedList from '../hooks/usePagedList';
 import useRepeatOrder from '../hooks/useRepeatOrder';
 import { getMyOrders } from '../services/orderService';
 import { paymentStatus } from '../utils/delivery';
-import { ORDER_STATUS, ROLE_LABELS, formatDateTime, formatPrice, orderLinesSummary } from '../utils/format';
+import { ORDER_STATUS, ROLE_LABELS, formatDateTime, formatPrice } from '../utils/format';
 
 // Orders shown at a time in the profile
 const RECENT_ORDERS = 4;
@@ -104,7 +105,15 @@ function RecentOrders() {
                 </div>
               </div>
               <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-1">
-                <span className="small text-secondary">{orderLinesSummary(order)}</span>
+                {/* Not a list: each order is already an item of the list of orders */}
+                <div className="small text-secondary">
+                  {order.lines.map((line) => (
+                    <div key={line.id}>
+                      {line.quantity} × {line.productName ?? line.product.name}
+                      <LineDetails line={line} className="d-block ms-3" />
+                    </div>
+                  ))}
+                </div>
                 <div className="d-flex flex-wrap gap-2">
                   <CancelOrderButton
                     order={order}

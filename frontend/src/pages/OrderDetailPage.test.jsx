@@ -1,12 +1,17 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CART_STORAGE_KEY } from '../context/CartProvider';
 import { ApiError } from '../services/httpClient';
-import { cancelOrder, getOrder } from '../services/orderService';
+import { cancelOrder, getOrder, quoteLines } from '../services/orderService';
 import { getSettings } from '../services/settingsService';
-import { CUSTOMER, EMPLOYEE, renderApp } from '../test-utils';
+import { CUSTOMER, EMPLOYEE, fakeQuote, renderApp } from '../test-utils';
 
-vi.mock('../services/orderService', () => ({ getOrder: vi.fn(), getMyOrders: vi.fn(), cancelOrder: vi.fn() }));
+vi.mock('../services/orderService', () => ({
+  getOrder: vi.fn(),
+  getMyOrders: vi.fn(),
+  cancelOrder: vi.fn(),
+  quoteLines: vi.fn(),
+}));
 vi.mock('../services/settingsService', () => ({ getSettings: vi.fn() }));
 
 // Order as returned by GET /api/v1/orders/{id}. The burger costs 9,00 € now: the line keeps the 8,50 € paid.
@@ -63,15 +68,61 @@ describe('OrderDetailPage', () => {
   });
 
   it('repeats the order with the current prices', async () => {
+    quoteLines.mockImplementation(
+      fakeQuote({ 1: { id: 1, name: 'Hamburguesa clásica', price: 9 }, 8: { id: 8, name: 'Agua', price: 1.5 } }),
+    );
     const { router } = renderApp('/orders/7', { user: CUSTOMER });
 
     fireEvent.click(await screen.findByRole('button', { name: 'Repetir pedido' }));
 
-    expect(router.state.location.pathname).toBe('/cart');
-    expect(JSON.parse(localStorage.getItem(CART_STORAGE_KEY))).toEqual([
-      { product: { id: 1, name: 'Hamburguesa clásica', price: 9 }, quantity: 2 },
-      { product: { id: 8, name: 'Agua', price: 1.5 }, quantity: 1 },
+    await waitFor(() => expect(router.state.location.pathname).toBe('/cart'));
+    expect(JSON.parse(sessionStorage.getItem(CART_STORAGE_KEY))).toEqual([
+      { key: '1||', product: { id: 1, name: 'Hamburguesa clásica', price: 9 }, size: null, choices: [], unitPrice: 9, quantity: 2 },
+      { key: '8||', product: { id: 8, name: 'Agua', price: 1.5 }, size: null, choices: [], unitPrice: 1.5, quantity: 1 },
     ]);
+  });
+
+  // The size and the choices of the line are shown and copied when the order is repeated; the server replaces a
+  // choice that is no longer valid and the cart shows its warning
+  it('shows the size and choices of a line and repeats them, with the warnings of the server', async () => {
+    const choice = { groupId: 10, groupName: 'Bebida', productId: 8, productName: 'Agua' };
+    getOrder.mockResolvedValue({
+      ...ORDER,
+      lines: [
+        {
+          id: 71,
+          productName: 'Kombo a tu gusto',
+          product: { id: 9, name: 'Kombo a tu gusto', price: 10.5 },
+          quantity: 1,
+          size: 'LARGE',
+          sizeSupplement: 1,
+          unitPrice: 11.5,
+          subtotal: 11.5,
+          choices: [choice],
+        },
+      ],
+    });
+    quoteLines.mockResolvedValue({
+      lines: [
+        {
+          key: '9|LARGE|10:4',
+          product: { id: 9, name: 'Kombo a tu gusto', price: 10.5 },
+          quantity: 1,
+          size: 'LARGE',
+          unitPrice: 11.5,
+          choices: [{ ...choice, productId: 4, productName: 'Refresco de cola' }],
+        },
+      ],
+      warnings: ['Una elección de «Bebida» en «Kombo a tu gusto» ya no está disponible.'],
+    });
+    renderApp('/orders/7', { user: CUSTOMER });
+
+    expect(await screen.findByText('Grande · Bebida: Agua')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Repetir pedido' }));
+
+    expect(await screen.findByTestId('cart-warnings')).toHaveTextContent('ya no está disponible');
+    expect(screen.getByText('Grande · Bebida: Refresco de cola')).toBeInTheDocument();
+    expect(quoteLines.mock.calls[0][0][0]).toMatchObject({ size: 'LARGE', choices: [choice] });
   });
 
   it('only offers to repeat the order to customers', async () => {

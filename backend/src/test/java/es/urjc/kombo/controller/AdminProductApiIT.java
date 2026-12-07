@@ -7,6 +7,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.hasItems;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
 
@@ -116,7 +117,7 @@ class AdminProductApiIT {
                 .header("Location", containsString("/api/v1/admin/products/"))
                 .body("combo", equalTo(true))
                 .body("category", equalTo("Combos"))
-                .body("products.product.name", contains("Bebida de prueba", "Hamburguesa de prueba"))
+                .body("choiceGroups.defaultProduct.name", contains("Hamburguesa de prueba", "Bebida de prueba"))
                 .extract().path("id");
         createdCombos.add((long) id);
 
@@ -125,7 +126,8 @@ class AdminProductApiIT {
                 .when().put("/api/v1/admin/combos/{id}", id)
                 .then().statusCode(200)
                 .body("price", equalTo(7.0f))
-                .body("products.find { it.product.name == 'Hamburguesa de prueba' }.quantity", equalTo(2));
+                .body("choiceGroups.find { it.defaultProduct.name == 'Hamburguesa de prueba' }.numberOfChoices",
+                        equalTo(2));
         // A kombo is not changed as a product
         given().cookie(JwtService.COOKIE_NAME, admin).contentType(ContentType.JSON)
                 .body("{\"name\":\"Kombo\",\"price\":5,\"category\":\"Burgers\",\"ingredients\":[]}")
@@ -144,12 +146,12 @@ class AdminProductApiIT {
                 .body(comboBody("Kombo de prueba", 8.5, burger, 1, sampleCombo, 1))
                 .when().post("/api/v1/admin/combos")
                 .then().statusCode(400)
-                .body("detail", equalTo("products: a combo cannot include another combo"));
+                .body("detail", equalTo("choiceGroups[1].defaultProductId: a combo cannot be an option of another combo"));
         given().cookie(JwtService.COOKIE_NAME, admin).contentType(ContentType.JSON)
-                .body("{\"name\":\"Kombo\",\"price\":5,\"products\":[{\"productId\":" + burger + ",\"quantity\":1}]}")
+                .body("{\"name\":\"Kombo\",\"price\":5,\"choiceGroups\":[" + slotBody(burger, 1) + "]}")
                 .when().post("/api/v1/admin/combos")
                 .then().statusCode(400)
-                .body("detail", equalTo("products: a combo has at least 2 units"));
+                .body("detail", equalTo("choiceGroups: a combo has at least 2 units (the choices of its slots)"));
     }
 
     @Test
@@ -192,8 +194,8 @@ class AdminProductApiIT {
         given().when().get("/api/v1/products/{id}", burger).then().statusCode(200);
     }
 
-    // The window of the client removes a product from its kombo with PUT, changing the price at the same time, and
-    // then deactivates the product; a kombo cannot keep fewer than 2 units
+    // The window of the client removes a product from the slots of its kombo with PUT, changing the price at the same
+    // time, and then deactivates the product; a kombo cannot keep fewer than 2 units
     @Test
     void aProductRemovedFromItsKomboWithANewPriceCanBeDeactivated() {
         String admin = adminToken();
@@ -206,17 +208,15 @@ class AdminProductApiIT {
         createdCombos.add((long) combo);
 
         given().cookie(JwtService.COOKIE_NAME, admin).contentType(ContentType.JSON)
-                .body("{\"name\":\"Kombo de salsa\",\"price\":3.5,\"products\":[{\"productId\":%d,\"quantity\":1}]}"
-                        .formatted(drink))
+                .body("{\"name\":\"Kombo de salsa\",\"price\":3.5,\"choiceGroups\":[" + slotBody(drink, 1) + "]}")
                 .when().put("/api/v1/admin/combos/{id}", combo)
                 .then().statusCode(400);
         given().cookie(JwtService.COOKIE_NAME, admin).contentType(ContentType.JSON)
-                .body("{\"name\":\"Kombo de salsa\",\"price\":3.5,\"products\":[{\"productId\":%d,\"quantity\":2}]}"
-                        .formatted(drink))
+                .body("{\"name\":\"Kombo de salsa\",\"price\":3.5,\"choiceGroups\":[" + slotBody(drink, 2) + "]}")
                 .when().put("/api/v1/admin/combos/{id}", combo)
                 .then().statusCode(200)
                 .body("price", equalTo(3.5f))
-                .body("products.product.id", contains((int) drink));
+                .body("choiceGroups.defaultProduct.id", contains((int) drink));
 
         changeActive(admin, sauce, false);
     }
@@ -266,8 +266,101 @@ class AdminProductApiIT {
         given().cookie(JwtService.COOKIE_NAME, employee).when().get("/api/v1/admin/products").then().statusCode(403);
         given().cookie(JwtService.COOKIE_NAME, employee).when().get("/api/v1/admin/ingredients").then().statusCode(403);
         given().cookie(JwtService.COOKIE_NAME, employee).contentType(ContentType.JSON)
-                .body("{\"name\":\"Kombo\",\"price\":5,\"products\":[{\"productId\":1,\"quantity\":2}]}")
+                .body(comboBody("Kombo", 5, 1, 1, 3, 1))
                 .when().post("/api/v1/admin/combos").then().statusCode(403);
+    }
+
+    // Open kombos: choice groups (slots)
+
+    @Test
+    void theAdministratorCreatesAnOpenKomboWithChoiceGroups() {
+        String admin = adminToken();
+        long beef = createProduct(admin, "Hamburguesa A de prueba", "Burgers");
+        long chicken = createProduct(admin, "Hamburguesa B de prueba", "Burgers");
+        long drink = createProduct(admin, "Bebida de prueba", "Drinks");
+
+        int id = given().cookie(JwtService.COOKIE_NAME, admin).contentType(ContentType.JSON)
+                .body(openComboBody("[%d,%d]".formatted(beef, chicken), beef, drink))
+                .when().post("/api/v1/admin/combos")
+                .then().statusCode(201)
+                .body("choiceGroups.name", contains("Hamburguesa", "Bebida"))
+                .body("choiceGroups[0].options.name", contains("Hamburguesa A de prueba", "Hamburguesa B de prueba"))
+                .body("choiceGroups[1].allDrinks", equalTo(true))
+                .body("choiceGroups[1].options.name", hasItems("Bebida de prueba", "Agua"))
+                .extract().path("id");
+        createdCombos.add((long) id);
+
+        given().when().get("/api/v1/products/{id}", id)
+                .then().statusCode(200)
+                .body("customizable", equalTo(true))
+                .body("sizes", contains("SMALL", "MEDIUM", "LARGE"))
+                .body("choiceGroups[1].defaultProduct.name", equalTo("Bebida de prueba"));
+    }
+
+    @Test
+    void wrongChoiceGroupsReturn400() {
+        String admin = adminToken();
+        long beef = createProduct(admin, "Hamburguesa A de prueba", "Burgers");
+        long chicken = createProduct(admin, "Hamburguesa B de prueba", "Burgers");
+        long drink = createProduct(admin, "Bebida de prueba", "Drinks");
+
+        // No options
+        given().cookie(JwtService.COOKIE_NAME, admin).contentType(ContentType.JSON)
+                .body(openComboBody("[]", beef, drink))
+                .when().post("/api/v1/admin/combos")
+                .then().statusCode(400)
+                .body("detail", equalTo("choiceGroups[0].optionIds: a slot has at least 1 option"));
+        // A default that is not one of the options
+        given().cookie(JwtService.COOKIE_NAME, admin).contentType(ContentType.JSON)
+                .body(openComboBody("[%d,%d]".formatted(beef, chicken), drink, drink))
+                .when().post("/api/v1/admin/combos")
+                .then().statusCode(400)
+                .body("detail", containsString("the default product must be one of the options"));
+        // One slot of one choice and no fixed products: less than 2 units
+        given().cookie(JwtService.COOKIE_NAME, admin).contentType(ContentType.JSON)
+                .body("""
+                        {"name":"Kombo de prueba","price":5,"choiceGroups":[{"name":"Hamburguesa",
+                         "numberOfChoices":1,"allDrinks":false,"optionIds":[%d,%d],"defaultProductId":%d}]}
+                        """.formatted(beef, chicken, beef))
+                .when().post("/api/v1/admin/combos")
+                .then().statusCode(400)
+                .body("detail", containsString("at least 2 units"));
+    }
+
+    @Test
+    void anOptionOrADefaultOfAnActiveKomboCannotBeDeactivatedButADrinkOfEveryDrinkCan() {
+        String admin = adminToken();
+        long beef = createProduct(admin, "Hamburguesa A de prueba", "Burgers");
+        long chicken = createProduct(admin, "Hamburguesa B de prueba", "Burgers");
+        long drink = createProduct(admin, "Bebida de prueba", "Drinks");
+        long otherDrink = createProduct(admin, "Otra bebida de prueba", "Drinks");
+        int id = given().cookie(JwtService.COOKIE_NAME, admin).contentType(ContentType.JSON)
+                .body(openComboBody("[%d,%d]".formatted(beef, chicken), beef, drink))
+                .when().post("/api/v1/admin/combos")
+                .then().statusCode(201).extract().path("id");
+        createdCombos.add((long) id);
+
+        // An option chosen by the administrator, and the default of "Todas las bebidas": 409 with the kombo
+        for (long product : List.of(chicken, drink)) {
+            given().cookie(JwtService.COOKIE_NAME, admin).contentType(ContentType.JSON).body("{\"active\":false}")
+                    .when().patch("/api/v1/admin/products/{id}", product)
+                    .then().statusCode(409)
+                    .body("products.name", contains("Kombo abierto de prueba"));
+        }
+        // A drink that is only an option because of "Todas las bebidas" is deactivated and stops being offered
+        changeActive(admin, otherDrink, false);
+        given().when().get("/api/v1/products/{id}", id)
+                .then().statusCode(200)
+                .body("choiceGroups[1].options.name", not(hasItem("Otra bebida de prueba")))
+                .body("choiceGroups[1].options.name", hasItem("Bebida de prueba"));
+    }
+
+    private static String openComboBody(String burgerOptions, long burgerDefault, long drinkDefault) {
+        return """
+                {"name":"Kombo abierto de prueba","price":9.5,"choiceGroups":[
+                 {"name":"Hamburguesa","numberOfChoices":1,"allDrinks":false,"optionIds":%s,"defaultProductId":%d},
+                 {"name":"Bebida","numberOfChoices":1,"allDrinks":true,"optionIds":[],"defaultProductId":%d}]}
+                """.formatted(burgerOptions, burgerDefault, drinkDefault);
     }
 
     private long createProduct(String admin, String name, String category) {
@@ -286,11 +379,18 @@ class AdminProductApiIT {
                 .body("active", equalTo(active));
     }
 
+    // A kombo with two slots of a single option each (they work as fixed products)
     private static String comboBody(String name, double price, long first, int firstUnits, long second,
             int secondUnits) {
+        return "{\"name\":\"%s\",\"price\":%s,\"choiceGroups\":[%s,%s]}"
+                .formatted(name, price, slotBody(first, firstUnits), slotBody(second, secondUnits));
+    }
+
+    // A slot of a single option, chosen as many times as units
+    private static String slotBody(long product, int units) {
         return """
-                {"name":"%s","price":%s,"products":[{"productId":%d,"quantity":%d},{"productId":%d,"quantity":%d}]}
-                """.formatted(name, price, first, firstUnits, second, secondUnits);
+                {"name":"Grupo %d","numberOfChoices":%d,"allDrinks":false,"optionIds":[%d],"defaultProductId":%d}
+                """.formatted(product, units, product, product).strip();
     }
 
     private long ingredientId(String name) {

@@ -6,11 +6,12 @@ import {
   cancelOrder,
   createOrder,
   getOrders,
+  quoteLines,
   startOfToday,
   updateOrder,
 } from './orderService';
 import { getSettings } from './settingsService';
-import { getProductPage } from './productService';
+import { getProduct, getProductPage } from './productService';
 import { startCustomerSession, startSession } from '../test-session';
 
 // Integration test: real services and real REST API (backend running with the sample data).
@@ -92,5 +93,45 @@ describe('orderService for the order dashboard with the real REST API', () => {
 
     expect(error).toBeInstanceOf(ApiError);
     expect(error.status).toBe(403);
+  });
+});
+
+// Open kombos and sizes: the server prices the lines (POST /api/v1/quotes), also for anonymous users
+describe('quoteLines with the real REST API', () => {
+  beforeEach(() => {
+    vi.stubEnv('VITE_API_URL', process.env.KOMBO_BACKEND_URL ?? 'https://localhost');
+  });
+
+  it('prices an open kombo with a size and a choice, and replaces a choice that is not an option', async () => {
+    const page = await getProductPage({ category: 'Combos', size: 20 });
+    const kombo = await getProduct(page.content.find((product) => product.name === 'Kombo a tu gusto').id);
+    const [burgerSlot, drinkSlot] = kombo.choiceGroups;
+    const chicken = burgerSlot.options.find((option) => option.name === 'Hamburguesa de pollo');
+    const water = drinkSlot.options.find((option) => option.name === 'Agua');
+    const settings = await getSettings();
+
+    const quote = await quoteLines([
+      {
+        productId: kombo.id,
+        quantity: 2,
+        size: 'LARGE',
+        choices: [
+          { groupId: burgerSlot.id, productId: chicken.id },
+          { groupId: drinkSlot.id, productId: water.id },
+        ],
+      },
+      // A burger is not a drink: the server uses the default drink and warns
+      { productId: kombo.id, quantity: 1, choices: [{ groupId: drinkSlot.id, productId: chicken.id }] },
+    ]);
+
+    expect(quote.lines[0].unitPrice).toBeCloseTo(kombo.price + settings.largeSupplement, 2);
+    expect(quote.lines[0].choices.map((choice) => choice.productName)).toEqual(['Hamburguesa de pollo', 'Agua']);
+    expect(quote.lines[0].key).toBe(`${kombo.id}|LARGE|${burgerSlot.id}:${chicken.id},${drinkSlot.id}:${water.id}`);
+    expect(quote.lines[1].size).toBe('SMALL');
+    expect(quote.lines[1].choices.map((choice) => choice.productName)).toEqual([
+      burgerSlot.defaultProduct.name,
+      drinkSlot.defaultProduct.name,
+    ]);
+    expect(quote.warnings).toHaveLength(1);
   });
 });

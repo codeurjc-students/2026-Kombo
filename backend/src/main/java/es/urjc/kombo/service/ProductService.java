@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -14,7 +15,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import es.urjc.kombo.dto.AdminProductDTO;
-import es.urjc.kombo.dto.ComboItemRequestDTO;
 import es.urjc.kombo.dto.ComboRequestDTO;
 import es.urjc.kombo.dto.ImageFileDTO;
 import es.urjc.kombo.dto.IngredientQuantityDTO;
@@ -44,14 +44,17 @@ public class ProductService {
     private final IngredientRepository ingredientRepository;
     private final ProductMapper productMapper;
     private final ImageService imageService;
+    private final ChoiceGroupService choiceGroupService;
 
     public ProductService(ProductRepository productRepository, ComboRepository comboRepository,
-            IngredientRepository ingredientRepository, ProductMapper productMapper, ImageService imageService) {
+            IngredientRepository ingredientRepository, ProductMapper productMapper, ImageService imageService,
+            ChoiceGroupService choiceGroupService) {
         this.productRepository = productRepository;
         this.comboRepository = comboRepository;
         this.ingredientRepository = ingredientRepository;
         this.productMapper = productMapper;
         this.imageService = imageService;
+        this.choiceGroupService = choiceGroupService;
     }
 
     // Active products of the menu, optionally filtered by category, one page at a time
@@ -63,10 +66,11 @@ public class ProductService {
         return products.map(productMapper::toBasicDTO);
     }
 
-    // The mapping runs inside the transaction because the ingredients and the products of a combo are loaded lazily
+    // The mapping runs inside the transaction because the ingredients, the products and the slots of a combo are
+    // loaded lazily. The options of the slots are resolved at this moment (ChoiceGroupService).
     @Transactional(readOnly = true)
     public ProductDetailDTO findById(long id) {
-        return productMapper.toDetailDTO(findActiveProduct(id));
+        return productMapper.toDetailDTO(findActiveProduct(id), choiceGroupService);
     }
 
     // The image is read inside the transaction because its binary content (Blob) is only available while it is open
@@ -78,13 +82,13 @@ public class ProductService {
     // Management: active and inactive products and kombos, with the optional filters active and combo
     @Transactional(readOnly = true)
     public Page<AdminProductDTO> findForManagement(Boolean active, Boolean combo, Pageable pageable) {
-        return productRepository.findForManagement(active, combo, pageable).map(productMapper::toAdminDTO);
+        return productRepository.findForManagement(active, combo, pageable).map(this::toAdminDTO);
     }
 
     // Management: a product or kombo, also when it is not active
     @Transactional(readOnly = true)
     public AdminProductDTO findForManagement(long id) {
-        return productMapper.toAdminDTO(findProduct(id));
+        return toAdminDTO(findProduct(id));
     }
 
     @Transactional(readOnly = true)
@@ -98,7 +102,7 @@ public class ProductService {
         Product product = new Product(request.name().trim(), request.price(), blankToNull(request.description()),
                 request.category());
         product.replaceIngredients(findIngredients(request.ingredients()));
-        return productMapper.toAdminDTO(productRepository.save(product));
+        return toAdminDTO(productRepository.save(product));
     }
 
     // Changes a product (not a kombo) and replaces its ingredients. The orders already placed keep the name and
@@ -114,15 +118,15 @@ public class ProductService {
         product.setDescription(blankToNull(request.description()));
         product.setCategory(request.category());
         product.replaceIngredients(findIngredients(request.ingredients()));
-        return productMapper.toAdminDTO(product);
+        return toAdminDTO(product);
     }
 
-    // Creates an active kombo with its products and the price written by the administrator
+    // Creates an active kombo with its slots (choice groups) and the price written by the administrator
     @Transactional
     public AdminProductDTO createCombo(ComboRequestDTO request) {
         Combo combo = new Combo(request.name().trim(), request.price(), blankToNull(request.description()), COMBOS);
-        combo.replaceProducts(findComboProducts(request.products()));
-        return productMapper.toAdminDTO(comboRepository.save(combo));
+        setContents(combo, request);
+        return toAdminDTO(comboRepository.save(combo));
     }
 
     @Transactional
@@ -132,32 +136,43 @@ public class ProductService {
         combo.setName(request.name().trim());
         combo.setPrice(request.price());
         combo.setDescription(blankToNull(request.description()));
-        combo.replaceProducts(findComboProducts(request.products()));
-        return productMapper.toAdminDTO(combo);
+        setContents(combo, request);
+        return toAdminDTO(combo);
     }
 
-    // Activates or deactivates a product or a kombo. A product cannot be deactivated while an active kombo
-    // includes it, and a kombo cannot be activated while it includes a deactivated product (409 with their names).
+    // Slots of a kombo: the choices of every slot are at least 2 units
+    private void setContents(Combo combo, ComboRequestDTO request) {
+        combo.replaceChoiceGroups(choiceGroupService.createGroups(request.choiceGroups()));
+        if (combo.getTotalUnits() < 2) {
+            throw new InvalidProductException("choiceGroups: a combo has at least 2 units (the choices of its "
+                    + "slots)");
+        }
+    }
+
+    // Activates or deactivates a product or a kombo. A product cannot be deactivated while it is an option chosen by
+    // the administrator in a slot of an active kombo, or the default product of a slot; a drink that is only an
+    // option because of "Todas las bebidas" can. A kombo cannot be activated while one of its options or defaults is
+    // deactivated. Both answer 409 with their names.
     @Transactional
     public AdminProductDTO changeActive(long id, boolean active) {
         Product product = findProduct(id);
         if (!active && product.isActive() && !(product instanceof Combo)) {
-            List<ProductReferenceDTO> combos = comboRepository.findActiveCombosWith(product).stream()
-                    .map(ProductService::toReference).toList();
+            List<ProductReferenceDTO> combos = distinctByName(
+                    comboRepository.findActiveCombosWithOption(product).stream());
             if (!combos.isEmpty()) {
                 throw new ProductInUseException("The product is in active combos", combos);
             }
         }
         if (active && !product.isActive() && product instanceof Combo combo) {
-            List<ProductReferenceDTO> inactive = combo.getProducts().keySet().stream()
-                    .filter(item -> !item.isActive()).map(ProductService::toReference)
-                    .sorted(Comparator.comparing(ProductReferenceDTO::name)).toList();
+            Stream<Product> included = combo.getChoiceGroups().stream().flatMap(group ->
+                    Stream.concat(group.getOptions().stream(), Stream.of(group.getDefaultProduct())));
+            List<ProductReferenceDTO> inactive = distinctByName(included.filter(item -> !item.isActive()));
             if (!inactive.isEmpty()) {
                 throw new ProductInUseException("The combo includes deactivated products", inactive);
             }
         }
         product.setActive(active);
-        return productMapper.toAdminDTO(product);
+        return toAdminDTO(product);
     }
 
     // Uploads or replaces the picture of a product or kombo (10 MB at most; the previous one is deleted:
@@ -167,7 +182,7 @@ public class ProductService {
         Product product = findProduct(id);
         product.setImage(imageService.createImage(file, product.getName(), ImageService.PRODUCT_PICTURE_MAX_SIZE));
         productRepository.flush();
-        return productMapper.toAdminDTO(product);
+        return toAdminDTO(product);
     }
 
     private Map<Ingredient, Integer> findIngredients(List<IngredientQuantityDTO> items) {
@@ -183,30 +198,6 @@ public class ProductService {
             ingredients.put(ingredient, item.quantity());
         }
         return ingredients;
-    }
-
-    // The products of a kombo: active products that are not kombos, each one once, with at least 2 units in total
-    private Map<Product, Integer> findComboProducts(List<ComboItemRequestDTO> items) {
-        Map<Product, Integer> products = new LinkedHashMap<>();
-        Set<Long> ids = new HashSet<>();
-        int units = 0;
-        for (ComboItemRequestDTO item : items) {
-            if (!ids.add(item.productId())) {
-                throw new InvalidProductException("products: product " + item.productId() + " is repeated");
-            }
-            Product product = productRepository.findByIdAndActiveTrue(item.productId())
-                    .orElseThrow(() -> new InvalidProductException(
-                            "products: product " + item.productId() + " does not exist or is not active"));
-            if (product instanceof Combo) {
-                throw new InvalidProductException("products: a combo cannot include another combo");
-            }
-            products.put(product, item.quantity());
-            units += item.quantity();
-        }
-        if (units < 2) {
-            throw new InvalidProductException("products: a combo has at least 2 units");
-        }
-        return products;
     }
 
     private ImageFileDTO toImageFile(Product product, long id) {
@@ -225,6 +216,16 @@ public class ProductService {
     private Product findProduct(long id) {
         return productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Product " + id + " not found"));
+    }
+
+    private AdminProductDTO toAdminDTO(Product product) {
+        return productMapper.toAdminDTO(product, choiceGroupService);
+    }
+
+    // Each product once (equals by id), sorted by name
+    private static List<ProductReferenceDTO> distinctByName(Stream<? extends Product> products) {
+        return products.distinct().map(ProductService::toReference)
+                .sorted(Comparator.comparing(ProductReferenceDTO::name)).toList();
     }
 
     private static ProductReferenceDTO toReference(Product product) {

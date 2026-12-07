@@ -48,11 +48,35 @@ class ProductDetailE2E extends E2ETestSupport {
         wait.until(ExpectedConditions.textToBePresentInElementLocated(TITLE, "Kombo clásico"));
         By products = By.cssSelector("[aria-label='Productos del kombo']");
         assertThat(driver.findElement(products).getText())
-                .contains("1 × Hamburguesa clásica", "1 × Patatas fritas", "1 × Refresco de cola");
+                .contains("1 × Hamburguesa clásica", "1 × Acompañamiento a elegir", "1 × Bebida a elegir");
 
         click(By.linkText("Patatas fritas"));
 
         wait.until(ExpectedConditions.textToBePresentInElementLocated(TITLE, "Patatas fritas"));
+    }
+
+    // The kombo is added from the screen where its products and its size are chosen; the cart shows them
+    @Test
+    void aKomboIsAddedWithTheChosenProductsAndSize() {
+        driver.get(BASE_URL);
+        click(By.xpath("//button[normalize-space()='Kombos']"));
+        click(By.linkText("Kombo a tu gusto"));
+        wait.until(ExpectedConditions.textToBePresentInElementLocated(TITLE, "Kombo a tu gusto"));
+
+        click(By.xpath("//button[normalize-space()='Elegir y añadir al carrito']"));
+        By dialog = By.cssSelector("div[role='dialog']");
+        wait.until(ExpectedConditions.visibilityOfElementLocated(dialog));
+        // The options are cards: the water in the group of the drink, and the large size
+        click(By.xpath("//div[@role='dialog']//fieldset[.//legend[contains(., 'Bebida')]]"
+                + "//label[.//span[normalize-space()='Agua']]"));
+        click(By.xpath("//div[@role='dialog']//label[.//span[normalize-space()='Grande']]"));
+        click(By.xpath("//div[@role='dialog']//button[starts-with(normalize-space(), 'Añadir al carrito')]"));
+        wait.until(ExpectedConditions.textToBe(CART_COUNT, "1"));
+
+        driver.get(BASE_URL + "/cart");
+        wait.until(ExpectedConditions.textToBePresentInElementLocated(
+                By.cssSelector("[aria-label='Productos del carrito']"),
+                "Grande · Hamburguesa: Hamburguesa clásica · Bebida: Agua"));
     }
 
     @Test

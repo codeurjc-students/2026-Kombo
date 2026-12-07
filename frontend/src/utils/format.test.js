@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatMinutes, formatTime, minutesSince, normalizeForSearch } from './format';
+import { formatMinutes, formatTime, lineDetailsText, minutesSince, normalizeForSearch, orderLinesSummary } from './format';
 
 describe('format', () => {
   const now = new Date('2026-11-21T12:00:00');
@@ -24,5 +24,33 @@ describe('format', () => {
   it('removes the accents and the upper case of a text to search it', () => {
     expect(normalizeForSearch(' Jamón SERRANO ')).toBe('jamon serrano');
     expect(normalizeForSearch('Pingüino')).toBe('pinguino');
+  });
+});
+
+describe('lineDetailsText and orderLinesSummary', () => {
+  const kombo = {
+    quantity: 1,
+    productName: 'Kombo a tu gusto',
+    size: 'LARGE',
+    choices: [
+      { groupId: 10, groupName: 'Hamburguesa', productId: 6, productName: 'Hamburguesa de pollo' },
+      { groupId: 11, groupName: 'Bebida', productId: 8, productName: 'Agua' },
+      { groupId: 11, groupName: 'Bebida', productId: 4, productName: 'Refresco de cola' },
+    ],
+  };
+
+  it('describes the size and the choices of a line, grouped by slot', () => {
+    expect(lineDetailsText(kombo)).toBe('Grande · Hamburguesa: Hamburguesa de pollo · Bebida: Agua, Refresco de cola');
+    expect(lineDetailsText({ size: 'SMALL', choices: [] })).toBe('Pequeño');
+    // The lines of the old orders have no size or choices
+    expect(lineDetailsText({ productName: 'Agua' })).toBe('');
+  });
+
+  it('adds them to the summary of an order', () => {
+    const order = { lines: [{ quantity: 2, productName: 'Hamburguesa clásica' }, kombo] };
+
+    expect(orderLinesSummary(order)).toBe(
+      '2 × Hamburguesa clásica, 1 × Kombo a tu gusto (Grande · Hamburguesa: Hamburguesa de pollo · Bebida: Agua, Refresco de cola)',
+    );
   });
 });

@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router';
+import CartProvider from '../context/CartProvider';
 import ProductList from './ProductList';
 import { getProductPage } from '../services/productService';
 
@@ -9,6 +10,15 @@ vi.mock('../services/productService', async (importOriginal) => ({
   ...(await importOriginal()),
   getProductPage: vi.fn(),
 }));
+
+// The cards have an "Añadir" button, which uses the cart
+function Wrapper({ children }) {
+  return (
+    <MemoryRouter>
+      <CartProvider>{children}</CartProvider>
+    </MemoryRouter>
+  );
+}
 
 function page(content, number = 0, totalPages = 1) {
   return { content, page: { size: 12, number, totalElements: content.length, totalPages } };
@@ -27,7 +37,7 @@ describe('ProductList', () => {
       ]),
     );
 
-    render(<ProductList />, { wrapper: MemoryRouter });
+    render(<ProductList />, { wrapper: Wrapper });
 
     const cards = await screen.findAllByRole('article');
     expect(cards).toHaveLength(2);
@@ -40,7 +50,7 @@ describe('ProductList', () => {
 
   it('filters by category', async () => {
     getProductPage.mockResolvedValue(page([{ id: 1, name: 'Test Drink', price: 1 }]));
-    render(<ProductList />, { wrapper: MemoryRouter });
+    render(<ProductList />, { wrapper: Wrapper });
     await screen.findByText('Test Drink');
 
     fireEvent.click(screen.getByRole('button', { name: 'Bebidas' }));
@@ -51,7 +61,7 @@ describe('ProductList', () => {
 
   it('shows the whole menu again with "Todo"', async () => {
     getProductPage.mockResolvedValue(page([{ id: 1, name: 'Test Drink', price: 1 }]));
-    render(<ProductList />, { wrapper: MemoryRouter });
+    render(<ProductList />, { wrapper: Wrapper });
     await screen.findByText('Test Drink');
     fireEvent.click(screen.getByRole('button', { name: 'Bebidas' }));
 
@@ -65,7 +75,7 @@ describe('ProductList', () => {
     getProductPage
       .mockResolvedValueOnce(page([{ id: 1, name: 'First', price: 1 }], 0, 2))
       .mockResolvedValueOnce(page([{ id: 2, name: 'Second', price: 1 }], 1, 2));
-    render(<ProductList />, { wrapper: MemoryRouter });
+    render(<ProductList />, { wrapper: Wrapper });
 
     fireEvent.click(await screen.findByRole('button', { name: 'Más resultados' }));
 
@@ -76,7 +86,7 @@ describe('ProductList', () => {
 
   it('shows an error with a retry button', async () => {
     getProductPage.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(page([{ id: 1, name: 'Back', price: 1 }]));
-    render(<ProductList />, { wrapper: MemoryRouter });
+    render(<ProductList />, { wrapper: Wrapper });
 
     fireEvent.click(await screen.findByRole('button', { name: 'Reintentar' }));
 
@@ -86,14 +96,14 @@ describe('ProductList', () => {
   it('shows a message when a category is empty', async () => {
     getProductPage.mockResolvedValue(page([]));
 
-    render(<ProductList />, { wrapper: MemoryRouter });
+    render(<ProductList />, { wrapper: Wrapper });
 
     expect(await screen.findByText(/No hay productos/)).toBeInTheDocument();
   });
 
   it('shows the Kombo icon when the product has no image', async () => {
     getProductPage.mockResolvedValue(page([{ id: 1, name: 'Agua', price: 1, category: 'Drinks' }]));
-    const { container } = render(<ProductList />, { wrapper: MemoryRouter });
+    const { container } = render(<ProductList />, { wrapper: Wrapper });
 
     fireEvent.error(await screen.findByRole('img', { name: 'Agua' }));
 
@@ -103,7 +113,7 @@ describe('ProductList', () => {
 
   it('shows the category of each product', async () => {
     getProductPage.mockResolvedValue(page([{ id: 1, name: 'Agua', price: 1, category: 'Drinks' }]));
-    render(<ProductList />, { wrapper: MemoryRouter });
+    render(<ProductList />, { wrapper: Wrapper });
 
     const card = await screen.findByRole('article');
     expect(within(card).getByText('Bebidas')).toBeInTheDocument();

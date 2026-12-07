@@ -2,7 +2,9 @@ package es.urjc.kombo.model;
 
 import java.math.BigDecimal;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.CollectionTable;
@@ -21,6 +23,15 @@ import jakarta.persistence.OneToOne;
 
 @Entity 
 public class Product{
+
+    // Sizes of the kombos, drinks and sides. The price of a product is the price of its small size; the medium and
+    // large sizes add a supplement that the administrator sets in the settings.
+    public enum Size { SMALL, MEDIUM, LARGE }
+
+    // Categories whose products are sold in sizes (deduced from the category, so no column is needed and the
+    // products created before keep working)
+    public static final Set<String> SIZED_CATEGORIES = Set.of("Combos", "Drinks", "Sides");
+
     @Id 
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -124,5 +135,20 @@ public class Product{
 
     public Map<Ingredient, Integer> getIngredientUsage() {
         return new HashMap<>(ingredients);
+    }
+
+    public boolean hasSizes() {
+        return SIZED_CATEGORIES.contains(category);
+    }
+
+    // The sizes the customer can choose: none for the products without sizes
+    public List<Size> getSizes() {
+        return hasSizes() ? List.of(Size.values()) : List.of();
+    }
+
+    // A kombo with choice groups opens the customization screen. It is a method (not instanceof) so it also works
+    // on the lazy proxies of Hibernate, for example the product of an order line.
+    public boolean isCustomizable() {
+        return false;
     }
 }

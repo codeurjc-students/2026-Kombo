@@ -3,8 +3,8 @@ import { apiFetch } from './httpClient';
 const ORDERS_PATH = '/api/v1/orders';
 
 // Places an order and returns it with its number.
-// order: { lines: [{ productId, quantity }], deliveryType, deliveryAddress, paymentMethod,
-//          customerName, customerEmail, customerPhone }
+// order: { lines: [{ productId, quantity, size, choices: [{ groupId, productId }] }], deliveryType, deliveryAddress,
+//          paymentMethod, customerName, customerEmail, customerPhone }
 export function createOrder(order) {
   return apiFetch(ORDERS_PATH, { method: 'POST', body: order });
 }
@@ -53,7 +53,25 @@ export function getMyOrders({ page = 0, size = 4 } = {}) {
   return apiFetch(`/api/v1/users/me/orders?${new URLSearchParams({ page, size })}`);
 }
 
-// Turns the items of the cart into the lines of an order (only ids and units: the server sets the prices)
+// A line of the cart, of a past order or of the customization screen as the server receives it: the product, the
+// units, the size and the chosen products (never a price: the server calculates it)
+export function lineRequest(line) {
+  return {
+    productId: line.product?.id ?? line.productId,
+    quantity: line.quantity,
+    size: line.size ?? null,
+    choices: (line.choices ?? []).map((choice) => ({ groupId: choice.groupId, productId: choice.productId })),
+  };
+}
+
+// Turns the items of the cart into the lines of an order
 export function orderLinesFromCart(items) {
-  return items.map((item) => ({ productId: item.product.id, quantity: item.quantity }));
+  return items.map(lineRequest);
+}
+
+// Prices lines with the current prices of the server: { lines: [{ key, product, quantity, size, sizeSupplement,
+// unitPrice, subtotal, choices }], subtotal, warnings }. The products that are no longer on the menu are left out
+// and the choices that are no longer valid are replaced by the default ones; warnings explains it (in Spanish).
+export function quoteLines(lines) {
+  return apiFetch('/api/v1/quotes', { method: 'POST', body: { lines: lines.map(lineRequest) } });
 }

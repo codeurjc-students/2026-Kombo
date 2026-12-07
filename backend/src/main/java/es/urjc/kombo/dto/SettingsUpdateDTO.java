@@ -13,6 +13,13 @@ import jakarta.validation.constraints.NotNull;
 // the total kept when a customer cancels a paid order that is already ready (from 0 to 100)
 public record SettingsUpdateDTO(
         @NotNull @DecimalMin("0.00") @DecimalMax("99.99") @Digits(integer = 2, fraction = 2) BigDecimal deliveryCost,
-        @NotNull @Min(0) @Max(100) Integer cancellationFeePercent
+        @NotNull @Min(0) @Max(100) Integer cancellationFeePercent,
+        // Supplements of the medium and large sizes, in euros; optional (null keeps the current value)
+        @DecimalMin("0.00") @DecimalMax("9.99") @Digits(integer = 1, fraction = 2) BigDecimal mediumSupplement,
+        @DecimalMin("0.00") @DecimalMax("9.99") @Digits(integer = 1, fraction = 2) BigDecimal largeSupplement
 ) {
+
+    public SettingsUpdateDTO(BigDecimal deliveryCost, Integer cancellationFeePercent) {
+        this(deliveryCost, cancellationFeePercent, null, null);
+    }
 }

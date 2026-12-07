@@ -8,6 +8,7 @@ import { ApiError } from '../services/httpClient';
 import {
   CATEGORY_LABELS,
   adminProductImageUrl,
+  choiceGroupsRequest,
   getAdminProduct,
   getAdminProducts,
   setProductActive,
@@ -102,9 +103,10 @@ export default function AdminProductsPage() {
   );
 }
 
-// A product in active kombos cannot be deactivated: the window lists those kombos. In each one the administrator
-// can remove the product right there ("Quitar", with the new price of the kombo) or open the kombo ("Modificar").
-// A kombo that would keep fewer than 2 units cannot lose the product: it can be deactivated instead. When no kombo
+// A product that is an option or the default product of a group of an active kombo cannot be deactivated: the window
+// lists those kombos. In each one the administrator can remove the product from its groups right there ("Quitar",
+// with the new price of the kombo) or open the kombo ("Modificar"). A product that is the default or the only option
+// of a group cannot be removed there: the kombo can be changed or deactivated instead. When no kombo
 // is left, the product can be deactivated from the window. onKomboChanged receives each kombo saved here.
 function CombosOfProductModal({ product, combos, onClose, onKomboChanged, onDeactivateProduct }) {
   const [state, setState] = useState({ kombos: null, error: null });
@@ -142,8 +144,8 @@ function CombosOfProductModal({ product, combos, onClose, onKomboChanged, onDeac
           <>
             <p>
               {product.name} no se puede desactivar porque está en{' '}
-              {kombos.length === 1 ? 'este kombo activo' : 'estos kombos activos'}. Quítalo del kombo (puedes
-              cambiar su precio a la vez) o desactiva el kombo antes.
+              {kombos.length === 1 ? 'este kombo activo' : 'estos kombos activos'}. Quítalo de sus grupos (puedes
+              cambiar el precio del kombo a la vez), cámbialo en el kombo o desactiva el kombo antes.
             </p>
             <ul className="list-unstyled d-grid gap-2 mb-0" aria-label={`Kombos con ${product.name}`}>
               {kombos.map((kombo) => (
@@ -171,14 +173,17 @@ function CombosOfProductModal({ product, combos, onClose, onKomboChanged, onDeac
 }
 
 // A kombo of the window: its name with its price next to it (it can be changed when the product is removed), the
-// units of the product in it, and the buttons on the right (the action on the product above "Modificar")
+// groups where the product is, and the buttons on the right (the action on the product above "Modificar"). The product
+// can be removed when, in each of its groups, it is not the default product and there are other options.
 function KomboOfProductRow({ kombo, product, onSaved }) {
   const [price, setPrice] = useState(() => Number(kombo.price).toFixed(2).replace('.', ','));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
-  const units = kombo.products.find((item) => item.product.id === product.id)?.quantity ?? 0;
-  const remaining = kombo.products.reduce((total, item) => total + item.quantity, 0) - units;
-  const canRemove = remaining >= 2;
+  const isOption = (group) => !group.allDrinks && group.options.some((option) => option.id === product.id);
+  const isDefault = (group) => group.defaultProduct.id === product.id;
+  const groups = kombo.choiceGroups.filter((group) => isOption(group) || isDefault(group));
+  const blocking = groups.find((group) => isDefault(group) || group.options.length < 2);
+  const canRemove = groups.length > 0 && !blocking;
   const priceError = validatePrice(price);
 
   async function save(action) {
@@ -196,14 +201,16 @@ function KomboOfProductRow({ kombo, product, onSaved }) {
     if (priceError) {
       return;
     }
+    const choiceGroups = choiceGroupsRequest(kombo.choiceGroups).map((group) => ({
+      ...group,
+      optionIds: group.optionIds.filter((id) => id !== product.id),
+    }));
     save(() =>
       updateCombo(kombo.id, {
         name: kombo.name,
         price: parsePrice(price),
         description: kombo.description ?? '',
-        products: kombo.products
-          .filter((item) => item.product.id !== product.id)
-          .map((item) => ({ productId: item.product.id, quantity: item.quantity })),
+        choiceGroups,
       }),
     );
   }
@@ -229,9 +236,17 @@ function KomboOfProductRow({ kombo, product, onSaved }) {
           )}
         </div>
         <span className="text-secondary">
-          {units} × {product.name}
+          {groups
+            .map((group) => `${isDefault(group) ? 'Predeterminado' : 'Opción'} de «${group.name}»`)
+            .join(' · ')}
         </span>
-        {!canRemove && <span className="text-danger">Se queda con menos de 2 productos</span>}
+        {blocking && (
+          <span className="text-danger">
+            {isDefault(blocking)
+              ? `Es el predeterminado de «${blocking.name}»: cámbialo en «Modificar»`
+              : `Es la única opción de «${blocking.name}»`}
+          </span>
+        )}
         {canRemove && priceError && <span className="text-danger">{priceError}</span>}
         {error && <span className="text-danger">{error}</span>}
       </div>
@@ -279,7 +294,7 @@ function KomboOfProductRow({ kombo, product, onSaved }) {
 function AdminProductCard({ product, working, onToggleActive }) {
   const editUrl = product.combo ? `/admin/combos/${product.id}` : `/admin/products/${product.id}`;
   const contents = product.combo
-    ? product.products.map((item) => `${item.quantity} × ${item.product.name}`)
+    ? product.choiceGroups.map((group) => `${group.numberOfChoices} × ${groupLabel(group)}`)
     : product.ingredients.map((ingredient) => ingredient.name);
 
   return (
@@ -326,6 +341,11 @@ function AdminProductCard({ product, working, onToggleActive }) {
       </div>
     </article>
   );
+}
+
+// A group of a kombo: the name of its product when it has a single option, or "Bebida a elegir"
+function groupLabel(group) {
+  return !group.allDrinks && group.options.length === 1 ? group.options[0].name : `${group.name} a elegir`;
 }
 
 // 409 when activating: a kombo with a deactivated product cannot be activated; the server sends those products

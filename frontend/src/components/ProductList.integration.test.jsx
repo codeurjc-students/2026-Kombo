@@ -1,7 +1,16 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router';
+import CartProvider from '../context/CartProvider';
 import ProductList from './ProductList';
+
+function Wrapper({ children }) {
+  return (
+    <MemoryRouter>
+      <CartProvider>{children}</CartProvider>
+    </MemoryRouter>
+  );
+}
 
 // Integration test: uses the real service and the real REST API.
 // The backend must be running with the sample data, by default on https://localhost
@@ -12,7 +21,7 @@ describe('ProductList with the real REST API', () => {
   });
 
   it('renders the sample products returned by the backend', async () => {
-    render(<ProductList />, { wrapper: MemoryRouter });
+    render(<ProductList />, { wrapper: Wrapper });
 
     expect(await screen.findByRole('heading', { name: 'Hamburguesa clásica' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Hamburguesa de pollo' })).toBeInTheDocument();
@@ -21,7 +30,7 @@ describe('ProductList with the real REST API', () => {
   });
 
   it('shows only the combos of the "Kombos" category', async () => {
-    render(<ProductList />, { wrapper: MemoryRouter });
+    render(<ProductList />, { wrapper: Wrapper });
     await screen.findByRole('heading', { name: 'Hamburguesa clásica' });
 
     fireEvent.click(screen.getByRole('button', { name: 'Kombos' }));
@@ -34,7 +43,7 @@ describe('ProductList with the real REST API', () => {
 
   // The first page has the 10 first sample products; "Kombo de pollo" (the 11th) comes with the next page
   it('loads the next products with "Más resultados"', async () => {
-    render(<ProductList />, { wrapper: MemoryRouter });
+    render(<ProductList />, { wrapper: Wrapper });
     await screen.findByRole('heading', { name: 'Hamburguesa clásica' });
     expect(screen.queryByRole('heading', { name: 'Kombo de pollo' })).not.toBeInTheDocument();
 

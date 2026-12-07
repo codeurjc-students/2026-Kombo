@@ -1,25 +1,26 @@
 package es.urjc.kombo.model;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
-import jakarta.persistence.CollectionTable;
-import jakarta.persistence.Column;
-import jakarta.persistence.ElementCollection;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
-import jakarta.persistence.MapKeyJoinColumn;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 
+// A kombo: a list of choice groups (slots) where the customer chooses the products, for example the burger, the side
+// and the drink. A slot with a single option works as a fixed product.
 @Entity
 public class Combo extends Product {
 
-    @ElementCollection 
-    @CollectionTable (name = "combo_product", joinColumns = @JoinColumn(name = "combo_id"))
-    @MapKeyJoinColumn (name = "product_id")
-    @Column (name = "quantity")
-    private Map<Product, Integer> products = new HashMap<>();
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "combo_id")
+    @OrderBy("id")
+    private List<ChoiceGroup> choiceGroups = new ArrayList<>();
 
     protected Combo() {
     }
@@ -28,26 +29,36 @@ public class Combo extends Product {
         super(name, price, description, category);
     }
 
-    public void addProduct(Product product, int quantity) {
-        products.put(product, quantity);
+    public void addChoiceGroup(ChoiceGroup group) {
+        choiceGroups.add(group);
     }
 
-    // The administrator replaces the whole list of products when editing the kombo
-    public void replaceProducts(Map<Product, Integer> newProducts) {
-        products.clear();
-        products.putAll(newProducts);
+    // The administrator replaces the whole list of slots when editing the kombo (the old ones are deleted)
+    public void replaceChoiceGroups(List<ChoiceGroup> newGroups) {
+        choiceGroups.clear();
+        choiceGroups.addAll(newGroups);
     }
 
-    public Map<Product, Integer> getProducts() {
-        return Collections.unmodifiableMap(products);
+    public List<ChoiceGroup> getChoiceGroups() {
+        return Collections.unmodifiableList(choiceGroups);
     }
 
     @Override
+    public boolean isCustomizable() {
+        return !choiceGroups.isEmpty();
+    }
+
+    // Units of the kombo: the products chosen in every slot (at least 2)
+    public int getTotalUnits() {
+        return choiceGroups.stream().mapToInt(ChoiceGroup::getNumberOfChoices).sum();
+    }
+
+    // Ingredients of the default product of each slot, as many times as products are chosen in it
+    @Override
     public Map<Ingredient, Integer> getIngredientUsage() {
         Map<Ingredient, Integer> usage = super.getIngredientUsage();
-        products.forEach((product, units) ->
-                product.getIngredientUsage().forEach((ingredient, amount) ->
-                        usage.merge(ingredient, amount * units, Integer::sum)));
+        choiceGroups.forEach(group -> group.getDefaultProduct().getIngredientUsage().forEach((ingredient, amount) ->
+                usage.merge(ingredient, amount * group.getNumberOfChoices(), Integer::sum)));
         return usage;
     }
 }
