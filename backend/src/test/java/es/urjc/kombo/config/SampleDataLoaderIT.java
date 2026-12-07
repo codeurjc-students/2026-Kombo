@@ -50,9 +50,9 @@ class SampleDataLoaderIT {
 
     @Test
     void loadsProductsCombosAndIngredients() {
-        assertThat(productRepository.count()).isEqualTo(12);
+        assertThat(productRepository.count()).isEqualTo(13);
         assertThat(comboRepository.findAll()).extracting(Combo::getName)
-                .containsExactlyInAnyOrder("Kombo clásico", "Kombo de pollo", "Kombo familiar");
+                .containsExactlyInAnyOrder("Kombo clásico", "Kombo de pollo", "Kombo familiar", "Kombo a tu gusto");
         assertThat(ingredientRepository.count()).isEqualTo(15);
         assertThat(ingredientRepository.findAll()).filteredOn(Ingredient::isLowStock)
                 .extracting(Ingredient::getName).containsExactly("Bacon");
@@ -90,7 +90,7 @@ class SampleDataLoaderIT {
     void doesNotLoadTheDataTwice() {
         sampleDataLoader.run();
 
-        assertThat(productRepository.count()).isEqualTo(12);
+        assertThat(productRepository.count()).isEqualTo(13);
         assertThat(userRepository.count()).isEqualTo(3);
     }
 }

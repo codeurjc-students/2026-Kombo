@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { Alert, Button, Col, Form, Row, Spinner } from 'react-bootstrap';
 import { Link, Navigate, useNavigate } from 'react-router';
+import LineDetails from '../components/LineDetails';
 import LoadingState from '../components/LoadingState';
 import OrderSummary from '../components/OrderSummary';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import useCartPrices from '../hooks/useCartPrices';
 import useSettings from '../hooks/useSettings';
 import { ApiError } from '../services/httpClient';
 import { createOrder, orderLinesFromCart } from '../services/orderService';
@@ -51,6 +53,8 @@ function Checkout() {
   const { user, refreshUser } = useAuth();
   const { items, subtotal, clearCart } = useCart();
   const { settings } = useSettings();
+  // The cart is priced again by the server, so the total shown is the one that will be charged
+  const priceWarnings = useCartPrices();
   const navigate = useNavigate();
   const [form, setForm] = useState(() => initialForm(user));
   const [errors, setErrors] = useState({});
@@ -131,6 +135,13 @@ function Checkout() {
         <Col lg={8}>
           <Form noValidate onSubmit={handleSubmit} className="panel" aria-labelledby="checkout-title">
             {serverError && <Alert variant="danger">{serverError}</Alert>}
+            {priceWarnings.length > 0 && (
+              <Alert variant="warning">
+                {priceWarnings.map((warning) => (
+                  <div key={warning}>{warning}</div>
+                ))}
+              </Alert>
+            )}
 
             <fieldset className="checkout-section">
               <legend className="h4">1. Entrega</legend>
@@ -289,9 +300,10 @@ function Checkout() {
         <Col lg={4}>
           <OrderSummary subtotal={subtotal} deliveryCost={deliveryCost} total={orderTotal(subtotal, deliveryCost)}>
             <ul className="summary-items" aria-label="Productos del pedido">
-              {items.map(({ product, quantity }) => (
-                <li key={product.id}>
-                  {quantity} × {product.name}
+              {items.map((item) => (
+                <li key={item.key}>
+                  {item.quantity} × {item.product.name}
+                  <LineDetails line={item} />
                 </li>
               ))}
             </ul>

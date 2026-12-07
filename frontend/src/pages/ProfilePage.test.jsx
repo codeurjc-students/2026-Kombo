@@ -1,11 +1,16 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CART_STORAGE_KEY } from '../context/CartProvider';
-import { cancelOrder, getMyOrders } from '../services/orderService';
+import { cancelOrder, getMyOrders, quoteLines } from '../services/orderService';
 import { getSettings } from '../services/settingsService';
-import { ADMIN, CUSTOMER, EMPLOYEE, renderApp } from '../test-utils';
+import { ADMIN, CUSTOMER, EMPLOYEE, fakeQuote, renderApp } from '../test-utils';
 
-vi.mock('../services/orderService', () => ({ getMyOrders: vi.fn(), getOrder: vi.fn(), cancelOrder: vi.fn() }));
+vi.mock('../services/orderService', () => ({
+  getMyOrders: vi.fn(),
+  getOrder: vi.fn(),
+  cancelOrder: vi.fn(),
+  quoteLines: vi.fn(),
+}));
 vi.mock('../services/settingsService', () => ({
   getSettings: vi.fn().mockResolvedValue({ deliveryCost: 2.5, freeDeliveryThreshold: 25, cancellationFeePercent: 80 }),
 }));
@@ -74,12 +79,13 @@ describe('ProfilePage', () => {
     const { router } = renderApp('/profile', { user: CUSTOMER });
     const card = within((await screen.findByRole('link', { name: 'Pedido nº 1002' })).closest('li'));
 
+    quoteLines.mockImplementation(fakeQuote({ 1: { id: 1, name: 'Hamburguesa clásica', price: 8.5 } }));
     fireEvent.click(card.getByRole('button', { name: 'Repetir pedido' }));
 
-    expect(router.state.location.pathname).toBe('/cart');
     expect(await screen.findByText(/Hemos añadido al carrito los productos del pedido nº 1002/)).toBeInTheDocument();
-    expect(JSON.parse(localStorage.getItem(CART_STORAGE_KEY))).toEqual([
-      { product: { id: 1, name: 'Hamburguesa clásica', price: 8.5 }, quantity: 2 },
+    expect(router.state.location.pathname).toBe('/cart');
+    expect(JSON.parse(sessionStorage.getItem(CART_STORAGE_KEY))).toEqual([
+      { key: '1||', product: { id: 1, name: 'Hamburguesa clásica', price: 8.5 }, size: null, choices: [], unitPrice: 8.5, quantity: 2 },
     ]);
   });
 

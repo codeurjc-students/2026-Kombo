@@ -5,6 +5,7 @@ import { startCustomerSession, startSession } from '../test-session';
 import { ApiError } from './httpClient';
 import {
   adminProductImageUrl,
+  choiceGroupsRequest,
   createCombo,
   createProduct,
   getAdminProduct,
@@ -19,6 +20,11 @@ import {
 // Integration test: real service and real REST API (backend running with the sample data), logged in as the
 // administrator. Products are never deleted, so everything created here is left deactivated at the end: the menu of
 // the other tests (the sample products) does not change. Each run uses new names.
+// A group of a kombo with a single option
+function group(name, numberOfChoices, product) {
+  return { name, numberOfChoices, allDrinks: false, optionIds: [product.id], defaultProductId: product.id };
+}
+
 describe('productService for the management of products with the real REST API', () => {
   const created = [];
 
@@ -66,19 +72,18 @@ describe('productService for the management of products with the real REST API',
       name: `Kombo test ${Date.now()}`,
       price: 8,
       description: '',
-      products: [
-        { productId: burger.id, quantity: 1 },
-        { productId: drink.id, quantity: 1 },
-      ],
+      choiceGroups: [group('Hamburguesa', 1, burger), group('Bebida', 1, drink)],
     });
     created.push(combo);
     expect(combo).toMatchObject({ combo: true, category: 'Combos' });
     const changed = await updateCombo(combo.id, {
       name: combo.name,
       price: 7,
-      products: [{ productId: burger.id, quantity: 2 }],
+      choiceGroups: [group('Hamburguesas', 2, burger)],
     });
-    expect(changed.products).toEqual([{ product: expect.objectContaining({ id: burger.id }), quantity: 2 }]);
+    expect(changed.choiceGroups).toEqual([
+      expect.objectContaining({ name: 'Hamburguesas', numberOfChoices: 2, defaultProduct: expect.objectContaining({ id: burger.id }) }),
+    ]);
 
     const error = await setProductActive(burger.id, false).catch((err) => err);
     expect(error).toBeInstanceOf(ApiError);
@@ -92,17 +97,18 @@ describe('productService for the management of products with the real REST API',
     expect(inactive.content.map((product) => product.id)).toContain(burger.id);
   });
 
-  it('removes a product from its kombo with a new price, as the window of the products page does', async () => {
+  it('removes a product from the options of its kombo with a new price, as the window of the products page does', async () => {
     await startSession('admin@kombo.com', 'admin');
     const sauce = await newProduct(`Salsa test ${Date.now()}`, 'Sides');
+    const fries = await newProduct(`Patatas test ${Date.now()}`, 'Sides');
     const drink = await newProduct(`Bebida test ${Date.now()}`, 'Drinks');
     const combo = await createCombo({
       name: `Kombo test ${Date.now()}`,
       price: 4,
       description: '',
-      products: [
-        { productId: sauce.id, quantity: 1 },
-        { productId: drink.id, quantity: 2 },
+      choiceGroups: [
+        { name: 'Acompañamiento', numberOfChoices: 1, allDrinks: false, optionIds: [fries.id, sauce.id], defaultProductId: fries.id },
+        group('Bebida', 1, drink),
       ],
     });
     created.push(combo);
@@ -112,12 +118,14 @@ describe('productService for the management of products with the real REST API',
       name: kombo.name,
       price: 3.5,
       description: kombo.description ?? '',
-      products: kombo.products
-        .filter((item) => item.product.id !== sauce.id)
-        .map((item) => ({ productId: item.product.id, quantity: item.quantity })),
+      choiceGroups: choiceGroupsRequest(kombo.choiceGroups).map((item) => ({
+        ...item,
+        optionIds: item.optionIds.filter((id) => id !== sauce.id),
+      })),
     });
 
-    expect(changed).toMatchObject({ price: 3.5, products: [{ product: expect.objectContaining({ id: drink.id }) }] });
+    expect(changed.price).toBe(3.5);
+    expect(changed.choiceGroups[0].options.map((option) => option.id)).toEqual([fries.id]);
     expect((await setProductActive(sauce.id, false)).active).toBe(false);
   });
 

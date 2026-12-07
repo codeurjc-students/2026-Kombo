@@ -112,7 +112,15 @@ classDiagram
         Map~Ingredient, Integer~ ingredients
     }
     class Combo {
-        Map~Product, Integer~ products
+        List~ChoiceGroup~ choiceGroups
+    }
+    class ChoiceGroup {
+        Long id
+        String name
+        int numberOfChoices
+        boolean allDrinks
+        List~Product~ options
+        Product defaultProduct
     }
     class Order {
         Long id
@@ -136,25 +144,42 @@ classDiagram
         String productName
         int quantity
         BigDecimal unitPrice
+        Size size
+        BigDecimal sizeSupplement
+    }
+    class OrderLineChoice {
+        Long id
+        Long groupId
+        String groupName
+        String productName
     }
     class Settings {
         Long id
         BigDecimal deliveryCost
         Integer cancellationFeePercent
+        BigDecimal mediumSupplement
+        BigDecimal largeSupplement
     }
 
     Product <|-- Combo
     User "1" --> "0..1" Image
     Product "1" --> "0..1" Image
     Product "*" --> "*" Ingredient : quantity
-    Combo "*" --> "*" Product : quantity
+    Combo "1" *-- "*" ChoiceGroup
+    ChoiceGroup "*" --> "*" Product : options
+    ChoiceGroup "*" --> "1" Product : default
     Order "*" --> "0..1" User
     Order "1" *-- "*" OrderLine
     OrderLine "*" --> "1" Product
+    OrderLine "1" *-- "*" OrderLineChoice
+    OrderLineChoice "*" --> "1" Product
 ```
 
-- **Combo extends Product** (single table inheritance), so a combo can be used wherever a product is expected. `getIngredientUsage()` returns the quantity of each ingredient used when one unit is sold; a combo overrides it to add up the ingredients of its products.
-- **OrderLine** stores the name and the unit price of the product at the time of the purchase, so past orders and the cash register closing do not change if a product changes. It keeps the reference to the product for the ingredients used (inventory).
+- **Combo extends Product** (single table inheritance), so a combo can be used wherever a product is expected. `getIngredientUsage()` returns the quantity of each ingredient used when one unit is sold; a combo overrides it to add up the ingredients of the default product of each of its groups.
+- **Kombos and choice groups.** A kombo is a list of `ChoiceGroup` (slots): in each one the customer chooses `numberOfChoices` products among its options (at least 1 active product that is not a kombo, chosen by the administrator; with a single option the group works as a fixed product) or, with `allDrinks`, among every active drink of each moment (no list is stored, so new drinks are offered too). Its default product is one of the options and is chosen when the customer does not change it. `ChoiceGroupService.optionsOf` is the only place that resolves the options. A kombo has at least one group and at least 2 units: the choices of all its groups. There are no fixed products outside the groups.
+- **Sizes.** `Product.Size` is `SMALL`, `MEDIUM` or `LARGE`. The kombos, drinks and sides have sizes (`Product.SIZED_CATEGORIES`, deduced from the category, so no column was added and the product forms did not change). The price of a product is the price of its small size; the medium and large sizes add a supplement from `Settings` (0,50 € and 1,00 € by default), the same for every product. A kombo pays it once, never once for each product it includes. A product with sizes that arrives without a size (old carts and orders) is small.
+- **Prices.** `PricingService` is the only place where the price of a line is calculated (current price + supplement of the size); the price sent by a client is ignored. The checkout (`OrderService`) uses it in strict mode (a wrong size or choice is a 400) and `POST /api/v1/quotes` in repair mode, for the cart, the customization screen and *Repetir pedido*: a product that is no longer on the menu is left out and a choice that is no longer valid is replaced by the default one, with a warning for the customer. The quote also gives each line its identity in the cart (`OrderLine.getKey()`: product + size + chosen products sorted; the quote returns its lines as `OrderLineDTO`, without id), so two equal kombos with different choices are two lines.
+- **OrderLine** stores the name and the unit price of the product at the time of the purchase, so past orders and the cash register closing do not change if a product changes. It keeps the reference to the product for the ingredients used (inventory). It also stores the size and the supplement paid (both empty in the lines of the products without sizes and of the old orders) and, for a kombo, the chosen products (`OrderLineChoice`), which copy the id and name of the slot instead of referencing it, so the administrator can change or delete the slots without changing the past orders.
 - **Order number**: `1000 + id`, given just after the order is saved (`Order.assignOrderNumber()`), so it is unique without a counter; the column has a unique constraint.
 - **Settings** has a single row with the delivery cost of home deliveries and the cancellation fee, which the administrator can change. Home deliveries with a subtotal of 25 € or more (`Settings.FREE_DELIVERY_THRESHOLD`) do not pay the delivery cost; the server always calculates it, never the client. The cancellation fee is the percentage of the total (80 % by default) that the restaurant keeps when a customer cancels a paid order that is already ready (`Settings.cancellationFeeFor`).
 - **Cancelled orders** keep in `cancellationFee` the money the restaurant keeps: the fee above, or 0 when the order was in preparation, was not paid yet or was cancelled by an employee or the administrator. The rest of a paid order is given back (simulated payment), and the client shows it as *Tarjeta - Devuelto* or *Efectivo - Devuelto*. This value will be used by the cash register closing.
@@ -216,7 +241,8 @@ Users log in with their email and password. Passwords are stored encoded with BC
 | `POST /api/v1/admin/users` (create a customer or an employee) | 401 | 403 | 403 | ✓ (400 for the role `ADMIN`) |
 | `/api/v1/admin/products` (`GET` also the deactivated ones, `POST`; `GET`, `PUT` and `PATCH` of `/{id}`; `PUT` and `GET` of `/{id}/image`), `/api/v1/admin/combos` (`POST`, `PUT /{id}`) and `GET /api/v1/admin/ingredients` | 401 | 403 | 403 | ✓ |
 | `GET /api/v1/settings` | ✓ | ✓ | ✓ | ✓ |
-| `PUT /api/v1/settings` (delivery cost and cancellation fee) | 401 | 403 | 403 | ✓ |
+| `PUT /api/v1/settings` (delivery cost, cancellation fee and size supplements) | 401 | 403 | 403 | ✓ |
+| `POST /api/v1/quotes` (prices of a cart) | ✓ | ✓ | ✓ | ✓ |
 | `POST /api/v1/orders` (checkout and counter orders) | ✓ | ✓ | ✓ | 403 |
 | `GET /api/v1/orders/{id}` | 401 | Only their own (403) | ✓ | ✓ |
 | `GET /api/v1/orders` and `PATCH /api/v1/orders/{id}` (order dashboard) | 401 | 403 | ✓ | ✓ |
@@ -226,7 +252,7 @@ Errors 401 (not logged in, invalid or expired token, wrong credentials) and 403 
 
 ### Server architecture
 
-The server is a Spring Boot application divided in layers (package `es.urjc.kombo`), from left to right in the diagram. A solid arrow means that a class uses another one: each layer only uses the next one (a controller never uses a repository), and a repository reads and saves its entity. Dotted arrows are the relations between entities; `OrderLine` and `Image` have no repository, because they are saved in cascade with their order, product or user.
+The server is a Spring Boot application divided in layers (package `es.urjc.kombo`), from left to right in the diagram. A solid arrow means that a class uses another one: each layer only uses the next one (a controller never uses a repository), and a repository reads and saves its entity. Dotted arrows are the relations between entities; `OrderLine`, `OrderLineChoice`, `ChoiceGroup` and `Image` have no repository, because they are saved in cascade with their order, kombo, product or user.
 
 ```mermaid
 flowchart LR
@@ -239,6 +265,7 @@ flowchart LR
         UserController
         AdminUserController
         OrderController
+        QuoteController
         SettingsController
     end
     subgraph S["Services (service)"]
@@ -247,6 +274,8 @@ flowchart LR
         IngredientService
         UserService
         OrderService
+        PricingService
+        ChoiceGroupService
         SettingsService
         ImageService
     end
@@ -268,6 +297,8 @@ flowchart LR
         Image
         Order
         OrderLine
+        ChoiceGroup
+        OrderLineChoice
         Settings
     end
 
@@ -279,20 +310,26 @@ flowchart LR
     UserController --> OrderService
     AdminUserController --> UserService
     OrderController --> OrderService
+    QuoteController --> PricingService
     SettingsController --> SettingsService
 
     ProductService --> ProductRepository
     ProductService --> ComboRepository
     ProductService --> IngredientRepository
     ProductService --> ImageService
+    ProductService --> ChoiceGroupService
     IngredientService --> IngredientRepository
     UserService --> UserRepository
     UserService --> OrderRepository
     UserService --> ImageService
     OrderService --> OrderRepository
     OrderService --> UserRepository
-    OrderService --> ProductRepository
+    OrderService --> PricingService
     OrderService --> SettingsService
+    PricingService --> ProductRepository
+    PricingService --> ChoiceGroupService
+    PricingService --> SettingsService
+    ChoiceGroupService --> ProductRepository
     SettingsService --> SettingsRepository
 
     ProductRepository --> Product
@@ -304,6 +341,8 @@ flowchart LR
 
     Combo -. extends .-> Product
     Order -. lines .-> OrderLine
+    Combo -. slots .-> ChoiceGroup
+    OrderLine -. choices .-> OrderLineChoice
     Product -. picture .-> Image
     User -. picture .-> Image
 ```
@@ -401,7 +440,7 @@ The diagram shows the main pages and their dependencies; the table below lists e
 | :--- | :--- |
 | `main.jsx`, `App.jsx`, `routes.jsx` | Entry point, router (`createBrowserRouter`) and the routes of the application |
 | `theme.css` | Design tokens: the palette, the typefaces and the Bootstrap variables, defined in a single place |
-| `context/` | `AuthContext` and `AuthProvider`: session state (`user`, `loading`, `login`, `signUp`, `logout`, `refreshUser`) shared by every page; `CartContext`, `CartProvider` and `cartReducer`: the cart, kept in `localStorage` |
+| `context/` | `AuthContext` and `AuthProvider`: session state (`user`, `loading`, `login`, `signUp`, `logout`, `refreshUser`) shared by every page; `CartContext`, `CartProvider` and `cartReducer`: the cart, kept in `sessionStorage` (emptied when the browser is closed, the user logs out or another user logs in) |
 | `services/` | `httpClient.js` (common HTTP client: `credentials: 'include'`, JSON or `FormData` for file uploads, and `ApiError` with the status, the `detail` and the whole ProblemDetail) and one service per resource: `authService`, `productService`, `userService`, `orderService` and `settingsService` |
 | `hooks/` | `usePagedList` (pages of a paginated resource, with loading, error, retry, the *Más resultados* button and a refresh without the loading state), `useRepeatOrder` (adds the products of an order to the cart), `useSettings` (delivery cost and cancellation fee), `useSaveProduct` (saves a product or kombo and then its picture) and `useNow` (current time updated every few seconds, for the waiting time of the orders) |
 | `components/` | `Layout` (navigation bar, content, footer and confirmation messages), `AppNavbar`, `ProtectedRoute`, `ProductList`, `ProductCard`, `OrderSummary`, `UserAvatar` (profile picture or initial), `AccountForms` (personal data, picture and addresses, shared by the profile settings and the user management), `DeleteUserModal`, `ProductFormFields` and `ProductPhotoField` (shared by the forms of products and kombos), `SearchableSelect` (drop-down list that filters its options while the user writes, used to choose the ingredients of a product and the products of a kombo), `CancelOrderButton` (*Cancelar pedido* button of a customer, with a confirmation window that says how much is given back), `StatusPage`, `LoadingState` and `ErrorState` |
@@ -479,7 +518,7 @@ The server and the client have unit, integration and system tests. The system te
 | Unit | Client | Vitest and Testing Library | `OrdersDashboardPage.test.jsx`, `format.test.js` | The dashboard shows the pending orders oldest first with the minutes they have been waiting (red after 10, and they keep counting) and the finished ones of today with their time, and reads both lists again every 30 seconds without hiding them or closing an open confirmation; it marks an order as ready, charges a cash order (which is delivered only when paid), delivers it and cancels it after the confirmation, reloading the lists; 409 and other errors, empty lists and the counter order button; only for employees and the administrator. The minutes and times are formatted |
 | Unit | Client | Vitest and Testing Library | `AuthProvider.test.jsx` | The session is read on startup, and log in, sign up (which logs in afterwards) and log out update it |
 | Unit | Client | Vitest | `cartReducer.test.js` | The logic of the cart: add, sum the units of the same product, change the units (0 removes the product, at most 99), remove, empty, count and subtotal without rounding errors |
-| Unit | Client | Vitest and Testing Library | `CartProvider.test.jsx` | The cart adds products, changes their units, removes them and empties, is kept in `localStorage` (it survives a reload) and starts empty or skips the items when the stored cart is not valid |
+| Unit | Client | Vitest and Testing Library | `CartProvider.test.jsx` | The cart adds products, changes their units, removes them and empties, is kept in `sessionStorage` (it survives a reload, not the end of the session: it is emptied when the user logs out or another user logs in, and kept when an anonymous user logs in) and starts empty or skips the items when the stored cart is not valid |
 | Unit | Client | Vitest and Testing Library | `CartPage.test.jsx` | The cart page shows the products and only the subtotal (the delivery type is chosen in the checkout) with a note on the delivery cost of home deliveries, changes the units and removes products, the empty cart, the cart when the delivery cost cannot be loaded and the administrator without the checkout button |
 | Unit | Client | Vitest and Testing Library | `CheckoutPage.test.jsx`, `checkoutValidation.test.js`, `orderService.test.js`, `delivery.test.js` | The checkout places a home delivery paid by card (without sending the card data), shows the order number and empties the cart; it shows the wrong fields, starts with the data of the customer, pays in cash, shows the server errors and sends an empty cart back to the cart page; the validation of each field and the simulated card; the order and settings services (also the dashboard filters and the change of an order); an employee places a counter order with only the name of the customer and without card data, and goes to the orders from the confirmation; a customer sees their saved data instead of the form (with *Cambiar*), the form opens when the saved data is not complete, the page waits for the session, and a saved address or a new one (which reads the session again) is chosen; the phone is optional except for home deliveries, also in counter orders |
 | Unit | Client | Vitest and Testing Library | `AdminSettingsPage.test.jsx` | The administrator changes the delivery cost and the cancellation fee; errors when it cannot be loaded or saved; the page is only for the administrator |

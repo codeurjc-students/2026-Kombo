@@ -16,13 +16,19 @@ The home page shows the menu of the restaurant, 10 products at a time with a *M�
 
 ![Product detail](images/screenshots/product-detail.png)
 
-The detail of a product shows its picture, price, description and ingredients, and the *Añadir al carrito* button. The detail of a kombo also lists the products it includes, each one with a link to its own detail.
+The detail of a product shows its picture, price, description and ingredients, and the *Añadir al carrito* button. The detail of a kombo lists its groups: the product of a group with a single option, or the products to choose, each one with a link to its own detail. Drinks and sides have a size selector (*Pequeño*, *Mediano* or *Grande*); the price shown is the one of the chosen size, calculated by the server. The cards of the menu also have an *Añadir* button: it opens the screen to choose the size and, for a kombo, its products, and a product with nothing to choose (a burger or a dessert) is added at once. The rest of the card opens the detail.
+
+### Kombos with groups to choose (version 0.2)
+
+Every kombo is made of groups where the customer chooses a product, for example the side and the drink of *Kombo clásico*, or the burger and the drink of *Kombo a tu gusto*. A group with a single option is a fixed product. Adding a kombo to the cart, from the menu or from its detail, opens a window with a numbered step for each group: its options are cards with their picture, the default one already chosen and marked as *Recomendado*. In a group where several products are chosen (for example the 4 drinks of the family kombo) each option has a counter and the window says how many are left; the button waits until every group is complete. The products of a group with a single option are listed under *Incluye*. The last step is the size, with the supplement of each one, and the window ends with the units and the button *Añadir al carrito* with the total, updated at once. On a phone the window takes the whole screen. Two equal kombos with different choices are two lines of the cart. The size and the chosen products are shown in the cart, the checkout, the confirmation, the order history and the order dashboard, and *Repetir pedido* copies them: if a chosen product is no longer available, the default one is used and the cart says so.
+
+**Price rules.** The server always calculates the price: the current price of the product plus the supplement of its size (set by the administrator; the small size has none), and a kombo pays the supplement once, not once for each product it includes. Any price sent by the browser is ignored. A product with sizes that arrives without a size (carts and orders from before version 0.2) is small, and a kombo that arrives without choices gets the default products.
 
 ### Cart
 
 ![Cart](images/screenshots/cart.png)
 
-The cart, opened from the icon of the navigation bar (which shows the number of units), lists the products with their units and price. The units can be changed and a product can be removed. It shows the subtotal; the delivery cost and the total are calculated in the checkout. The cart is kept in the browser, so it is not lost after reloading the page.
+The cart, opened from the icon of the navigation bar (which shows the number of units), lists the products with their size, the products chosen in a kombo, their units and price (calculated again by the server when the cart is opened). The units can be changed and a product can be removed. It shows the subtotal; the delivery cost and the total are calculated in the checkout. The cart is kept in the tab of the browser, so it is not lost after reloading the page, but it is not kept between sessions: it is emptied when the browser is closed, when the user logs out and when another user logs in. An anonymous user who logs in to place the order keeps their cart.
 
 ### Checkout and simulated payment
 
@@ -100,13 +106,13 @@ The products page shows every product and kombo, the deactivated ones in grey, w
 
 ![Kombo form](images/screenshots/kombo-form.png)
 
-The product form has the name, price, description, category, picture and the ingredients with their quantities. The kombo form has its products with their units and the price written by the administrator, with the sum of its products as a reference. Ingredients and products are chosen from a list that can also be filtered by writing.
+The product form has the name, price, description, category, picture and the ingredients with their quantities. The kombo form has its choice groups (*Grupos de elección*: name, how many products are chosen, the options, chosen with a search box and checkboxes, or *Todas las bebidas*, and the default product) and the price written by the administrator, with the sum of the default products as a reference. A new kombo starts with the groups *Hamburguesa*, *Acompañamiento* and *Bebida* (every drink), which can be changed, removed or added to. A kombo has at least one group and at least 2 products, and each group at least one option (a single option is a fixed product). Ingredients are chosen from a list that can also be filtered by writing.
 
 ### Deactivating a product of a kombo
 
 ![Product in active kombos](images/screenshots/product-in-kombo.png)
 
-A product in an active kombo cannot be deactivated. A window lists those kombos: the product can be removed from each one right there, changing the price of the kombo at the same time, and a kombo that would keep fewer than 2 products can be deactivated. When no kombo is left, the product is deactivated from the same window.
+A product that is an option or the default product of a group of an active kombo cannot be deactivated (a drink that is only offered because of *Todas las bebidas* can be deactivated: it simply stops being offered). A window lists those kombos: the product can be removed from the options of each one right there, changing the price of the kombo at the same time; when it is the default product or the only option of a group, the kombo can be changed or deactivated instead. When no kombo is left, the product is deactivated from the same window.
 
 ### Users
 
@@ -118,7 +124,7 @@ The administrator lists the users, creates customers and employees with their fi
 
 ![Settings](images/screenshots/admin-settings.png)
 
-The administrator sets the delivery cost of home deliveries and the percentage of the total that the restaurant keeps when a customer cancels a paid order that is already ready.
+The administrator sets the delivery cost of home deliveries, the percentage of the total that the restaurant keeps when a customer cancels a paid order that is already ready, and the supplements of the medium and large sizes.
 
 ## Every user
 

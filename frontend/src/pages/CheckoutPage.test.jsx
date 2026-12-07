@@ -10,6 +10,8 @@ vi.mock('../services/settingsService', () => ({ getSettings: vi.fn() }));
 vi.mock('../services/orderService', async (importOriginal) => ({
   ...(await importOriginal()),
   createOrder: vi.fn(),
+  // Without the server, the cart keeps the prices it has
+  quoteLines: vi.fn().mockRejectedValue(new Error('offline')),
 }));
 
 const BURGER = { product: { id: 1, name: 'Hamburguesa clásica', price: 8.5 }, quantity: 2 };
@@ -52,7 +54,7 @@ function amount(testId) {
 
 describe('CheckoutPage', () => {
   beforeEach(() => {
-    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify([BURGER]));
+    sessionStorage.setItem(CART_STORAGE_KEY, JSON.stringify([BURGER]));
     getSettings.mockReset().mockResolvedValue({ deliveryCost: 2.5, freeDeliveryThreshold: 25 });
     createOrder.mockReset().mockResolvedValue(PLACED_ORDER);
   });
@@ -71,7 +73,7 @@ describe('CheckoutPage', () => {
     expect(await screen.findByRole('heading', { name: 'Pedido confirmado' })).toBeInTheDocument();
     expect(screen.getByTestId('order-number')).toHaveTextContent('1007');
     expect(createOrder).toHaveBeenCalledWith({
-      lines: [{ productId: 1, quantity: 2 }],
+      lines: [{ productId: 1, quantity: 2, size: null, choices: [] }],
       deliveryType: 'DELIVERY',
       deliveryAddress: 'Calle Mayor 1',
       paymentMethod: 'CARD',
@@ -82,7 +84,7 @@ describe('CheckoutPage', () => {
     // The card data is never sent, and the cart is emptied
     expect(JSON.stringify(createOrder.mock.calls[0][0])).not.toContain('4111');
     expect(screen.getByTestId('cart-count')).toHaveTextContent('0');
-    expect(JSON.parse(localStorage.getItem(CART_STORAGE_KEY))).toEqual([]);
+    expect(JSON.parse(sessionStorage.getItem(CART_STORAGE_KEY))).toEqual([]);
   });
 
   it('shows the wrong fields and does not send the order', () => {
@@ -219,7 +221,7 @@ describe('CheckoutPage', () => {
   });
 
   it('sends the user to the cart when it is empty', () => {
-    localStorage.clear();
+    sessionStorage.clear();
     renderApp('/checkout');
 
     expect(screen.getByRole('heading', { name: 'Tu carrito está vacío' })).toBeInTheDocument();

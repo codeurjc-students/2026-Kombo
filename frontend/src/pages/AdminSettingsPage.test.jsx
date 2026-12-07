@@ -9,27 +9,49 @@ describe('AdminSettingsPage', () => {
   beforeEach(() => {
     getSettings
       .mockReset()
-      .mockResolvedValue({ deliveryCost: 2.5, freeDeliveryThreshold: 25, cancellationFeePercent: 80 });
-    updateSettings
-      .mockReset()
-      .mockResolvedValue({ deliveryCost: 3.2, freeDeliveryThreshold: 25, cancellationFeePercent: 60 });
+      .mockResolvedValue({
+        deliveryCost: 2.5,
+        freeDeliveryThreshold: 25,
+        cancellationFeePercent: 80,
+        mediumSupplement: 0.5,
+        largeSupplement: 1,
+      });
+    updateSettings.mockReset().mockResolvedValue({
+      deliveryCost: 3.2,
+      freeDeliveryThreshold: 25,
+      cancellationFeePercent: 60,
+      mediumSupplement: 0.6,
+      largeSupplement: 1.2,
+    });
   });
 
-  it('lets the administrator change the delivery cost and the cancellation fee', async () => {
+  it('lets the administrator change the delivery cost, the cancellation fee and the size supplements', async () => {
     renderApp('/admin/settings', { user: ADMIN });
     const input = await screen.findByLabelText('Gastos de envío a domicilio');
     const fee = screen.getByLabelText('Gasto de cancelación de un pedido listo');
+    const medium = screen.getByLabelText('Suplemento mediano');
+    const large = screen.getByLabelText('Suplemento grande');
     expect(input).toHaveValue(2.5);
     expect(fee).toHaveValue(80);
+    expect(medium).toHaveValue(0.5);
+    expect(large).toHaveValue(1);
 
     fireEvent.change(input, { target: { value: '3.20' } });
     fireEvent.change(fee, { target: { value: '60' } });
+    fireEvent.change(medium, { target: { value: '0.60' } });
+    fireEvent.change(large, { target: { value: '1.20' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
 
     expect(
       await screen.findByText(/Ajustes guardados: envío de 3,20.€ y gasto de cancelación del 60 %/),
     ).toBeInTheDocument();
-    expect(updateSettings).toHaveBeenCalledWith({ deliveryCost: 3.2, cancellationFeePercent: 60 });
+    expect(screen.getByText(/suplementos de 0,60.€ \(mediano\) y 1,20.€ \(grande\)/)).toBeInTheDocument();
+    expect(updateSettings).toHaveBeenCalledWith({
+      deliveryCost: 3.2,
+      cancellationFeePercent: 60,
+      mediumSupplement: 0.6,
+      largeSupplement: 1.2,
+    });
   });
 
   it('shows an error when the cost cannot be saved or loaded', async () => {

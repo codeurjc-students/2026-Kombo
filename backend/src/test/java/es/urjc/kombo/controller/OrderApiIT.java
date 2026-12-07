@@ -2,10 +2,13 @@ package es.urjc.kombo.controller;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.startsWith;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -294,6 +297,104 @@ class OrderApiIT {
         given().contentType(ContentType.JSON).body("{\"status\":\"CANCELLED\"}")
                 .when().patch("/api/v1/orders/{id}", own)
                 .then().statusCode(401);
+    }
+
+    // Open kombos and sizes
+
+    @Test
+    void anOrderKeepsTheSizeAndTheChoicesAndTheServerCalculatesThePrice() {
+        OpenKombo kombo = OpenKombo.read();
+        float large = given().when().get("/api/v1/settings").then().extract().path("largeSupplement");
+        // The client sends a price of 0.01, which is ignored
+        String line = """
+                {"productId":%d,"quantity":2,"size":"LARGE","unitPrice":0.01,
+                 "choices":[{"groupId":%d,"productId":%d},{"groupId":%d,"productId":%d}]}
+                """.formatted(kombo.id(), kombo.burgerGroup(), productId("Hamburguesa de pollo"), kombo.drinkGroup(),
+                productId("Agua"));
+
+        Response response = given().contentType(ContentType.JSON).body(orderWithLines(line))
+                .when().post("/api/v1/orders");
+
+        response.then().statusCode(201)
+                .body("lines[0].key", startsWith(kombo.id() + "|LARGE|"))
+                .body("lines[0].size", equalTo("LARGE"))
+                .body("lines[0].sizeSupplement", equalTo(large))
+                .body("lines[0].choices.groupName", contains("Hamburguesa", "Bebida"))
+                .body("lines[0].choices.productName", contains("Hamburguesa de pollo", "Agua"));
+        BigDecimal unitPrice = new BigDecimal(response.path("lines[0].unitPrice").toString());
+        assertThat(unitPrice).isEqualByComparingTo(kombo.price().add(new BigDecimal(Float.toString(large))));
+        assertThat(new BigDecimal(response.path("subtotal").toString()))
+                .isEqualByComparingTo(unitPrice.multiply(BigDecimal.valueOf(2)));
+        // The employees read the same lines in the dashboard
+        int id = response.path("id");
+        String employee = ApiTestSupport.login("employee@kombo.com", "employee");
+        given().cookie(JwtService.COOKIE_NAME, employee).when().get("/api/v1/orders/{id}", id)
+                .then().statusCode(200)
+                .body("lines[0].size", equalTo("LARGE"))
+                .body("lines[0].choices.productName", contains("Hamburguesa de pollo", "Agua"));
+    }
+
+    @Test
+    void anOrderWithoutChoicesGetsTheDefaultProductsAndTheSmallSize() {
+        OpenKombo kombo = OpenKombo.read();
+
+        given().contentType(ContentType.JSON).body(order(kombo.id(), 1, "TAKE_AWAY", "null", "CARD"))
+                .when().post("/api/v1/orders")
+                .then().statusCode(201)
+                .body("lines[0].size", equalTo("SMALL"))
+                .body("lines[0].sizeSupplement", equalTo(0.0f))
+                .body("lines[0].unitPrice", equalTo(kombo.price().floatValue()))
+                .body("lines[0].choices.productName", contains("Hamburguesa clásica", "Refresco de cola"));
+    }
+
+    @Test
+    void aWrongChoiceOrSizeReturns400() {
+        OpenKombo kombo = OpenKombo.read();
+        String fries = """
+                {"productId":%d,"quantity":1,"choices":[{"groupId":%d,"productId":%d}]}
+                """.formatted(kombo.id(), kombo.drinkGroup(), productId("Patatas fritas"));
+        String sizedBurger = """
+                {"productId":%d,"quantity":1,"size":"LARGE"}
+                """.formatted(productId("Hamburguesa clásica"));
+
+        given().contentType(ContentType.JSON).body(orderWithLines(fries))
+                .when().post("/api/v1/orders")
+                .then().statusCode(400)
+                .body("detail", containsString("is not an option of slot 'Bebida'"));
+        given().contentType(ContentType.JSON).body(orderWithLines(sizedBurger))
+                .when().post("/api/v1/orders")
+                .then().statusCode(400)
+                .body("detail", containsString("has no sizes"));
+    }
+
+    // The sample orders were placed as before the sizes: their lines have no size or choices and are still read
+    @Test
+    void theOldOrdersHaveNoSizeOrChoices() {
+        String token = ApiTestSupport.login("customer@kombo.com", "customer");
+
+        given().cookie(JwtService.COOKIE_NAME, token).queryParam("size", 50).when().get("/api/v1/users/me/orders")
+                .then().statusCode(200)
+                .body("content.lines.flatten().find { it.productName == 'Kombo clásico' }.size", equalTo(null))
+                .body("content.lines.flatten().find { it.productName == 'Kombo clásico' }.choices", empty());
+    }
+
+    // The sample open kombo "Kombo a tu gusto": its id, price and the ids of its two slots
+    private record OpenKombo(int id, BigDecimal price, int burgerGroup, int drinkGroup) {
+
+        static OpenKombo read() {
+            int id = productId("Kombo a tu gusto");
+            Response detail = given().when().get("/api/v1/products/{id}", id);
+            return new OpenKombo(id, new BigDecimal(detail.path("price").toString()),
+                    detail.path("choiceGroups.find { it.name == 'Hamburguesa' }.id"),
+                    detail.path("choiceGroups.find { it.name == 'Bebida' }.id"));
+        }
+    }
+
+    private static String orderWithLines(String lines) {
+        return """
+                {"lines":[%s],"deliveryType":"TAKE_AWAY","paymentMethod":"CARD","customerName":"Ana Pérez",
+                 "customerEmail":"%s","customerPhone":"600123456"}
+                """.formatted(lines, TEST_EMAIL);
     }
 
     private static int placeOrderAs(String token, String payment) {

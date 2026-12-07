@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Alert, Button, Form, Spinner } from 'react-bootstrap';
 import { Link, Navigate, useParams } from 'react-router';
+import ChoiceGroupFields from '../components/ChoiceGroupFields';
 import ErrorState from '../components/ErrorState';
 import LoadingState from '../components/LoadingState';
 import ProductFormFields from '../components/ProductFormFields';
 import ProductPhotoField from '../components/ProductPhotoField';
-import SearchableSelect from '../components/SearchableSelect';
 import useSaveProduct from '../hooks/useSaveProduct';
 import { ApiError } from '../services/httpClient';
 import { createCombo, getAdminProduct, getAdminProducts, updateCombo } from '../services/productService';
@@ -13,9 +13,11 @@ import { formatPrice } from '../utils/format';
 import { parsePrice, validateCombo } from '../utils/productValidation';
 import NotFoundPage from './NotFoundPage';
 
-// New kombo (/admin/combos/new) or change of a kombo (/admin/combos/:id) by the administrator: its data, its
-// products with their units (only active products that are not kombos) and its picture. The administrator writes
-// the price; the sum of the prices of its products is shown as a reference.
+// New kombo (/admin/combos/new) or change of a kombo (/admin/combos/:id) by the administrator: its data, its choice
+// groups (slots where the customer chooses the products, for example the drink; a group with a single option works as
+// a fixed product) and its picture. A new kombo starts with the groups Hamburguesa, Acompañamiento and Bebida (every
+// drink), which can be changed, removed or added to. The administrator writes the price; the sum of the prices of the
+// default products is shown as a reference.
 export default function ComboFormPage() {
   const { id } = useParams();
   const [state, setState] = useState({ key: null, combo: null, products: null, error: null });
@@ -53,12 +55,26 @@ function formOf(combo) {
     name: combo?.name ?? '',
     price: combo ? Number(combo.price).toFixed(2).replace('.', ',') : '',
     description: combo?.description ?? '',
-    products: (combo?.products ?? []).map((item) => ({
-      productId: String(item.product.id),
-      quantity: String(item.quantity),
-    })),
+    choiceGroups: combo
+      ? combo.choiceGroups.map((group) => ({
+          name: group.name,
+          numberOfChoices: String(group.numberOfChoices),
+          allDrinks: group.allDrinks,
+          optionIds: group.allDrinks ? [] : group.options.map((option) => String(option.id)),
+          defaultProductId: String(group.defaultProduct.id),
+        }))
+      : DEFAULT_GROUPS,
   };
 }
+
+const NEW_GROUP = { name: '', numberOfChoices: '1', allDrinks: false, optionIds: [], defaultProductId: '' };
+
+// Groups of a new kombo: a burger, a side and any drink, whose options the administrator chooses
+const DEFAULT_GROUPS = [
+  { ...NEW_GROUP, name: 'Hamburguesa' },
+  { ...NEW_GROUP, name: 'Acompañamiento' },
+  { ...NEW_GROUP, name: 'Bebida', allDrinks: true },
+];
 
 function ComboForm({ combo, products }) {
   const [form, setForm] = useState(() => formOf(combo));
@@ -66,20 +82,11 @@ function ComboForm({ combo, products }) {
   const [file, setFile] = useState(null);
   const [fileError, setFileError] = useState(null);
   const { save, saving, error } = useSaveProduct((savedId) => `/admin/combos/${savedId}`);
-  // The products of the kombo are offered even if one was deactivated meanwhile (the server would reject it)
-  const options = [
-    ...products,
-    ...(combo?.products ?? [])
-      .map((item) => item.product)
-      .filter((product) => !products.some((option) => option.id === product.id)),
-  ];
-  const productOptions = options.map((product) => ({
-    value: product.id,
-    label: `${product.name} (${formatPrice(product.price)})`,
-  }));
-  const prices = Object.fromEntries(options.map((product) => [String(product.id), Number(product.price)]));
-  const sum = form.products.reduce(
-    (total, item) => total + (prices[item.productId] ?? 0) * (Number(item.quantity) || 0),
+  // The active drinks, the options of a "Todas las bebidas" group
+  const drinks = products.filter((product) => product.category === 'Drinks');
+  const prices = Object.fromEntries(products.map((product) => [String(product.id), Number(product.price)]));
+  const sum = form.choiceGroups.reduce(
+    (total, group) => total + (prices[group.defaultProductId] ?? 0) * (Number(group.numberOfChoices) || 0),
     0,
   );
 
@@ -87,19 +94,19 @@ function ComboForm({ combo, products }) {
     return (event) => setForm((current) => ({ ...current, [field]: event.target.value }));
   }
 
-  function changeProduct(index, field, value) {
+  function changeGroup(index, group) {
     setForm((current) => ({
       ...current,
-      products: current.products.map((item, i) => (i === index ? { ...item, [field]: value } : item)),
+      choiceGroups: current.choiceGroups.map((item, i) => (i === index ? group : item)),
     }));
   }
 
-  function addProduct() {
-    setForm((current) => ({ ...current, products: [...current.products, { productId: '', quantity: '1' }] }));
+  function addGroup() {
+    setForm((current) => ({ ...current, choiceGroups: [...current.choiceGroups, NEW_GROUP] }));
   }
 
-  function removeProduct(index) {
-    setForm((current) => ({ ...current, products: current.products.filter((_, i) => i !== index) }));
+  function removeGroup(index) {
+    setForm((current) => ({ ...current, choiceGroups: current.choiceGroups.filter((_, i) => i !== index) }));
   }
 
   function handleSubmit(event) {
@@ -113,7 +120,13 @@ function ComboForm({ combo, products }) {
       name: form.name.trim(),
       price: parsePrice(form.price),
       description: form.description.trim(),
-      products: form.products.map((item) => ({ productId: Number(item.productId), quantity: Number(item.quantity) })),
+      choiceGroups: form.choiceGroups.map((group) => ({
+        name: group.name.trim(),
+        numberOfChoices: Number(group.numberOfChoices),
+        allDrinks: group.allDrinks,
+        optionIds: group.allDrinks ? [] : group.optionIds.map(Number),
+        defaultProductId: Number(group.defaultProductId),
+      })),
     };
     save(() => (combo ? updateCombo(combo.id, request) : createCombo(request)), file);
   }
@@ -132,37 +145,28 @@ function ComboForm({ combo, products }) {
       <Form noValidate onSubmit={handleSubmit} aria-labelledby="combo-form-title">
         <ProductFormFields form={form} errors={errors} onChange={changeField} />
         <fieldset className="mb-4">
-          <legend className="form-label fs-6 mb-2">Productos del kombo</legend>
-          {form.products.length === 0 && <p className="text-secondary small mb-2">Añade al menos 2 unidades.</p>}
-          {form.products.map((item, index) => (
-            <div key={index} className="d-flex flex-wrap align-items-center gap-2 mb-2">
-              <SearchableSelect
-                className="flex-grow-1"
-                ariaLabel={`Producto ${index + 1}`}
-                placeholder="Elige o escribe un producto"
-                options={productOptions}
-                value={item.productId}
-                onChange={(productId) => changeProduct(index, 'productId', productId)}
-              />
-              <Form.Control
-                className="quantity-input"
-                type="number"
-                min={1}
-                aria-label={`Unidades del producto ${index + 1}`}
-                value={item.quantity}
-                onChange={(event) => changeProduct(index, 'quantity', event.target.value)}
-              />
-              <Button variant="outline-ink" size="sm" onClick={() => removeProduct(index)}>
-                Quitar
-              </Button>
-            </div>
+          <legend className="form-label fs-6 mb-1">Grupos de elección</legend>
+          <p className="text-secondary small mb-2">
+            Lo que lleva el kombo. El cliente elige en cada grupo entre sus opciones, con la predeterminada ya
+            elegida; un grupo con una sola opción no se puede cambiar. Un kombo tiene al menos 2 productos.
+          </p>
+          {form.choiceGroups.map((group, index) => (
+            <ChoiceGroupFields
+              key={index}
+              index={index}
+              group={group}
+              products={products}
+              drinks={drinks}
+              onChange={(changed) => changeGroup(index, changed)}
+              onRemove={() => removeGroup(index)}
+            />
           ))}
-          {errors.products && <p className="text-danger small mb-2">{errors.products}</p>}
-          <Button variant="outline-ink" size="sm" onClick={addProduct}>
-            Añadir producto
+          {errors.choiceGroups && <p className="text-danger small mb-2">{errors.choiceGroups}</p>}
+          <Button variant="outline-ink" size="sm" onClick={addGroup}>
+            Añadir grupo de elección
           </Button>
           <p className="small text-secondary mt-2 mb-0">
-            Suma de los productos por separado: <strong>{formatPrice(sum)}</strong>
+            Suma de los productos predeterminados por separado: <strong>{formatPrice(sum)}</strong>
           </p>
         </fieldset>
         <ProductPhotoField

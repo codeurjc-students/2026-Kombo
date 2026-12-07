@@ -26,6 +26,12 @@ public class SettingsService {
         Settings settings = findSettings();
         settings.setDeliveryCost(update.deliveryCost());
         settings.setCancellationFeePercent(update.cancellationFeePercent());
+        if (update.mediumSupplement() != null) {
+            settings.setMediumSupplement(update.mediumSupplement());
+        }
+        if (update.largeSupplement() != null) {
+            settings.setLargeSupplement(update.largeSupplement());
+        }
         return toDTO(settings);
     }
 
@@ -37,6 +43,6 @@ public class SettingsService {
 
     private static SettingsDTO toDTO(Settings settings) {
         return new SettingsDTO(settings.getDeliveryCost(), Settings.FREE_DELIVERY_THRESHOLD,
-                settings.getCancellationFeePercent());
+                settings.getCancellationFeePercent(), settings.getMediumSupplement(), settings.getLargeSupplement());
     }
 }

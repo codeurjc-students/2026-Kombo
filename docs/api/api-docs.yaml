@@ -459,6 +459,24 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/UserDTO"
+  /api/v1/quotes:
+    post:
+      tags:
+      - quote-controller
+      operationId: quote
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuoteRequestDTO"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/QuoteDTO"
   /api/v1/orders:
     get:
       tags:
@@ -877,6 +895,14 @@ components:
           format: int32
           maximum: 100
           minimum: 0
+        mediumSupplement:
+          type: number
+          maximum: 9.99
+          minimum: 0.00
+        largeSupplement:
+          type: number
+          maximum: 9.99
+          minimum: 0.00
       required:
       - cancellationFeePercent
       - deliveryCost
@@ -890,6 +916,10 @@ components:
         cancellationFeePercent:
           type: integer
           format: int32
+        mediumSupplement:
+          type: number
+        largeSupplement:
+          type: number
     IngredientQuantityDTO:
       type: object
       properties:
@@ -954,18 +984,29 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ProductIngredientDTO"
-        products:
+        choiceGroups:
           type: array
           items:
-            $ref: "#/components/schemas/ComboItemDTO"
-    ComboItemDTO:
+            $ref: "#/components/schemas/ChoiceGroupDTO"
+    ChoiceGroupDTO:
       type: object
       properties:
-        product:
-          $ref: "#/components/schemas/ProductDTO"
-        quantity:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        numberOfChoices:
           type: integer
           format: int32
+        allDrinks:
+          type: boolean
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductDTO"
+        defaultProduct:
+          $ref: "#/components/schemas/ProductDTO"
     ProductDTO:
       type: object
       properties:
@@ -980,6 +1021,16 @@ components:
           type: string
         category:
           type: string
+        sizes:
+          type: array
+          items:
+            type: string
+            enum:
+            - SMALL
+            - MEDIUM
+            - LARGE
+        customizable:
+          type: boolean
     ProductIngredientDTO:
       type: object
       properties:
@@ -993,19 +1044,33 @@ components:
         quantity:
           type: integer
           format: int32
-    ComboItemRequestDTO:
+    ChoiceGroupRequestDTO:
       type: object
       properties:
-        productId:
-          type: integer
-          format: int64
-        quantity:
+        name:
+          type: string
+          maxLength: 50
+          minLength: 0
+        numberOfChoices:
           type: integer
           format: int32
-          exclusiveMinimum: 0
-          maximum: 20
+          maximum: 5
+          minimum: 1
+        allDrinks:
+          type: boolean
+        optionIds:
+          type: array
+          items:
+            type: integer
+            format: int64
+          maxItems: 50
+          minItems: 0
+        defaultProductId:
+          type: integer
+          format: int64
       required:
-      - productId
+      - defaultProductId
+      - name
     ComboRequestDTO:
       type: object
       properties:
@@ -1020,15 +1085,16 @@ components:
           type: string
           maxLength: 255
           minLength: 0
-        products:
+        choiceGroups:
           type: array
           items:
-            $ref: "#/components/schemas/ComboItemRequestDTO"
-          minItems: 1
+            $ref: "#/components/schemas/ChoiceGroupRequestDTO"
+          maxItems: 10
+          minItems: 0
       required:
+      - choiceGroups
       - name
       - price
-      - products
     SignUpRequestDTO:
       type: object
       properties:
@@ -1056,6 +1122,18 @@ components:
       - email
       - name
       - password
+    OrderLineChoiceRequestDTO:
+      type: object
+      properties:
+        groupId:
+          type: integer
+          format: int64
+        productId:
+          type: integer
+          format: int64
+      required:
+      - groupId
+      - productId
     OrderLineRequestDTO:
       type: object
       properties:
@@ -1067,8 +1145,88 @@ components:
           format: int32
           maximum: 99
           minimum: 1
+        size:
+          type: string
+          enum:
+          - SMALL
+          - MEDIUM
+          - LARGE
+        choices:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderLineChoiceRequestDTO"
+          maxItems: 20
+          minItems: 0
       required:
       - productId
+    QuoteRequestDTO:
+      type: object
+      properties:
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderLineRequestDTO"
+          maxItems: 50
+          minItems: 0
+      required:
+      - lines
+    OrderLineChoiceDTO:
+      type: object
+      properties:
+        groupId:
+          type: integer
+          format: int64
+        groupName:
+          type: string
+        productId:
+          type: integer
+          format: int64
+        productName:
+          type: string
+    OrderLineDTO:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        key:
+          type: string
+        product:
+          $ref: "#/components/schemas/ProductDTO"
+        productName:
+          type: string
+        quantity:
+          type: integer
+          format: int32
+        unitPrice:
+          type: number
+        subtotal:
+          type: number
+        size:
+          type: string
+          enum:
+          - SMALL
+          - MEDIUM
+          - LARGE
+        sizeSupplement:
+          type: number
+        choices:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderLineChoiceDTO"
+    QuoteDTO:
+      type: object
+      properties:
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderLineDTO"
+        subtotal:
+          type: number
+        warnings:
+          type: array
+          items:
+            type: string
     OrderRequestDTO:
       type: object
       properties:
@@ -1167,23 +1325,6 @@ components:
         total:
           type: number
         cancellationFee:
-          type: number
-    OrderLineDTO:
-      type: object
-      properties:
-        id:
-          type: integer
-          format: int64
-        product:
-          $ref: "#/components/schemas/ProductDTO"
-        productName:
-          type: string
-        quantity:
-          type: integer
-          format: int32
-        unitPrice:
-          type: number
-        subtotal:
           type: number
     LoginRequestDTO:
       type: object
@@ -1319,10 +1460,20 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ProductIngredientDTO"
-        products:
+        sizes:
           type: array
           items:
-            $ref: "#/components/schemas/ComboItemDTO"
+            type: string
+            enum:
+            - SMALL
+            - MEDIUM
+            - LARGE
+        customizable:
+          type: boolean
+        choiceGroups:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChoiceGroupDTO"
     PagedModelAdminProductDTO:
       type: object
       properties:

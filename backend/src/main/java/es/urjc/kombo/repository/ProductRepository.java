@@ -1,5 +1,6 @@
 package es.urjc.kombo.repository;
 
+import java.util.List;
 import java.util.Optional;
 
 import org.springframework.data.domain.Page;
@@ -17,6 +18,9 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     Page<Product> findByActiveTrueAndCategoryIgnoreCase(String category, Pageable pageable);
 
     Optional<Product> findByIdAndActiveTrue(Long id);
+
+    // The active products of a category sorted by name (the options of a "Todas las bebidas" slot)
+    List<Product> findByActiveTrueAndCategoryOrderByName(String category);
 
     // Management of the administrator: active and inactive products and kombos. Each filter is optional (null):
     // active (true or false) and combo (true: only kombos; false: only products that are not kombos).

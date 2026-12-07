@@ -1,5 +1,6 @@
 import { Button } from 'react-bootstrap';
 import { Link, useLocation } from 'react-router';
+import LineDetails from '../components/LineDetails';
 import OrderSummary from '../components/OrderSummary';
 import { useAuth } from '../context/AuthContext';
 import { DELIVERY_TYPES, PAYMENT_METHODS } from '../utils/delivery';
@@ -38,6 +39,7 @@ export default function OrderConfirmationPage() {
           {order.lines.map((line) => (
             <li key={line.id}>
               {line.quantity} × {line.productName} <span className="text-secondary">{formatPrice(line.subtotal)}</span>
+              <LineDetails line={line} />
             </li>
           ))}
         </ul>

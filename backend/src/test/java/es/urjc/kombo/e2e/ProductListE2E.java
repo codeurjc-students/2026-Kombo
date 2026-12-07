@@ -37,7 +37,7 @@ class ProductListE2E extends E2ETestSupport {
         assertThat(driver.findElements(By.xpath("//button[normalize-space()='Más resultados']"))).isEmpty();
     }
 
-    // The "Kombos" category shows only the 3 sample combos
+    // The "Kombos" category shows only the 4 sample combos
     @Test
     void categoryShowsOnlyItsProducts() {
         driver.get(BASE_URL);
@@ -47,10 +47,10 @@ class ProductListE2E extends E2ETestSupport {
 
         click(By.xpath("//button[normalize-space()='Kombos']"));
 
-        wait.until(ExpectedConditions.numberOfElementsToBe(cards, 3));
+        wait.until(ExpectedConditions.numberOfElementsToBe(cards, 4));
         // Names of the cards (the descriptions of the combos also name their products)
         assertThat(driver.findElements(By.cssSelector("article.product-card h3")))
                 .extracting(WebElement::getText)
-                .containsExactly("Kombo clásico", "Kombo de pollo", "Kombo familiar");
+                .containsExactly("Kombo clásico", "Kombo de pollo", "Kombo familiar", "Kombo a tu gusto");
     }
 }

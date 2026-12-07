@@ -1,16 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiFetch } from './httpClient';
-import {
-  PENDING_STATUSES,
-  cancelOrder,
-  createOrder,
-  getMyOrders,
-  getOrder,
-  getOrders,
-  orderLinesFromCart,
-  startOfToday,
-  updateOrder,
-} from './orderService';
+import { cancelOrder, createOrder, getMyOrders, getOrder, getOrders, orderLinesFromCart, PENDING_STATUSES, quoteLines, startOfToday, updateOrder } from './orderService';
 import { getSettings, updateSettings } from './settingsService';
 
 vi.mock('./httpClient', () => ({ apiFetch: vi.fn() }));
@@ -60,10 +50,32 @@ describe('orderService and settingsService', () => {
     ]);
   });
 
-  it('sends only the ids and units of the cart, never the prices', () => {
-    const items = [{ product: { id: 1, name: 'Test Burger', price: 8.5 }, quantity: 2 }];
+  it('sends the ids, units, size and choices of the cart, never the prices', () => {
+    const items = [
+      { product: { id: 1, name: 'Test Burger', price: 8.5 }, quantity: 2 },
+      {
+        key: '5|LARGE|10:3',
+        product: { id: 5, name: 'Kombo', price: 9 },
+        unitPrice: 10,
+        size: 'LARGE',
+        quantity: 1,
+        choices: [{ groupId: 10, groupName: 'Bebida', productId: 3, productName: 'Agua' }],
+      },
+    ];
 
-    expect(orderLinesFromCart(items)).toEqual([{ productId: 1, quantity: 2 }]);
+    expect(orderLinesFromCart(items)).toEqual([
+      { productId: 1, quantity: 2, size: null, choices: [] },
+      { productId: 5, quantity: 1, size: 'LARGE', choices: [{ groupId: 10, productId: 3 }] },
+    ]);
+  });
+
+  it('asks the server for the prices of some lines', async () => {
+    await quoteLines([{ product: { id: 1 }, quantity: 2, unitPrice: 0.01 }]);
+
+    expect(apiFetch).toHaveBeenLastCalledWith('/api/v1/quotes', {
+      method: 'POST',
+      body: { lines: [{ productId: 1, quantity: 2, size: null, choices: [] }] },
+    });
   });
 
   it('reads and changes the settings', async () => {

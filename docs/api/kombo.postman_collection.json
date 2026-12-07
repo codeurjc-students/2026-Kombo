@@ -32,6 +32,10 @@
     {
       "key": "comboId",
       "value": "10"
+    },
+    {
+      "key": "openComboId",
+      "value": "13"
     }
   ],
   "item": [
@@ -253,6 +257,32 @@
               ]
             },
             "description": "Returns the detail of a product or combo: its ingredients with the quantity used and, for a combo, its products."
+          },
+          "response": []
+        },
+        {
+          "name": "Get the detail of an open kombo",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/products/{{openComboId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products",
+                "{{openComboId}}"
+              ]
+            },
+            "description": "An open kombo (customizable true): its sizes and its choice groups (slots) with the options already resolved (with allDrinks, the active drinks of this moment) and the default product of each slot. A fixed kombo has an empty choiceGroups."
           },
           "response": []
         },
@@ -521,7 +551,7 @@
                 "{{productId}}"
               ]
             },
-            "description": "A deactivated product leaves the menu. 409 if an active kombo includes it, with the ids and names of the kombos in the \"products\" property. Send true to activate it again (409 for a kombo with a deactivated product)."
+            "description": "A deactivated product leaves the menu. 409 if it is an option or the default product of a group of an active kombo, with the ids and names of the kombos in the \"products\" property. Send true to activate it again (409 for a kombo with a deactivated option or default)."
           },
           "response": []
         },
@@ -608,7 +638,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Kombo vegetal\",\n  \"price\": 9.90,\n  \"description\": \"Hamburguesa, patatas y bebida\",\n  \"products\": [\n    { \"productId\": 1, \"quantity\": 1 },\n    { \"productId\": 3, \"quantity\": 1 }\n  ]\n}",
+              "raw": "{\n  \"name\": \"Kombo vegetal\",\n  \"price\": 9.9,\n  \"description\": \"Hamburguesa, patatas y bebida\",\n  \"choiceGroups\": [\n    {\n      \"name\": \"Hamburguesa\",\n      \"numberOfChoices\": 1,\n      \"allDrinks\": false,\n      \"optionIds\": [\n        1\n      ],\n      \"defaultProductId\": 1\n    },\n    {\n      \"name\": \"Acompañamiento\",\n      \"numberOfChoices\": 1,\n      \"allDrinks\": false,\n      \"optionIds\": [\n        3\n      ],\n      \"defaultProductId\": 3\n    },\n    {\n      \"name\": \"Bebida\",\n      \"numberOfChoices\": 1,\n      \"allDrinks\": true,\n      \"optionIds\": [],\n      \"defaultProductId\": 4\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -627,7 +657,7 @@
                 "combos"
               ]
             },
-            "description": "201 with the new kombo (category Combos) and the Location header. Only active products that are not kombos, each once, with at least 2 units in total (400 otherwise)."
+            "description": "201 with the new kombo (category Combos) and the Location header. A kombo is a list of choice groups (slots): here each group has a single option, so it works as a fixed product, and the drink is any active drink. The choices of every group are at least 2 units (400 otherwise)."
           },
           "response": []
         },
@@ -647,7 +677,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Kombo vegetal\",\n  \"price\": 8.90,\n  \"description\": \"Hamburguesa, patatas y bebida\",\n  \"products\": [\n    { \"productId\": 1, \"quantity\": 2 }\n  ]\n}",
+              "raw": "{\n  \"name\": \"Kombo vegetal\",\n  \"price\": 8.9,\n  \"description\": \"Hamburguesa, acompañamiento y bebida a elegir\",\n  \"choiceGroups\": [\n    {\n      \"name\": \"Hamburguesa\",\n      \"numberOfChoices\": 1,\n      \"allDrinks\": false,\n      \"optionIds\": [\n        1\n      ],\n      \"defaultProductId\": 1\n    },\n    {\n      \"name\": \"Acompañamiento\",\n      \"numberOfChoices\": 1,\n      \"allDrinks\": false,\n      \"optionIds\": [\n        3,\n        6\n      ],\n      \"defaultProductId\": 3\n    },\n    {\n      \"name\": \"Bebida\",\n      \"numberOfChoices\": 1,\n      \"allDrinks\": true,\n      \"optionIds\": [],\n      \"defaultProductId\": 4\n    }\n  ]\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -668,6 +698,125 @@
               ]
             },
             "description": "Replaces the data and the products of a kombo."
+          },
+          "response": []
+        },
+        {
+          "name": "Create a kombo with groups to choose (administrator)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Kombo a elegir\",\n  \"price\": 10.9,\n  \"description\": \"Tu hamburguesa, patatas y tu bebida\",\n  \"choiceGroups\": [\n    {\n      \"name\": \"Hamburguesa\",\n      \"numberOfChoices\": 1,\n      \"allDrinks\": false,\n      \"optionIds\": [\n        1,\n        2\n      ],\n      \"defaultProductId\": 1\n    },\n    {\n      \"name\": \"Acompañamiento\",\n      \"numberOfChoices\": 1,\n      \"allDrinks\": false,\n      \"optionIds\": [\n        3\n      ],\n      \"defaultProductId\": 3\n    },\n    {\n      \"name\": \"Bebida\",\n      \"numberOfChoices\": 1,\n      \"allDrinks\": true,\n      \"optionIds\": [],\n      \"defaultProductId\": 4\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/combos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "combos"
+              ]
+            },
+            "description": "201 with the new kombo. Each choice group (slot) has a name, numberOfChoices (1 to 5), at least 1 option (active products that are not kombos; a single option works as a fixed product) or allDrinks (every active drink, also the ones created later; optionIds is ignored), and a default product that is one of its options. The choices of every group are at least 2 units. 400 otherwise, naming the field (for example choiceGroups[0].optionIds)."
+          },
+          "response": []
+        },
+        {
+          "name": "Change the groups of a kombo (administrator)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Kombo a tu gusto\",\n  \"price\": 10.5,\n  \"description\": \"Elige tu hamburguesa y tu bebida\",\n  \"choiceGroups\": [\n    {\n      \"name\": \"Hamburguesa\",\n      \"numberOfChoices\": 1,\n      \"allDrinks\": false,\n      \"optionIds\": [\n        1,\n        2\n      ],\n      \"defaultProductId\": 2\n    },\n    {\n      \"name\": \"Bebida\",\n      \"numberOfChoices\": 1,\n      \"allDrinks\": true,\n      \"optionIds\": [],\n      \"defaultProductId\": 4\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/combos/{{openComboId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "combos",
+                "{{openComboId}}"
+              ]
+            },
+            "description": "Replaces the fixed products and the choice groups of the kombo (the past orders keep the choices they had). Here the default burger becomes the chicken burger."
+          },
+          "response": []
+        },
+        {
+          "name": "Deactivate an option of an active kombo (409)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/products/2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "products",
+                "2"
+              ]
+            },
+            "description": "The chicken burger is an option or the default product of groups of active kombos (\"Kombo de pollo\", \"Kombo familiar\", \"Kombo a tu gusto\"): 409 with those kombos in the \"products\" property. A drink that is only an option because of \"Todas las bebidas\" and is not a default can be deactivated: it stops being offered."
           },
           "response": []
         },
@@ -1489,7 +1638,159 @@
                 "orders"
               ]
             },
-            "description": "Checkout (anonymous, customer or employee; 403 for the administrator). The server takes the prices from the database and adds the delivery cost. 201 with the order, its number (1000 + id) and the Location header."
+            "description": "Checkout (anonymous, customer or employee; 403 for the administrator). The server calculates the prices (base price + size supplement) and adds the delivery cost; a price sent by the client is ignored. A product with sizes sent without size is small. 201 with the order, its number (1000 + id) and the Location header."
+          },
+          "response": []
+        },
+        {
+          "name": "Get the prices of a cart",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lines\": [\n    {\n      \"productId\": {{openComboId}},\n      \"quantity\": 2,\n      \"size\": \"LARGE\",\n      \"choices\": [\n        {\n          \"groupId\": 11,\n          \"productId\": 2\n        },\n        {\n          \"groupId\": 12,\n          \"productId\": 3\n        }\n      ]\n    },\n    {\n      \"productId\": 8,\n      \"quantity\": 1,\n      \"size\": \"MEDIUM\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/quotes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "quotes"
+              ]
+            },
+            "description": "Public. Prices the lines with the current prices (nothing is saved): each line with its key (product + size + choices sorted, the identity of the line in the cart), size, supplement, unit price and choices. Used by the cart, the customization screen and \"Repetir pedido\". It never fails because of the menu: here the fries are not a drink, so the choice is replaced by the default drink and a warning is added; a product that is no longer on the menu is left out with a warning."
+          },
+          "response": []
+        },
+        {
+          "name": "Place an order with size and choices",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lines\": [\n    {\n      \"productId\": {{openComboId}},\n      \"quantity\": 1,\n      \"size\": \"LARGE\",\n      \"unitPrice\": 0.01,\n      \"choices\": [\n        {\n          \"groupId\": 11,\n          \"productId\": 2\n        },\n        {\n          \"groupId\": 12,\n          \"productId\": 8\n        }\n      ]\n    },\n    {\n      \"productId\": 4,\n      \"quantity\": 2,\n      \"size\": \"MEDIUM\"\n    }\n  ],\n  \"deliveryType\": \"TAKE_AWAY\",\n  \"paymentMethod\": \"CARD\",\n  \"customerName\": \"Ana Martín\",\n  \"customerEmail\": \"ana@example.com\",\n  \"customerPhone\": \"600123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ]
+            },
+            "description": "An open kombo, large, with the chicken burger and water, and two medium colas. The unitPrice sent is ignored: the kombo pays the large supplement once (not for each of its products). Each slot needs exactly numberOfChoices choices, each one an option of the slot at this moment (400 otherwise)."
+          },
+          "response": []
+        },
+        {
+          "name": "Place an order without choices (default products)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lines\": [\n    {\n      \"productId\": {{openComboId}},\n      \"quantity\": 1\n    }\n  ],\n  \"deliveryType\": \"EAT_IN\",\n  \"paymentMethod\": \"CASH\",\n  \"customerName\": \"Ana Martín\",\n  \"customerEmail\": \"ana@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ]
+            },
+            "description": "The slots without choices get their default products (here the classic burger and the cola) and the size is small. Old carts and orders, which send no size or choices, keep working this way."
+          },
+          "response": []
+        },
+        {
+          "name": "Place an order with a choice that is not an option (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lines\": [\n    {\n      \"productId\": {{openComboId}},\n      \"quantity\": 1,\n      \"choices\": [\n        {\n          \"groupId\": 12,\n          \"productId\": 3\n        }\n      ]\n    }\n  ],\n  \"deliveryType\": \"TAKE_AWAY\",\n  \"paymentMethod\": \"CARD\",\n  \"customerName\": \"Ana Martín\",\n  \"customerEmail\": \"ana@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ]
+            },
+            "description": "The fries (product 3) are not an option of the slot Bebida: 400 \"choices: product 3 is not an option of slot 'Bebida'\"."
           },
           "response": []
         },
@@ -1882,7 +2183,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"deliveryCost\": 2.50,\n  \"cancellationFeePercent\": 80\n}",
+              "raw": "{\n  \"deliveryCost\": 2.5,\n  \"cancellationFeePercent\": 80,\n  \"mediumSupplement\": 0.5,\n  \"largeSupplement\": 1.0\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1900,7 +2201,7 @@
                 "settings"
               ]
             },
-            "description": "Only the administrator (log in with the administrator first). 400 if the cost is negative or above 99.99."
+            "description": "Only the administrator (log in with the administrator first). 400 if the cost is negative or above 99.99. mediumSupplement and largeSupplement (0 to 9.99, optional) are the supplements of the sizes: the small size has none and a kombo pays it once."
           },
           "response": []
         }

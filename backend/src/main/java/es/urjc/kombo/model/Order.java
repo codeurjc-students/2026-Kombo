@@ -85,7 +85,12 @@ public class Order {
     }
 
     public void addLine(Product product, int quantity) {
-        lines.add(new OrderLine(product, quantity));
+        addLine(new OrderLine(product, quantity));
+    }
+
+    // A line already priced by PricingService (with its size and choices)
+    public void addLine(OrderLine line) {
+        lines.add(line);
         recalculateTotal();
     }
 

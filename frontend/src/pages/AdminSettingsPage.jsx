@@ -6,8 +6,9 @@ import useSettings from '../hooks/useSettings';
 import { updateSettings } from '../services/settingsService';
 import { formatPrice } from '../utils/format';
 
-// Administrator: change the delivery cost of home deliveries and the percentage of the total that the restaurant
-// keeps when a customer cancels a paid order that is already ready
+// Administrator: change the delivery cost of home deliveries, the percentage of the total that the restaurant
+// keeps when a customer cancels a paid order that is already ready, and the supplements of the medium and large
+// sizes (the same for every kombo, drink and side; a kombo pays it once)
 export default function AdminSettingsPage() {
   const { settings, error } = useSettings();
 
@@ -24,6 +25,8 @@ export default function AdminSettingsPage() {
 function SettingsForm({ settings }) {
   const [deliveryCost, setDeliveryCost] = useState(Number(settings.deliveryCost).toFixed(2));
   const [feePercent, setFeePercent] = useState(String(settings.cancellationFeePercent));
+  const [mediumSupplement, setMediumSupplement] = useState(Number(settings.mediumSupplement ?? 0).toFixed(2));
+  const [largeSupplement, setLargeSupplement] = useState(Number(settings.largeSupplement ?? 0).toFixed(2));
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState(null);
 
@@ -35,14 +38,19 @@ function SettingsForm({ settings }) {
       const saved = await updateSettings({
         deliveryCost: Number(deliveryCost),
         cancellationFeePercent: Number(feePercent),
+        mediumSupplement: Number(mediumSupplement),
+        largeSupplement: Number(largeSupplement),
       });
       setDeliveryCost(Number(saved.deliveryCost).toFixed(2));
       setFeePercent(String(saved.cancellationFeePercent));
+      setMediumSupplement(Number(saved.mediumSupplement).toFixed(2));
+      setLargeSupplement(Number(saved.largeSupplement).toFixed(2));
       setResult({
         variant: 'success',
         text:
           `Ajustes guardados: envío de ${formatPrice(saved.deliveryCost)} y gasto de cancelación del ` +
-          `${saved.cancellationFeePercent} %.`,
+          `${saved.cancellationFeePercent} %; suplementos de ${formatPrice(saved.mediumSupplement)} (mediano) y ` +
+          `${formatPrice(saved.largeSupplement)} (grande).`,
       });
     } catch {
       setResult({ variant: 'danger', text: 'No hemos podido guardar los ajustes.' });
@@ -94,6 +102,34 @@ function SettingsForm({ settings }) {
             Parte del total que se queda el restaurante si el cliente cancela un pedido pagado que ya está listo.
           </Form.Text>
         </Form.Group>
+        <fieldset className="mb-3">
+          <legend className="form-label fs-6 mb-1">Suplementos por tamaño</legend>
+          <p className="small text-secondary mb-2" id="settings-supplements-help">
+            Se suman al precio de los kombos, bebidas y acompañamientos. El tamaño pequeño no paga suplemento y un
+            kombo lo paga una sola vez.
+          </p>
+          {[
+            ['medium', 'Mediano', mediumSupplement, setMediumSupplement],
+            ['large', 'Grande', largeSupplement, setLargeSupplement],
+          ].map(([id, label, value, setValue]) => (
+            <Form.Group key={id} className="mb-2" controlId={`settings-${id}-supplement`}>
+              <Form.Label>Suplemento {label.toLowerCase()}</Form.Label>
+              <InputGroup>
+                <Form.Control
+                  type="number"
+                  required
+                  min="0"
+                  max="9.99"
+                  step="0.01"
+                  aria-describedby="settings-supplements-help"
+                  value={value}
+                  onChange={(event) => setValue(event.target.value)}
+                />
+                <InputGroup.Text>€</InputGroup.Text>
+              </InputGroup>
+            </Form.Group>
+          ))}
+        </fieldset>
         <Button type="submit" variant="primary" disabled={saving}>
           {saving && <Spinner animation="border" size="sm" className="me-2" aria-hidden="true" />}
           Guardar

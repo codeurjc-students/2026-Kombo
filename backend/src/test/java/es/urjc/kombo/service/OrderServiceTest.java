@@ -26,7 +26,10 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import org.mapstruct.factory.Mappers;
+
 import es.urjc.kombo.dto.OrderDTO;
+import es.urjc.kombo.dto.OrderLineMapper;
 import es.urjc.kombo.dto.OrderLineRequestDTO;
 import es.urjc.kombo.dto.OrderMapper;
 import es.urjc.kombo.dto.OrderRequestDTO;
@@ -48,7 +51,10 @@ class OrderServiceTest {
     private final ProductRepository productRepository = mock(ProductRepository.class);
     private final SettingsService settingsService = mock(SettingsService.class);
     private final OrderMapper orderMapper = mock(OrderMapper.class);
-    private final OrderService orderService = new OrderService(orderRepository, userRepository, productRepository,
+    // Real pricing service with the mocked repositories
+    private final PricingService pricingService = new PricingService(productRepository,
+            new ChoiceGroupService(productRepository), settingsService, Mappers.getMapper(OrderLineMapper.class));
+    private final OrderService orderService = new OrderService(orderRepository, userRepository, pricingService,
             settingsService, orderMapper);
 
     private User owner;

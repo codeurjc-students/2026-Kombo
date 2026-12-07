@@ -23,14 +23,15 @@ describe('ProductDetailPage with the real REST API', () => {
     expect(ingredients.getByText('Queso cheddar')).toBeInTheDocument();
   });
 
-  it('shows the products of a sample combo', async () => {
+  it('shows the groups of a sample combo', async () => {
     renderApp(`/products/${await idOf('Combos', 'Kombo clásico')}`);
 
     const products = within(await screen.findByRole('list', { name: 'Productos del kombo' }));
-    expect(products.getAllByRole('link').map((link) => link.textContent)).toEqual([
-      'Hamburguesa clásica',
-      'Patatas fritas',
-      'Refresco de cola',
+    // The burger is a group with a single option; the side and the drink are chosen
+    expect(products.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      '1 × Hamburguesa clásica',
+      expect.stringMatching(/^1 × Acompañamiento a elegir \(.*Patatas fritas/),
+      expect.stringMatching(/^1 × Bebida a elegir \(.*Refresco de cola/),
     ]);
   });
 

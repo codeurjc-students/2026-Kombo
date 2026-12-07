@@ -24,9 +24,18 @@ const BURGER = {
     { id: 1, name: 'Pan', unit: 'unidades', quantity: 1 },
     { id: 2, name: 'Queso', unit: 'g', quantity: 20 },
   ],
-  products: [],
+  choiceGroups: [],
 };
 const FRIES = { ...BURGER, id: 2, name: 'Patatas', category: 'Sides', active: false, imageId: null, ingredients: [] };
+const BURGER_REF = { id: 1, name: 'Hamburguesa clásica' };
+const CHICKEN = { id: 6, name: 'Hamburguesa de pollo' };
+const DRINK = { id: 5, name: 'Refresco' };
+
+// A group of a kombo as the server returns it
+function group(id, name, numberOfChoices, options, defaultProduct, allDrinks = false) {
+  return { id, name, numberOfChoices, allDrinks, options, defaultProduct };
+}
+
 const KOMBO = {
   ...BURGER,
   id: 3,
@@ -34,18 +43,18 @@ const KOMBO = {
   category: 'Combos',
   combo: true,
   ingredients: [],
-  products: [{ product: { id: 1, name: 'Hamburguesa clásica' }, quantity: 2 }],
+  choiceGroups: [group(30, 'Hamburguesas', 2, [BURGER_REF], BURGER_REF)],
 };
 
-const DRINK = { id: 5, name: 'Refresco' };
-// Kombos of the burger as read by the window: the classic one keeps 2 units without it, the family one only 1
+// Kombos of the burger as read by the window: in the classic one it is an option of a group with another option (it
+// can be removed there); in the family one it is the default product (it cannot)
 const CLASSIC = {
   ...KOMBO,
   price: 9.9,
   description: 'Menú',
-  products: [
-    { product: { id: 1, name: 'Hamburguesa clásica' }, quantity: 1 },
-    { product: DRINK, quantity: 2 },
+  choiceGroups: [
+    group(31, 'Hamburguesa', 1, [BURGER_REF, CHICKEN], CHICKEN),
+    group(32, 'Bebida', 1, [DRINK], DRINK, true),
   ],
 };
 const FAMILY = {
@@ -53,10 +62,7 @@ const FAMILY = {
   id: 4,
   name: 'Kombo familiar',
   price: 20,
-  products: [
-    { product: { id: 1, name: 'Hamburguesa clásica' }, quantity: 2 },
-    { product: DRINK, quantity: 1 },
-  ],
+  choiceGroups: [group(33, 'Hamburguesas', 2, [BURGER_REF], BURGER_REF), group(34, 'Bebida', 2, [DRINK], DRINK)],
 };
 
 // The burger cannot be deactivated: it is in the active kombos
@@ -153,12 +159,16 @@ describe('AdminProductsPage', () => {
 
   it('removes the product from a kombo with a new price and then deactivates the product', async () => {
     burgerInKombos(CLASSIC);
-    updateCombo.mockResolvedValue({ ...CLASSIC, price: 7.5, products: [CLASSIC.products[1]] });
+    updateCombo.mockResolvedValue({
+      ...CLASSIC,
+      price: 7.5,
+      choiceGroups: [group(31, 'Hamburguesa', 1, [CHICKEN], CHICKEN), CLASSIC.choiceGroups[1]],
+    });
     renderApp('/admin/products', { user: ADMIN });
 
     fireEvent.click(await screen.findByRole('button', { name: 'Desactivar Hamburguesa clásica' }));
     const dialog = within(await screen.findByRole('dialog'));
-    expect(await dialog.findByText('1 × Hamburguesa clásica')).toBeInTheDocument();
+    expect(await dialog.findByText('Opción de «Hamburguesa»')).toBeInTheDocument();
     const price = dialog.getByLabelText('Precio de Kombo clásico');
     expect(price).toHaveValue('9,90');
     fireEvent.change(price, { target: { value: '7,50' } });
@@ -169,10 +179,13 @@ describe('AdminProductsPage', () => {
       name: 'Kombo clásico',
       price: 7.5,
       description: 'Menú',
-      products: [{ productId: 5, quantity: 2 }],
+      choiceGroups: [
+        { name: 'Hamburguesa', numberOfChoices: 1, allDrinks: false, optionIds: [6], defaultProductId: 6 },
+        { name: 'Bebida', numberOfChoices: 1, allDrinks: true, optionIds: [], defaultProductId: 5 },
+      ],
     });
-    // The card of the kombo shows its new products
-    expect(within(card('Kombo clásico')).getByText('2 × Refresco')).toBeInTheDocument();
+    // The card of the kombo shows its new groups: a single option is shown as the product
+    expect(within(card('Kombo clásico')).getByText('1 × Hamburguesa de pollo, 1 × Bebida a elegir')).toBeInTheDocument();
 
     setProductActive.mockResolvedValueOnce({ ...BURGER, active: false });
     fireEvent.click(dialog.getByRole('button', { name: 'Desactivar Hamburguesa clásica' }));
@@ -181,7 +194,7 @@ describe('AdminProductsPage', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('offers to deactivate a kombo that would keep fewer than 2 products, and checks the price', async () => {
+  it('offers to deactivate a kombo where the product is a default, and checks the price', async () => {
     burgerInKombos(CLASSIC, FAMILY);
     setProductActive.mockResolvedValueOnce({ ...FAMILY, active: false });
     renderApp('/admin/products', { user: ADMIN });
@@ -189,7 +202,8 @@ describe('AdminProductsPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Desactivar Hamburguesa clásica' }));
     const dialog = within(await screen.findByRole('dialog'));
     const family = within(await dialog.findByRole('listitem', { name: 'Kombo familiar' }));
-    expect(family.getByText('Se queda con menos de 2 productos')).toBeInTheDocument();
+    expect(family.getByText('Predeterminado de «Hamburguesas»')).toBeInTheDocument();
+    expect(family.getByText('Es el predeterminado de «Hamburguesas»: cámbialo en «Modificar»')).toBeInTheDocument();
     expect(family.queryByRole('button', { name: /Quitar/ })).not.toBeInTheDocument();
 
     // A wrong price cannot be saved

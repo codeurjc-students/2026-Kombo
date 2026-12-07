@@ -6,6 +6,28 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+
+- Kombos with groups to choose: `ChoiceGroup` entity (a group of a kombo with its options, or every active drink with *Todas las bebidas*, and a default product; a single option works as a fixed product) and `OrderLineChoice` (the product chosen for each group in an order line). `ChoiceGroupService` resolves the options of a group and checks the groups and the choices.
+- Sizes (`SMALL`, `MEDIUM`, `LARGE`) for the kombos, drinks and sides, with medium and large supplements in the settings; the order lines keep the size and the supplement paid.
+- `PricingService`, the only place where the price of a line is calculated (price + supplement, once for each kombo), and `POST /api/v1/quotes` to price a cart (its lines are `OrderLineDTO` without id, with the `key` of the line in the cart), used by the cart, the customization screen and *Repetir pedido*.
+- Window to choose the products and the size of a kombo, or the size of a drink or side: numbered steps, options as cards with their picture and the recommended one already chosen, counters for the groups of several products, the supplement of each size, the units and the total in the button (every price from the server), size selector in the product detail and *Añadir* button in the cards of the menu, which opens that screen (a product with nothing to choose is added at once; the rest of the card still opens the detail).
+- *Grupos de elección* section in the kombo form, size supplements in the settings page and the `LineDetails` component, which shows the size and the choices of a line in the cart, checkout, confirmation, order history and order dashboard.
+- Sample kombos made of groups (the side and the drink to choose; the burger as a group with a single option), the new *Kombo a tu gusto* (burger to choose and *Todas las bebidas*) and a sample order line with a size and choices.
+- Unit, integration and system tests of the slots, the prices, the quotes and the new screens, and Postman requests for them.
+
+### Changed
+
+- The checkout calculates the prices with `PricingService` and checks the sizes and choices of each line (400 for a size the product does not have or a choice that is not an option); lines without choices get the default products.
+- A product cannot be deactivated while it is an option or a default product of an active kombo (409 with the kombos); activating a kombo also checks its options and defaults.
+- The cart is no longer kept between sessions: it is kept in `sessionStorage` (emptied when the browser is closed) instead of `localStorage`, and it is emptied when the user logs out or another user logs in (an anonymous user who logs in keeps it).
+- The cart identifies each line by product, size and choices (`key`); carts saved before keep loading. *Repetir pedido* copies the size and choices, prices them again and warns about the replaced choices.
+- A kombo has no fixed products any more: it is only its groups, and the rule of at least 2 units counts their choices. The kombo form starts with the groups *Hamburguesa*, *Acompañamiento* and *Bebida*, and the window of a product in active kombos removes it from their groups.
+
+### Removed
+
+- The fixed products of the kombos (`combo_product` table, `ComboItemDTO` and `ComboItemRequestDTO`): a fixed product is now a group with a single option. The existing database has to be recreated (`down -v`).
+
 ## [0.1.0] - 2026-11-28
 
 Phase 3 - Version 0.1: basic features (MVP), Docker and continuous delivery.

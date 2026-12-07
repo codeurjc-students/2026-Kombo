@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react';
 
 // Cart shared by the whole application:
-// { items, count, subtotal, addItem, updateQuantity, removeItem, clearCart }
+// { items, count, subtotal, addItem, replaceItems, updateQuantity, removeItem, clearCart }
 export const CartContext = createContext(null);
 
 export function useCart() {

@@ -77,8 +77,10 @@ Mockups of the screens designed in Phase 1, before the development started. The 
 6. **Entity 6**: Order.
 7. **Entity 7**: OrderLine.
 8. **Entity 8**: Settings.
+9. **Entity 9**: ChoiceGroup.
+10. **Entity 10**: OrderLineChoice.
 
-Compared to the first version of the analysis, two entities have been added. **Combo** is a special type of product that groups several products, and **OrderLine** replaces the direct relation between Order and Product, so that each line of an order stores its quantity and the price paid. **Settings** was added later to store the delivery cost and the cancellation fee, which the administrator can change.
+Compared to the first version of the analysis, two entities have been added. **Combo** is a special type of product that groups several products (in version 0.2, through its choice groups), and **OrderLine** replaces the direct relation between Order and Product, so that each line of an order stores its quantity and the price paid. **Settings** was added later to store the delivery cost and the cancellation fee, which the administrator can change. In version 0.2, **ChoiceGroup** (a slot of an open kombo where the customer chooses a product, for example the drink) and **OrderLineChoice** (the product chosen for a slot in an order line) were added for the kombos with groups to choose, and the sizes were added to Product, OrderLine and Settings.
 
 - User - Order (1:N): a user can place several orders, but an order belongs to one user (anonymous orders do not have a user).
 
@@ -90,7 +92,11 @@ Compared to the first version of the analysis, two entities have been added. **C
 
 - Combo - Product (inheritance): a combo is a product, so it can be shown in the menu, added to the cart and ordered like any other product.
 
-- Combo - Product (N:N): a combo contains N products, each one with its quantity, and a product can be in N combos.
+- Combo - ChoiceGroup (1:N): a kombo is made of N groups (slots); each group belongs to one kombo and is created and deleted with it. A group with a single option works as a fixed product.
+
+- ChoiceGroup - Product (N:N options, N:1 default): a slot offers N products, chosen by the administrator, or every active drink ("Todas las bebidas", without a stored list); one of them is its default product.
+
+- OrderLine - OrderLineChoice (1:N): the line of a kombo stores the product chosen for each slot (N:1 with Product). It copies the id and the name of the slot, so past orders do not change if the administrator changes the slots.
 
 - Image - User (1:1): each user can have a profile picture, and an image belongs to one user.
 
@@ -110,7 +116,11 @@ erDiagram
     PRODUCT ||--o| IMAGE : picture
     PRODUCT }o--o{ INGREDIENT : "uses (quantity)"
     COMBO ||--|| PRODUCT : "is a"
-    COMBO }o--o{ PRODUCT : "includes (quantity)"
+    COMBO ||--o{ CHOICE_GROUP : "has slots"
+    CHOICE_GROUP }o--o{ PRODUCT : "offers (options)"
+    CHOICE_GROUP }o--|| PRODUCT : "default"
+    ORDER_LINE ||--o{ ORDER_LINE_CHOICE : "chosen products"
+    ORDER_LINE_CHOICE }o--|| PRODUCT : chosen
     SETTINGS
 ```
 
@@ -161,11 +171,20 @@ The last order of a user is not stored as an attribute: it is obtained from the 
 - Category.
 - Active: boolean that indicates whether it is shown to users.
 - Ingredients: ingredients used and the quantity of each one.
+- Sizes: the kombos, drinks and sides are sold in small, medium or large size (deduced from the category). The price is the price of the small size.
 
 **Combo** (all the attributes of Product, plus)
-- Products: products included in the combo and the quantity of each one.
+- Choice groups: the groups (slots) that make up the kombo, where the customer chooses the products. A group with a single option works as a fixed product. The choices of all the groups are at least 2.
 
-The ingredients used by a combo are the sum of the ingredients of its products, multiplied by their quantities.
+The ingredients used by a combo are the sum of the ingredients of the default product of each group, multiplied by the number of products chosen in it.
+
+**ChoiceGroup**
+- Id: identifier.
+- Name: for example *Hamburguesa* or *Bebida*.
+- Number of choices: how many products the customer chooses (usually 1).
+- Options: at least 1 active product that is not a kombo, chosen by the administrator (with a single option the group cannot be changed).
+- All drinks: boolean; when it is true the options are every active drink at each moment and no list is stored.
+- Default product: one of the options, chosen when the customer does not change it.
 
 **Order**
 - Id: identifier.
@@ -189,12 +208,21 @@ The ingredients used by a combo are the sum of the ingredients of its products, 
 - Product.
 - Product name: name of the product at the time of the purchase.
 - Quantity.
-- Unit price: price of the product at the time of the purchase, so that past orders do not change if the price changes.
+- Unit price: price of the product at the time of the purchase, so that past orders do not change if the price changes. It includes the supplement of the size and is always calculated by the server.
+- Size: small, medium or large (empty for the products without sizes and for the orders placed before the sizes).
+- Size supplement: supplement paid for the size (a kombo pays it once).
+- Choices: products chosen for the groups of a kombo (OrderLineChoice).
+
+**OrderLineChoice**
+- Id: identifier.
+- Slot id and slot name: copied from the ChoiceGroup when the order is placed.
+- Product and product name: the product chosen and its name at the time of the purchase.
 
 **Settings**
 - Id: identifier.
 - Delivery cost: cost of home deliveries (2,50 € by default), changed by the administrator.
 - Cancellation fee percentage: part of the total kept when a customer cancels a paid order that is already ready (80 % by default), changed by the administrator.
+- Medium and large size supplements: added to the price of the kombos, drinks and sides of that size (0,50 € and 1,00 € by default), changed by the administrator. The small size has no supplement.
 
 
 
