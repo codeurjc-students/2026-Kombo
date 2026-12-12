@@ -27,11 +27,12 @@ public class ProductController {
         this.productService = productService;
     }
 
-    // GET /api/v1/products?category=Burgers&page=0&size=10&sort=name
+    // GET /api/v1/products?category=Burgers&search=pollo&page=0&size=10&sort=name
     @GetMapping
     public PagedModel<ProductDTO> getProducts(@RequestParam(required = false) String category,
+            @RequestParam(required = false) String search,
             @PageableDefault(size = 10, sort = "id") Pageable pageable) {
-        return new PagedModel<>(productService.findActive(category, pageable));
+        return new PagedModel<>(productService.findActive(category, search, pageable));
     }
 
     @GetMapping("/{id}")

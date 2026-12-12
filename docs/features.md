@@ -40,11 +40,10 @@ Features of the application by priority and type of user. ✅ means implemented 
 
 **Anonymous and registered user**
 
-- ⬜ Search engine and filters in the menu.
+- ✅ Search engine and filters in the menu: a search box next to the categories shows the products whose name contains the text while the user writes, also inside a category. On small screens the categories are in a *Categorías* drop-down menu.
 - ⬜ Product customisation (removing ingredients).
 - ⬜ Open kombos and sizes: kombos where the customer chooses some of the products (for example, the burger and the drink), and sides, drinks and kombos in small, medium or large size, with a supplement set by the administrator.
 - ⬜ Recommendations section in the cart.
-- ⬜ Checkout logic: hide the cash payment if the order is delivered.
 - ⬜ Drop-down side panel to see the current order without leaving the page.
 - ⬜ Download of the order ticket in PDF.
 

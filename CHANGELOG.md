@@ -15,6 +15,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - *Grupos de elección* section in the kombo form, size supplements in the settings page and the `LineDetails` component, which shows the size and the choices of a line in the cart, checkout, confirmation, order history and order dashboard.
 - Sample kombos made of groups (the side and the drink to choose; the burger as a group with a single option), the new *Kombo a tu gusto* (burger to choose and *Todas las bebidas*) and a sample order line with a size and choices.
 - Unit, integration and system tests of the slots, the prices, the quotes and the new screens, and Postman requests for them.
+- Search in the menu: `search` parameter of `GET /api/v1/products` (the active products whose name contains the text, ignoring upper case and accents, combined with `category`), and a search box on the right of the categories of the home page that shows the products while the user writes. On small screens the categories collapse into a *Categorías* drop-down menu next to the search box.
 
 ### Changed
 

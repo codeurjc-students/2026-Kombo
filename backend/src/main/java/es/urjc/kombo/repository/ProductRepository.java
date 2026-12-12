@@ -13,9 +13,16 @@ import es.urjc.kombo.model.Product;
 
 public interface ProductRepository extends JpaRepository<Product, Long> {
 
-    Page<Product> findByActiveTrue(Pageable pageable);
-
-    Page<Product> findByActiveTrueAndCategoryIgnoreCase(String category, Pageable pageable);
+    // The active products of the menu. Each filter is optional (null): the category, and a text contained in the
+    // name (the collation of the database ignores upper case and accents)
+    @Query("""
+            select p from Product p
+            where p.active = true
+              and (:category is null or lower(p.category) = lower(:category))
+              and (:search is null or lower(p.name) like lower(concat('%', :search, '%')))
+            """)
+    Page<Product> findActive(@Param("category") String category, @Param("search") String search,
+            Pageable pageable);
 
     Optional<Product> findByIdAndActiveTrue(Long id);
 

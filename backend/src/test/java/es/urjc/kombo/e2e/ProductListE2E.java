@@ -53,4 +53,27 @@ class ProductListE2E extends E2ETestSupport {
                 .extracting(WebElement::getText)
                 .containsExactly("Kombo clásico", "Kombo de pollo", "Kombo familiar", "Kombo a tu gusto");
     }
+
+    // The search shows the products whose name contains the text while the user writes, and can be combined
+    // with a category
+    @Test
+    void searchShowsTheProductsWhoseNameContainsTheText() {
+        driver.get(BASE_URL);
+
+        By cards = By.cssSelector("article.product-card");
+        wait.until(ExpectedConditions.numberOfElementsToBe(cards, 10));
+
+        By search = By.cssSelector("input[aria-label='Buscar productos']");
+        wait.until(ExpectedConditions.visibilityOfElementLocated(search)).sendKeys("pollo");
+
+        wait.until(ExpectedConditions.numberOfElementsToBe(cards, 3));
+        assertThat(driver.findElements(By.cssSelector("article.product-card h3")))
+                .extracting(WebElement::getText)
+                .containsExactly("Hamburguesa de pollo", "Nuggets de pollo", "Kombo de pollo");
+
+        click(By.xpath("//button[normalize-space()='Kombos']"));
+
+        wait.until(ExpectedConditions.numberOfElementsToBe(cards, 1));
+        assertThat(driver.findElement(By.cssSelector("article.product-card h3")).getText()).isEqualTo("Kombo de pollo");
+    }
 }

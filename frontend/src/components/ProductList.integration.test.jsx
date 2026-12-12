@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router';
 import CartProvider from '../context/CartProvider';
@@ -39,6 +39,17 @@ describe('ProductList with the real REST API', () => {
     expect(screen.getByRole('heading', { name: 'Kombo clásico' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Kombo de pollo' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Hamburguesa clásica' })).not.toBeInTheDocument();
+  });
+
+  it('shows the products whose name contains the search, without taking into account the accents', async () => {
+    render(<ProductList />, { wrapper: Wrapper });
+    await screen.findByRole('heading', { name: 'Hamburguesa clásica' });
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar productos' }), { target: { value: 'clasic' } });
+
+    expect(await screen.findByRole('heading', { name: 'Kombo clásico' })).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Patatas fritas' })).not.toBeInTheDocument());
+    expect(screen.getByRole('heading', { name: 'Hamburguesa clásica' })).toBeInTheDocument();
   });
 
   // The first page has the 10 first sample products; "Kombo de pollo" (the 11th) comes with the next page

@@ -340,6 +340,44 @@ h1, h2, h3, .h1, .h2, .h3, .display-font {
   scrollbar-width: none;
 }
 
+/* Row of the categories (on the left) and the search (on the right) */
+.menu-filters {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.menu-filters .category-pills {
+  flex: 1;
+  margin-bottom: 0;
+}
+
+.menu-search {
+  flex: 0 0 16rem;
+  margin-left: auto;
+  border-radius: 999px;
+}
+
+/* Small screens: the search takes the space left by the "Categorías" menu */
+@media (max-width: 767.98px) {
+  .menu-search {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.category-toggle {
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.menu-filters .dropdown-item.active,
+.menu-filters .dropdown-item:active {
+  background: var(--kombo-orange-strong);
+  color: var(--kombo-white);
+}
+
 .category-pill {
   border: 1px solid rgba(29, 43, 58, 0.12);
   background: var(--kombo-white);

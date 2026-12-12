@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router';
 import CartProvider from '../context/CartProvider';
@@ -69,6 +69,48 @@ describe('ProductList', () => {
 
     expect(screen.getByRole('button', { name: 'Todo' })).toHaveAttribute('aria-pressed', 'true');
     expect(getProductPage).toHaveBeenLastCalledWith(expect.objectContaining({ category: null, page: 0 }));
+  });
+
+  it('searches the products while the user writes, in the chosen category', async () => {
+    getProductPage.mockResolvedValue(page([{ id: 1, name: 'Test Drink', price: 1 }]));
+    render(<ProductList />, { wrapper: Wrapper });
+    await screen.findByText('Test Drink');
+    fireEvent.click(screen.getByRole('button', { name: 'Bebidas' }));
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar productos' }), { target: { value: ' cola ' } });
+
+    // The search is sent when the user stops writing, without the spaces around it
+    await waitFor(() =>
+      expect(getProductPage).toHaveBeenLastCalledWith(
+        expect.objectContaining({ category: 'Drinks', search: 'cola', page: 0 }),
+      ),
+    );
+  });
+
+  it('shows a message when no product matches the search', async () => {
+    getProductPage.mockResolvedValue(page([]));
+    render(<ProductList />, { wrapper: Wrapper });
+
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar productos' }), { target: { value: 'pizza' } });
+
+    expect(await screen.findByText('No hay productos que coincidan con «pizza».')).toBeInTheDocument();
+  });
+
+  // Small screens: the categories are in the "Categorías" drop-down menu
+  it('filters by category with the "Categorías" menu', async () => {
+    getProductPage.mockResolvedValue(page([{ id: 1, name: 'Test Drink', price: 1 }]));
+    const { container } = render(<ProductList />, { wrapper: Wrapper });
+    await screen.findByText('Test Drink');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Categorías' }));
+    const menu = await waitFor(() => container.querySelector('.dropdown-menu'));
+    fireEvent.click(within(menu).getByRole('button', { name: 'Postres' }));
+
+    expect(getProductPage).toHaveBeenLastCalledWith(expect.objectContaining({ category: 'Desserts', page: 0 }));
+    // The menu marks the chosen category, and so do the buttons of large screens
+    expect(within(menu).getByRole('button', { name: 'Postres' })).toHaveClass('active');
+    const pills = screen.getByRole('group', { name: 'Filtrar por categoría' });
+    expect(within(pills).getByRole('button', { name: 'Postres' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('loads the next page with the "show more" button', async () => {

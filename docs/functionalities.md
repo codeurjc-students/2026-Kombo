@@ -10,7 +10,7 @@ Features of version 0.1, grouped by the type of user who uses them. The [video](
 
 ![Menu](images/screenshots/menu.png)
 
-The home page shows the menu of the restaurant, 10 products at a time with a *Más resultados* button. The buttons at the top filter it by category: *Hamburguesas*, *Kombos*, *Acompañamientos*, *Bebidas* and *Postres*. Each card shows the picture, the category, the name, a short description and the price.
+The home page shows the menu of the restaurant, 10 products at a time with a *Más resultados* button. The buttons at the top filter it by category: *Hamburguesas*, *Kombos*, *Acompañamientos*, *Bebidas* and *Postres*. The search box on the right of the categories shows the products whose name contains the text while the user writes, without taking into account upper case or accents, and it can be combined with a category. On small screens the categories are in a *Categorías* drop-down menu, next to the search box. Each card shows the picture, the category, the name, a short description and the price.
 
 ### Product and kombo detail
 
