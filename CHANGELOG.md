@@ -25,6 +25,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The cart is no longer kept between sessions: it is kept in `sessionStorage` (emptied when the browser is closed) instead of `localStorage`, and it is emptied when the user logs out or another user logs in (an anonymous user who logs in keeps it).
 - The cart identifies each line by product, size and choices (`key`); carts saved before keep loading. *Repetir pedido* copies the size and choices, prices them again and warns about the replaced choices.
 - A kombo has no fixed products any more: it is only its groups, and the rule of at least 2 units counts their choices. The kombo form starts with the groups *Hamburguesa*, *Acompañamiento* and *Bebida*, and the window of a product in active kombos removes it from their groups.
+- The *Añadir* button of each card of the menu shows how many units of the product are in the cart (all its sizes and choices) instead of *Añadido*.
+
+### Fixed
+
+- The window of a product in active kombos lets the administrator remove it again, with a new price for the kombo, from every kombo that keeps at least 2 products: a group where it is the only option is removed, and where it is the default product the first option left takes its place. *Desactivar kombo* is only offered when the kombo would keep fewer than 2 products.
+- A deactivated kombo can be activated again when a deactivated product is only one of the options of a group (it is not offered); only a deactivated default product or a group without active options block it. The result of activating or deactivating a product is shown in its card, so it is seen wherever the card is.
 
 ### Removed
 

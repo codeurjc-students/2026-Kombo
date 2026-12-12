@@ -76,4 +76,24 @@ class ProductListE2E extends E2ETestSupport {
         wait.until(ExpectedConditions.numberOfElementsToBe(cards, 1));
         assertThat(driver.findElement(By.cssSelector("article.product-card h3")).getText()).isEqualTo("Kombo de pollo");
     }
+
+    // The "Añadir" button of a card becomes a counter of the units in the cart, with "+" and "−"
+    @Test
+    void addButtonBecomesACounterOfTheUnitsInTheCart() {
+        driver.get(BASE_URL);
+
+        click(By.cssSelector("button[aria-label='Añadir Hamburguesa clásica al carrito']"));
+        By counter = By.cssSelector("[aria-label='Unidades de Hamburguesa clásica en el carrito']");
+        wait.until(ExpectedConditions.textToBePresentInElementLocated(counter, "1"));
+        click(By.cssSelector("[aria-label='Unidades de Hamburguesa clásica en el carrito'] "
+                + "button[aria-label='Añadir Hamburguesa clásica al carrito']"));
+        wait.until(ExpectedConditions.textToBePresentInElementLocated(counter, "2"));
+
+        click(By.cssSelector("button[aria-label='Quitar una unidad de Hamburguesa clásica']"));
+        wait.until(ExpectedConditions.textToBePresentInElementLocated(counter, "1"));
+        click(By.cssSelector("button[aria-label='Quitar una unidad de Hamburguesa clásica']"));
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(counter));
+        assertThat(driver.findElements(By.cssSelector("button[aria-label='Añadir Hamburguesa clásica al carrito']")))
+                .hasSize(1);
+    }
 }

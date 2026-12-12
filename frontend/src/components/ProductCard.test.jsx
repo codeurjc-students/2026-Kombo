@@ -57,15 +57,35 @@ describe('ProductCard', () => {
   });
 
   // A burger has nothing to choose: it is added at once
-  it('adds a product without sizes or groups with "Añadir" without leaving the menu', async () => {
+  it('adds a product without sizes or groups with "Añadir" without leaving the menu, and counts its units', async () => {
     const { router } = renderApp('/');
     await screen.findByRole('heading', { name: 'Hamburguesa clásica' });
 
-    const button = card('Hamburguesa clásica').getByRole('button', { name: 'Añadir Hamburguesa clásica al carrito' });
-    fireEvent.click(button);
+    fireEvent.click(card('Hamburguesa clásica').getByRole('button', { name: 'Añadir Hamburguesa clásica al carrito' }));
 
-    await waitFor(() => expect(button).toHaveTextContent('Añadido'));
+    // Once it is in the cart, the button becomes a counter: "+" adds one more and "−" removes one
+    const counter = within(
+      await card('Hamburguesa clásica').findByRole('group', { name: 'Unidades de Hamburguesa clásica en el carrito' }),
+    );
+    expect(counter.getByText('1')).toBeInTheDocument();
+    fireEvent.click(counter.getByRole('button', { name: 'Añadir Hamburguesa clásica al carrito' }));
+    expect(await counter.findByText('2')).toBeInTheDocument();
+    expect(screen.getByTestId('cart-count')).toHaveTextContent('2');
+    fireEvent.click(counter.getByRole('button', { name: 'Quitar una unidad de Hamburguesa clásica' }));
+    expect(counter.getByText('1')).toBeInTheDocument();
     expect(screen.getByTestId('cart-count')).toHaveTextContent('1');
+    // The other products have no counter
+    expect(
+      card('Refresco de cola').queryByRole('group', { name: 'Unidades de Refresco de cola en el carrito' }),
+    ).not.toBeInTheDocument();
+    // Without units, the "Añadir" button comes back
+    fireEvent.click(counter.getByRole('button', { name: 'Quitar una unidad de Hamburguesa clásica' }));
+    expect(
+      card('Hamburguesa clásica').queryByRole('group', { name: 'Unidades de Hamburguesa clásica en el carrito' }),
+    ).not.toBeInTheDocument();
+    expect(card('Hamburguesa clásica').getByRole('button', { name: 'Añadir Hamburguesa clásica al carrito' }))
+      .toHaveTextContent('Añadir');
+    expect(screen.getByTestId('cart-count')).toHaveTextContent('0');
     expect(router.state.location.pathname).toBe('/');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(quoteLines).toHaveBeenCalledWith([{ productId: 1, quantity: 1, size: null, choices: [] }]);
@@ -86,6 +106,9 @@ describe('ProductCard', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(screen.getByTestId('cart-count')).toHaveTextContent('1');
     expect(quoteLines).toHaveBeenLastCalledWith([{ productId: 4, quantity: 1, size: 'LARGE', choices: [] }]);
+    // The counter of the card counts the units of every size
+    expect(card('Refresco de cola').getByRole('group', { name: 'Unidades de Refresco de cola en el carrito' }))
+      .toHaveTextContent('1');
   });
 
   it('opens the detail of the product from the rest of the card', async () => {

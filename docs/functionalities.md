@@ -10,7 +10,7 @@ Features of version 0.1, grouped by the type of user who uses them. The [video](
 
 ![Menu](images/screenshots/menu.png)
 
-The home page shows the menu of the restaurant, 10 products at a time with a *Más resultados* button. The buttons at the top filter it by category: *Hamburguesas*, *Kombos*, *Acompañamientos*, *Bebidas* and *Postres*. The search box on the right of the categories shows the products whose name contains the text while the user writes, without taking into account upper case or accents, and it can be combined with a category. On small screens the categories are in a *Categorías* drop-down menu, next to the search box. Each card shows the picture, the category, the name, a short description and the price.
+The home page shows the menu of the restaurant, 10 products at a time with a *Más resultados* button. The buttons at the top filter it by category: *Hamburguesas*, *Kombos*, *Acompañamientos*, *Bebidas* and *Postres*. The search box on the right of the categories shows the products whose name contains the text while the user writes, without taking into account upper case or accents, and it can be combined with a category. On small screens the categories are in a *Categorías* drop-down menu, next to the search box. Each card shows the picture, the category, the name, a short description and the price, and its *Añadir* button shows how many units of the product are in the cart.
 
 ### Product and kombo detail
 
@@ -112,7 +112,7 @@ The product form has the name, price, description, category, picture and the ing
 
 ![Product in active kombos](images/screenshots/product-in-kombo.png)
 
-A product that is an option or the default product of a group of an active kombo cannot be deactivated (a drink that is only offered because of *Todas las bebidas* can be deactivated: it simply stops being offered). A window lists those kombos: the product can be removed from the options of each one right there, changing the price of the kombo at the same time; when it is the default product or the only option of a group, the kombo can be changed or deactivated instead. When no kombo is left, the product is deactivated from the same window.
+A product that is an option or the default product of a group of an active kombo cannot be deactivated (a drink that is only offered because of *Todas las bebidas* can be deactivated: it simply stops being offered). A window lists those kombos: the product can be removed from each one right there, changing the price of the kombo at the same time. A group where it is the only option is removed, and where it is the default product the first option left takes its place. Only a kombo that would keep fewer than 2 products has to be changed or deactivated instead. When no kombo is left, the product is deactivated from the same window. A deactivated kombo can be activated again unless a group has its default product deactivated or no active option; the reason is shown in the card of the kombo.
 
 ### Users
 

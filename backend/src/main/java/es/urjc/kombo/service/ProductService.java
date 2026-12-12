@@ -23,6 +23,7 @@ import es.urjc.kombo.dto.ProductDetailDTO;
 import es.urjc.kombo.dto.ProductMapper;
 import es.urjc.kombo.dto.ProductReferenceDTO;
 import es.urjc.kombo.dto.ProductRequestDTO;
+import es.urjc.kombo.model.ChoiceGroup;
 import es.urjc.kombo.model.Combo;
 import es.urjc.kombo.model.Image;
 import es.urjc.kombo.model.Ingredient;
@@ -151,8 +152,9 @@ public class ProductService {
 
     // Activates or deactivates a product or a kombo. A product cannot be deactivated while it is an option chosen by
     // the administrator in a slot of an active kombo, or the default product of a slot; a drink that is only an
-    // option because of "Todas las bebidas" can. A kombo cannot be activated while one of its options or defaults is
-    // deactivated. Both answer 409 with their names.
+    // option because of "Todas las bebidas" can. A kombo cannot be activated while the default product of a slot is
+    // deactivated, or while a slot has no active option left (a deactivated option is simply not offered). Both
+    // answer 409 with the names of the deactivated products.
     @Transactional
     public AdminProductDTO changeActive(long id, boolean active) {
         Product product = findProduct(id);
@@ -164,9 +166,8 @@ public class ProductService {
             }
         }
         if (active && !product.isActive() && product instanceof Combo combo) {
-            Stream<Product> included = combo.getChoiceGroups().stream().flatMap(group ->
-                    Stream.concat(group.getOptions().stream(), Stream.of(group.getDefaultProduct())));
-            List<ProductReferenceDTO> inactive = distinctByName(included.filter(item -> !item.isActive()));
+            List<ProductReferenceDTO> inactive = distinctByName(
+                    combo.getChoiceGroups().stream().flatMap(ProductService::blockingProducts));
             if (!inactive.isEmpty()) {
                 throw new ProductInUseException("The combo includes deactivated products", inactive);
             }
@@ -220,6 +221,18 @@ public class ProductService {
 
     private AdminProductDTO toAdminDTO(Product product) {
         return productMapper.toAdminDTO(product, choiceGroupService);
+    }
+
+    // The deactivated products that keep a slot from being offered: its default product, or every option when none
+    // is active (with "Todas las bebidas" the options are the active drinks of each moment)
+    private static Stream<Product> blockingProducts(ChoiceGroup group) {
+        if (!group.getDefaultProduct().isActive()) {
+            return Stream.of(group.getDefaultProduct());
+        }
+        if (!group.isAllDrinks() && group.getOptions().stream().noneMatch(Product::isActive)) {
+            return group.getOptions().stream();
+        }
+        return Stream.empty();
     }
 
     // Each product once (equals by id), sorted by name

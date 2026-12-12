@@ -308,6 +308,11 @@ class ProductServiceIT {
         // Once the kombo is deactivated, the option can be deactivated too
         productService.changeActive(open.getId(), false);
         assertThat(productService.changeActive(chickenId, false).active()).isFalse();
+
+        // The kombo can be activated again: the slot keeps the burger, its default, and the chicken is not offered
+        assertThat(productService.changeActive(open.getId(), true).active()).isTrue();
+        assertThat(productService.findById(open.getId()).choiceGroups().get(0).options())
+                .extracting(ProductDTO::name).containsExactly("Test Burger");
     }
 
     private List<String> drinkOptions(Combo combo) {
