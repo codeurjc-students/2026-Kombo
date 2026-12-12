@@ -14,11 +14,15 @@ export const CATEGORIES = [
 // Text shown for each category of the REST API, for example CATEGORY_LABELS.Burgers is 'Hamburguesas'
 export const CATEGORY_LABELS = Object.fromEntries(CATEGORIES.map((category) => [category.value, category.label]));
 
-// Returns a page of the menu: { content: [...], page: { size, number, totalElements, totalPages } }
-export function getProductPage({ category, page = 0, size = 12 } = {}) {
+// Returns a page of the menu: { content: [...], page: { size, number, totalElements, totalPages } }.
+// category and search (a text of the name) are optional filters.
+export function getProductPage({ category, search, page = 0, size = 12 } = {}) {
   const params = new URLSearchParams({ page, size });
   if (category) {
     params.set('category', category);
+  }
+  if (search?.trim()) {
+    params.set('search', search.trim());
   }
   return apiFetch(`${PRODUCTS_PATH}?${params}`);
 }

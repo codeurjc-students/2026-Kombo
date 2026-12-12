@@ -89,7 +89,7 @@ class ProductServiceIT {
 
     @Test
     void findActiveReturnsOnlyActiveProductsStoredInDatabase() {
-        Page<ProductDTO> result = productService.findActive(null, PageRequest.of(0, 10));
+        Page<ProductDTO> result = productService.findActive(null, null, PageRequest.of(0, 10));
 
         assertThat(result.getContent()).extracting(ProductDTO::name)
                 .containsExactlyInAnyOrder("Test Burger", "Test Drink", "Test Menu");
@@ -97,22 +97,37 @@ class ProductServiceIT {
 
     @Test
     void findActiveFiltersByCategory() {
-        Page<ProductDTO> result = productService.findActive("burgers", PageRequest.of(0, 10));
+        Page<ProductDTO> result = productService.findActive("burgers", null, PageRequest.of(0, 10));
 
         assertThat(result.getContent()).extracting(ProductDTO::name).containsExactly("Test Burger");
+    }
+
+    // The search finds the active products whose name contains the text, without taking into account upper case
+    @Test
+    void findActiveSearchesByName() {
+        Page<ProductDTO> result = productService.findActive(null, "BURGER", PageRequest.of(0, 10));
+
+        assertThat(result.getContent()).extracting(ProductDTO::name).containsExactly("Test Burger");
+    }
+
+    @Test
+    void findActiveCombinesTheCategoryAndTheSearch() {
+        assertThat(productService.findActive("Drinks", "test", PageRequest.of(0, 10)).getContent())
+                .extracting(ProductDTO::name).containsExactly("Test Drink");
+        assertThat(productService.findActive("Drinks", "burger", PageRequest.of(0, 10)).getContent()).isEmpty();
     }
 
     // Combos are products too: they are listed in their own category
     @Test
     void findActiveListsTheCombosInTheirCategory() {
-        Page<ProductDTO> result = productService.findActive("Combos", PageRequest.of(0, 10));
+        Page<ProductDTO> result = productService.findActive("Combos", null, PageRequest.of(0, 10));
 
         assertThat(result.getContent()).extracting(ProductDTO::name).containsExactly("Test Menu");
     }
 
     @Test
     void findActiveReturnsTheRequestedPage() {
-        Page<ProductDTO> result = productService.findActive(null, PageRequest.of(1, 2));
+        Page<ProductDTO> result = productService.findActive(null, null, PageRequest.of(1, 2));
 
         assertThat(result.getContent()).hasSize(1);
         assertThat(result.getTotalElements()).isEqualTo(3);
@@ -214,7 +229,8 @@ class ProductServiceIT {
         productService.changeActive(burger.getId(), false);
 
         assertThat(productRepository.findById(burger.getId()).orElseThrow().isActive()).isFalse();
-        assertThat(productService.findActive(null, PageRequest.of(0, 10)).getContent()).extracting(ProductDTO::name)
+        assertThat(productService.findActive(null, null, PageRequest.of(0, 10)).getContent())
+                .extracting(ProductDTO::name)
                 .containsExactly("Test Drink");
         // The kombo cannot be activated again while it includes the deactivated burger
         assertThatThrownBy(() -> productService.changeActive(menu.getId(), true))

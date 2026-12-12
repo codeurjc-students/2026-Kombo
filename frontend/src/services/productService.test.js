@@ -48,6 +48,16 @@ describe('productService', () => {
     expect(fetch.mock.calls[0][0]).toBe('/api/v1/products?page=1&size=12&category=Drinks');
   });
 
+  it('sends the search of the menu without the spaces around it, and not when it is blank', async () => {
+    mockFetch({ ok: true, json: () => Promise.resolve(page) });
+
+    await getProductPage({ search: ' de pollo ' });
+    await getProductPage({ search: '  ' });
+
+    expect(fetch.mock.calls[0][0]).toBe('/api/v1/products?page=0&size=12&search=de+pollo');
+    expect(fetch.mock.calls[1][0]).toBe('/api/v1/products?page=0&size=12');
+  });
+
   it('throws an error when the REST API answers with an error', async () => {
     mockFetch({ ok: false, status: 500, json: () => Promise.resolve({}) });
 

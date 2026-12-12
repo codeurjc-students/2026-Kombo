@@ -49,7 +49,6 @@ Detailed features as they were defined in Phase 1, before the development starte
 
 - Recommendations section in the cart.
 
-- Checkout logic: hide the cash payment if the order is delivered.
 
 - Drop-down side panel to see the current order without leaving the page.
 

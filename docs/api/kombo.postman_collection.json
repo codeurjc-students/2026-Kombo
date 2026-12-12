@@ -235,6 +235,41 @@
           "response": []
         },
         {
+          "name": "Search products by name",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/products?search=pollo&category=Combos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "pollo"
+                },
+                {
+                  "key": "category",
+                  "value": "Combos"
+                }
+              ]
+            },
+            "description": "Returns the active products whose name contains the text (ignoring upper case and accents), optionally in a category, paginated."
+          },
+          "response": []
+        },
+        {
           "name": "Get product detail",
           "request": {
             "method": "GET",

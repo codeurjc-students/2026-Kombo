@@ -57,14 +57,14 @@ public class ProductService {
         this.choiceGroupService = choiceGroupService;
     }
 
-    // Active products of the menu, optionally filtered by category, one page at a time
+    // Active products of the menu, optionally filtered by category and by a text of the name, one page at a time.
+    // A blank filter is the same as no filter.
     @Transactional(readOnly = true)
-    public Page<ProductDTO> findActive(String category, Pageable pageable) {
-        Page<Product> products = (category == null || category.isBlank())
-                ? productRepository.findByActiveTrue(pageable)
-                : productRepository.findByActiveTrueAndCategoryIgnoreCase(category, pageable);
-        return products.map(productMapper::toBasicDTO);
+    public Page<ProductDTO> findActive(String category, String search, Pageable pageable) {
+        return productRepository.findActive(blankToNull(category), blankToNull(search), pageable)
+                .map(productMapper::toBasicDTO);
     }
+
 
     // The mapping runs inside the transaction because the ingredients, the products and the slots of a combo are
     // loaded lazily. The options of the slots are resolved at this moment (ChoiceGroupService).

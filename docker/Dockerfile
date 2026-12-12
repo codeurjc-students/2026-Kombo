@@ -17,16 +17,15 @@ COPY frontend/ ./
 RUN npm run build
 
 # ---------- Stage 2: Spring Boot jar ----------
-FROM eclipse-temurin:21-jdk AS backend
+FROM maven:3.10.0-eclipse-temurin-21 AS backend
 WORKDIR /backend
-COPY backend/mvnw backend/pom.xml ./
-COPY backend/.mvn .mvn
+COPY backend/pom.xml ./
 # Downloads the dependencies in their own layer (reused while pom.xml does not change)
-RUN chmod +x mvnw && ./mvnw -B -q dependency:go-offline
+RUN mvn -B -q dependency:go-offline
 COPY backend/src src
 # The client is served by Spring Boot as static content, from the same origin as the REST API
 COPY --from=frontend /frontend/dist src/main/resources/static
-RUN ./mvnw -B -q package -DskipTests && cp target/kombo-*.jar /backend/kombo.jar
+RUN mvn -B -q package -DskipTests && cp target/kombo-*.jar /backend/kombo.jar
 
 # ---------- Stage 3: runtime ----------
 FROM eclipse-temurin:21-jre

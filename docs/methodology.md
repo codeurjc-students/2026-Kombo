@@ -66,9 +66,9 @@ gantt
     Release 0.1.0                                    :done, f3j, 2026-11-28, 1d
 
     section Phase 4 - Version 0.2
-    Open kombos and sizes                  :active, f4a, 2026-12-06, 4d
-    Hide cash payment for home deliveries      :f4b, 2026-12-09, 1d
-    Search engine and filters                  :f4c, 2026-12-10, 1d
+    Open kombos and sizes                  :done, f4a, 2026-12-06, 3d
+    Search engine and filters                  :done, f4c, 2026-12-12, 1d
+    Reliable Maven setup in Docker build        :done, f4s, 2026-12-12, 1d
     Product customisation                       :f4d, 2026-12-11, 1d
     Ingredient inventory management             :f4e, 2026-12-12, 1d
     Inventory view for employees               :f4f, 2026-12-13, 1d
