@@ -359,28 +359,38 @@ class ProductServiceTest {
     }
 
     @Test
-    void aKomboWithADeactivatedOptionOrDefaultCannotBeActivated() {
+    void aKomboCannotBeActivatedWithADeactivatedDefaultOrASlotWithoutActiveOptions() {
         Product burger = withId(burger(), 1);
         Product chicken = withId(new Product("Pollo", PRICE, null, "Burgers"), 2);
         Product cola = withId(drink(), 3);
+        Product fries = withId(new Product("Patatas", PRICE, null, "Sides"), 4);
         Combo combo = new Combo("Kombo a tu gusto", PRICE, null, "Combos");
         combo.addChoiceGroup(new ChoiceGroup("Hamburguesa", 1, false, List.of(burger, chicken), burger));
         combo.addChoiceGroup(new ChoiceGroup("Bebida", 1, true, List.of(), cola));
+        combo.addChoiceGroup(new ChoiceGroup("Acompañamiento", 1, false, List.of(fries), fries));
         combo.setActive(false);
         chicken.setActive(false);
         cola.setActive(false);
         when(productRepository.findById(5L)).thenReturn(Optional.of(combo));
 
+        // The deactivated default drink blocks it; the deactivated chicken does not, because the slot keeps the burger
         assertThatThrownBy(() -> productService.changeActive(5L, true))
                 .isInstanceOf(ProductInUseException.class)
-                .hasMessage("The combo includes deactivated products: Pollo, Refresco");
+                .hasMessage("The combo includes deactivated products: Refresco");
 
-        chicken.setActive(true);
+        // A slot without any active option blocks it too
         cola.setActive(true);
+        fries.setActive(false);
+        assertThatThrownBy(() -> productService.changeActive(5L, true))
+                .isInstanceOf(ProductInUseException.class)
+                .hasMessage("The combo includes deactivated products: Patatas");
+
+        fries.setActive(true);
         assertThat(productService.changeActive(5L, true).active()).isTrue();
         // A kombo is deactivated without checking anything
         assertThat(productService.changeActive(5L, false).active()).isFalse();
     }
+
 
     // Pictures of products have a limit of 10 MB, bigger than the 1 MB of profile pictures
     @Test

@@ -62,6 +62,13 @@ class ProductManagementE2E extends E2ETestSupport {
         wait.until(ExpectedConditions.textToBePresentInElementLocated(dialog, "CONFLICTO"));
         assertThat(driver.findElement(dialog).getText()).contains("Hamburguesa clásica no se puede desactivar");
         assertThat(driver.findElement(dialog).getText()).contains("Kombo clásico", "Kombo familiar");
+        // The burger can be removed from the sample kombos, which keep at least 2 products: their price can be
+        // changed at the same time, and in "Kombo a tu gusto" the chicken burger becomes the default
+        wait.until(ExpectedConditions.visibilityOfElementLocated(
+                By.cssSelector("div[role='dialog'] input[aria-label='Precio de Kombo clásico']")));
+        assertThat(driver.findElement(dialog).getText())
+                .contains("Predeterminado de «Hamburguesa»: pasa a serlo Hamburguesa de pollo")
+                .doesNotContain("Desactivar kombo");
         assertThat(driver.findElement(By.xpath(cardXpath("Hamburguesa clásica"))).getAttribute("class"))
                 .doesNotContain("is-inactive");
 

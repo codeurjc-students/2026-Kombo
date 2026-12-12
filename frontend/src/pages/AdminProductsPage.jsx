@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Badge, Button, Col, Form, InputGroup, Modal, Row, Spinner } from 'react-bootstrap';
+import { Badge, Button, Col, Form, InputGroup, Modal, Row, Spinner } from 'react-bootstrap';
 import { Link } from 'react-router';
 import ErrorState from '../components/ErrorState';
 import LoadingState from '../components/LoadingState';
@@ -36,12 +36,12 @@ export default function AdminProductsPage() {
       const saved = await setProductActive(product.id, !product.active);
       setChanged((current) => ({ ...current, [saved.id]: saved }));
       const text = saved.active ? `${saved.name} está de nuevo en la carta.` : `${saved.name} ya no sale en la carta.`;
-      setResult({ variant: 'success', text });
+      setResult({ productId: saved.id, variant: 'success', text });
     } catch (err) {
       if (product.active && err instanceof ApiError && err.status === 409) {
         setBlocked({ product, combos: err.problem.products ?? [] });
       } else {
-        setResult({ variant: 'danger', text: activeErrorMessage(product, err) });
+        setResult({ productId: product.id, variant: 'danger', text: activeErrorMessage(product, err) });
       }
     } finally {
       setWorking(null);
@@ -63,11 +63,6 @@ export default function AdminProductsPage() {
           </Button>
         </div>
       </div>
-      {result && (
-        <Alert variant={result.variant} dismissible onClose={() => setResult(null)}>
-          {result.text}
-        </Alert>
-      )}
       {error && <ErrorState message="No hemos podido cargar los productos." onRetry={retry} />}
       {loading && !pageInfo && <LoadingState label="Cargando productos…" />}
       {pageInfo && (
@@ -77,6 +72,7 @@ export default function AdminProductsPage() {
               <AdminProductCard
                 product={product}
                 working={working === product.id}
+                result={result?.productId === product.id ? result : null}
                 onToggleActive={() => toggleActive(product)}
               />
             </Col>
@@ -105,9 +101,8 @@ export default function AdminProductsPage() {
 
 // A product that is an option or the default product of a group of an active kombo cannot be deactivated: the window
 // lists those kombos. In each one the administrator can remove the product from its groups right there ("Quitar",
-// with the new price of the kombo) or open the kombo ("Modificar"). A product that is the default or the only option
-// of a group cannot be removed there: the kombo can be changed or deactivated instead. When no kombo
-// is left, the product can be deactivated from the window. onKomboChanged receives each kombo saved here.
+// with the new price of the kombo) or open the kombo ("Modificar"). When the kombo would keep fewer than 2 products,
+// it can be changed or deactivated instead. When no kombo is left, the product can be deactivated from the window. onKomboChanged receives each kombo saved here.
 function CombosOfProductModal({ product, combos, onClose, onKomboChanged, onDeactivateProduct }) {
   const [state, setState] = useState({ kombos: null, error: null });
   const [attempt, setAttempt] = useState(0);
@@ -172,9 +167,10 @@ function CombosOfProductModal({ product, combos, onClose, onKomboChanged, onDeac
   );
 }
 
-// A kombo of the window: its name with its price next to it (it can be changed when the product is removed), the
-// groups where the product is, and the buttons on the right (the action on the product above "Modificar"). The product
-// can be removed when, in each of its groups, it is not the default product and there are other options.
+// A kombo of the window: its name with its price next to it (it can be changed when the product is removed), what
+// happens to each group where the product is, and the buttons on the right (the action on the product above
+// "Modificar"). The product can be removed while the kombo keeps at least 2 products; otherwise the kombo can only be
+// deactivated.
 function KomboOfProductRow({ kombo, product, onSaved }) {
   const [price, setPrice] = useState(() => Number(kombo.price).toFixed(2).replace('.', ','));
   const [saving, setSaving] = useState(false);
@@ -182,8 +178,8 @@ function KomboOfProductRow({ kombo, product, onSaved }) {
   const isOption = (group) => !group.allDrinks && group.options.some((option) => option.id === product.id);
   const isDefault = (group) => group.defaultProduct.id === product.id;
   const groups = kombo.choiceGroups.filter((group) => isOption(group) || isDefault(group));
-  const blocking = groups.find((group) => isDefault(group) || group.options.length < 2);
-  const canRemove = groups.length > 0 && !blocking;
+  const groupsLeft = withoutProduct(kombo.choiceGroups, product);
+  const canRemove = groupsLeft.reduce((units, group) => units + group.numberOfChoices, 0) >= 2;
   const priceError = validatePrice(price);
 
   async function save(action) {
@@ -201,10 +197,7 @@ function KomboOfProductRow({ kombo, product, onSaved }) {
     if (priceError) {
       return;
     }
-    const choiceGroups = choiceGroupsRequest(kombo.choiceGroups).map((group) => ({
-      ...group,
-      optionIds: group.optionIds.filter((id) => id !== product.id),
-    }));
+    const choiceGroups = choiceGroupsRequest(groupsLeft);
     save(() =>
       updateCombo(kombo.id, {
         name: kombo.name,
@@ -235,18 +228,8 @@ function KomboOfProductRow({ kombo, product, onSaved }) {
             <span className="text-secondary">{formatPrice(kombo.price)}</span>
           )}
         </div>
-        <span className="text-secondary">
-          {groups
-            .map((group) => `${isDefault(group) ? 'Predeterminado' : 'Opción'} de «${group.name}»`)
-            .join(' · ')}
-        </span>
-        {blocking && (
-          <span className="text-danger">
-            {isDefault(blocking)
-              ? `Es el predeterminado de «${blocking.name}»: cámbialo en «Modificar»`
-              : `Es la única opción de «${blocking.name}»`}
-          </span>
-        )}
+        <span className="text-secondary">{groups.map((group) => groupChange(group, product)).join(' · ')}</span>
+        {!canRemove && <span className="text-danger">Se queda con menos de 2 productos</span>}
         {canRemove && priceError && <span className="text-danger">{priceError}</span>}
         {error && <span className="text-danger">{error}</span>}
       </div>
@@ -290,8 +273,9 @@ function KomboOfProductRow({ kombo, product, onSaved }) {
 }
 
 // A card of the mockup: picture, name, price, category and the ingredients (or the products of a kombo), with
-// "Modificar" and "Desactivar" or "Activar". A deactivated product is shown in grey.
-function AdminProductCard({ product, working, onToggleActive }) {
+// "Modificar" and "Desactivar" or "Activar", and below them the result of the last change of this product (in the
+// card, so it is seen wherever the card is in the list). A deactivated product is shown in grey.
+function AdminProductCard({ product, working, result, onToggleActive }) {
   const editUrl = product.combo ? `/admin/combos/${product.id}` : `/admin/products/${product.id}`;
   const contents = product.combo
     ? product.choiceGroups.map((group) => `${group.numberOfChoices} × ${groupLabel(group)}`)
@@ -338,9 +322,39 @@ function AdminProductCard({ product, working, onToggleActive }) {
             {product.active ? 'Desactivar' : 'Activar'}
           </Button>
         </div>
+        {result && (
+          <p role="status" className={`small mb-0 text-${result.variant}`}>
+            {result.text}
+          </p>
+        )}
       </div>
     </article>
   );
+}
+
+// The groups of a kombo without the product: a group where it is the only option is removed, and in the rest the
+// product leaves the options; when it was the default product, the first option left takes its place
+function withoutProduct(choiceGroups, product) {
+  return choiceGroups.flatMap((group) => {
+    const options = group.options.filter((option) => option.id !== product.id);
+    if (options.length === 0) {
+      return [];
+    }
+    const defaultProduct = group.defaultProduct.id === product.id ? options[0] : group.defaultProduct;
+    return [{ ...group, options, defaultProduct }];
+  });
+}
+
+// What happens to a group of a kombo when the product is removed from it
+function groupChange(group, product) {
+  const others = group.options.filter((option) => option.id !== product.id);
+  if (others.length === 0) {
+    return `Única opción de «${group.name}»: se quita el grupo`;
+  }
+  if (group.defaultProduct.id === product.id) {
+    return `Predeterminado de «${group.name}»: pasa a serlo ${others[0].name}`;
+  }
+  return `Opción de «${group.name}»`;
 }
 
 // A group of a kombo: the name of its product when it has a single option, or "Bebida a elegir"

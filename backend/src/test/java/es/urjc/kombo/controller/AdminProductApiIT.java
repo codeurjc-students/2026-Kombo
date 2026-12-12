@@ -355,6 +355,36 @@ class AdminProductApiIT {
                 .body("choiceGroups[1].options.name", hasItem("Bebida de prueba"));
     }
 
+    // A deactivated option that is not the default does not keep a kombo from being activated again: it is simply not
+    // offered while its slot has another active option
+    @Test
+    void aKomboWithADeactivatedOptionThatIsNotItsDefaultCanBeActivated() {
+        String admin = adminToken();
+        long beef = createProduct(admin, "Hamburguesa A de prueba", "Burgers");
+        long chicken = createProduct(admin, "Hamburguesa B de prueba", "Burgers");
+        long drink = createProduct(admin, "Bebida de prueba", "Drinks");
+        int id = given().cookie(JwtService.COOKIE_NAME, admin).contentType(ContentType.JSON)
+                .body(openComboBody("[%d,%d]".formatted(beef, chicken), beef, drink))
+                .when().post("/api/v1/admin/combos")
+                .then().statusCode(201).extract().path("id");
+        createdCombos.add((long) id);
+        changeActive(admin, id, false);
+        changeActive(admin, chicken, false);
+
+        changeActive(admin, id, true);
+        given().when().get("/api/v1/products/{id}", id)
+                .then().statusCode(200)
+                .body("choiceGroups[0].options.name", contains("Hamburguesa A de prueba"));
+
+        // The default product does keep it from being activated
+        changeActive(admin, id, false);
+        changeActive(admin, beef, false);
+        given().cookie(JwtService.COOKIE_NAME, admin).contentType(ContentType.JSON).body("{\"active\":true}")
+                .when().patch("/api/v1/admin/products/{id}", id)
+                .then().statusCode(409)
+                .body("products.name", contains("Hamburguesa A de prueba"));
+    }
+
     private static String openComboBody(String burgerOptions, long burgerDefault, long drinkDefault) {
         return """
                 {"name":"Kombo abierto de prueba","price":9.5,"choiceGroups":[

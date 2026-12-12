@@ -889,6 +889,18 @@ img.user-avatar {
   z-index: 2;
 }
 
+/* "− units +" of a product of the menu that is already in the cart */
+.product-card-counter {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 700;
+}
+
+.product-card-counter .btn {
+  padding-inline: 0.65rem;
+}
+
 /* Size and chosen products of a line of the cart or of an order */
 .line-details {
   line-height: 1.35;

@@ -194,27 +194,83 @@ describe('AdminProductsPage', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('offers to deactivate a kombo where the product is a default, and checks the price', async () => {
+  // In the family kombo the burger is the only option of its group: without it the kombo keeps the 2 drinks, so it
+  // can be removed too (the group goes away). A kombo is only deactivated when it would keep fewer than 2 products.
+  it('removes a product that is the only option of a group, and checks the price', async () => {
     burgerInKombos(CLASSIC, FAMILY);
-    setProductActive.mockResolvedValueOnce({ ...FAMILY, active: false });
+    updateCombo.mockImplementation((id, request) => Promise.resolve({ ...FAMILY, price: request.price }));
     renderApp('/admin/products', { user: ADMIN });
 
     fireEvent.click(await screen.findByRole('button', { name: 'Desactivar Hamburguesa clásica' }));
     const dialog = within(await screen.findByRole('dialog'));
     const family = within(await dialog.findByRole('listitem', { name: 'Kombo familiar' }));
-    expect(family.getByText('Predeterminado de «Hamburguesas»')).toBeInTheDocument();
-    expect(family.getByText('Es el predeterminado de «Hamburguesas»: cámbialo en «Modificar»')).toBeInTheDocument();
-    expect(family.queryByRole('button', { name: /Quitar/ })).not.toBeInTheDocument();
+    expect(family.getByText('Única opción de «Hamburguesas»: se quita el grupo')).toBeInTheDocument();
 
     // A wrong price cannot be saved
-    fireEvent.change(dialog.getByLabelText('Precio de Kombo clásico'), { target: { value: '0' } });
-    expect(dialog.getByText(/Escribe un precio mayor que 0/)).toBeInTheDocument();
-    expect(dialog.getByRole('button', { name: 'Quitar Hamburguesa clásica de Kombo clásico' })).toBeDisabled();
+    const price = family.getByLabelText('Precio de Kombo familiar');
+    fireEvent.change(price, { target: { value: '0' } });
+    expect(family.getByText(/Escribe un precio mayor que 0/)).toBeInTheDocument();
+    expect(family.getByRole('button', { name: 'Quitar Hamburguesa clásica de Kombo familiar' })).toBeDisabled();
 
-    fireEvent.click(family.getByRole('button', { name: 'Desactivar kombo Kombo familiar' }));
+    fireEvent.change(price, { target: { value: '12' } });
+    fireEvent.click(family.getByRole('button', { name: 'Quitar Hamburguesa clásica de Kombo familiar' }));
     await waitFor(() => expect(dialog.queryByRole('listitem', { name: 'Kombo familiar' })).not.toBeInTheDocument());
-    expect(setProductActive).toHaveBeenLastCalledWith(4, false);
-    expect(dialog.getByRole('listitem', { name: 'Kombo clásico' })).toBeInTheDocument();
+    expect(updateCombo).toHaveBeenCalledWith(4, {
+      name: 'Kombo familiar',
+      price: 12,
+      description: '',
+      choiceGroups: [{ name: 'Bebida', numberOfChoices: 2, allDrinks: false, optionIds: [5], defaultProductId: 5 }],
+    });
+    expect(setProductActive).not.toHaveBeenCalledWith(4, false);
+  });
+
+  it('replaces a default product with the first option left', async () => {
+    const tuGusto = {
+      ...CLASSIC,
+      id: 7,
+      name: 'Kombo a tu gusto',
+      choiceGroups: [group(35, 'Hamburguesa', 1, [BURGER_REF, CHICKEN], BURGER_REF), CLASSIC.choiceGroups[1]],
+    };
+    burgerInKombos(tuGusto);
+    updateCombo.mockResolvedValue(tuGusto);
+    renderApp('/admin/products', { user: ADMIN });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Desactivar Hamburguesa clásica' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(
+      await dialog.findByText('Predeterminado de «Hamburguesa»: pasa a serlo Hamburguesa de pollo'),
+    ).toBeInTheDocument();
+    fireEvent.click(dialog.getByRole('button', { name: 'Quitar Hamburguesa clásica de Kombo a tu gusto' }));
+
+    await waitFor(() => expect(updateCombo).toHaveBeenCalled());
+    expect(updateCombo.mock.calls[0][1].choiceGroups[0]).toEqual({
+      name: 'Hamburguesa',
+      numberOfChoices: 1,
+      allDrinks: false,
+      optionIds: [6],
+      defaultProductId: 6,
+    });
+  });
+
+  it('offers to deactivate a kombo that would keep fewer than 2 products', async () => {
+    const small = {
+      ...KOMBO,
+      id: 8,
+      name: 'Kombo pequeño',
+      choiceGroups: [group(36, 'Hamburguesa', 1, [BURGER_REF], BURGER_REF), group(37, 'Bebida', 1, [DRINK], DRINK)],
+    };
+    burgerInKombos(small);
+    setProductActive.mockResolvedValueOnce({ ...small, active: false });
+    renderApp('/admin/products', { user: ADMIN });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Desactivar Hamburguesa clásica' }));
+    const row = within(await within(await screen.findByRole('dialog')).findByRole('listitem', { name: 'Kombo pequeño' }));
+    expect(row.getByText('Se queda con menos de 2 productos')).toBeInTheDocument();
+    expect(row.queryByRole('button', { name: /Quitar/ })).not.toBeInTheDocument();
+    expect(row.queryByLabelText('Precio de Kombo pequeño')).not.toBeInTheDocument();
+
+    fireEvent.click(row.getByRole('button', { name: 'Desactivar kombo Kombo pequeño' }));
+    await waitFor(() => expect(setProductActive).toHaveBeenLastCalledWith(8, false));
     expect(updateCombo).not.toHaveBeenCalled();
   });
 
@@ -246,8 +302,9 @@ describe('AdminProductsPage', () => {
     renderApp('/admin/products', { user: ADMIN });
 
     fireEvent.click(await screen.findByRole('button', { name: 'Activar Kombo clásico' }));
+    // The message is shown in the card of the kombo, so it is seen wherever the card is
     expect(
-      await screen.findByText(
+      await within(card('Kombo clásico')).findByText(
         'No se puede activar Kombo clásico porque incluye productos desactivados (Patatas). Actívalos antes.',
       ),
     ).toBeInTheDocument();

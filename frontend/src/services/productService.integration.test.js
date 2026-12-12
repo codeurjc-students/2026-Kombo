@@ -129,6 +129,35 @@ describe('productService for the management of products with the real REST API',
     expect((await setProductActive(sauce.id, false)).active).toBe(false);
   });
 
+  it('activates again a kombo whose deactivated option is not its default, but not one whose default is', async () => {
+    await startSession('admin@kombo.com', 'admin');
+    const beef = await newProduct(`Ternera test ${Date.now()}`);
+    const chicken = await newProduct(`Pollo test ${Date.now()}`);
+    const drink = await newProduct(`Bebida test ${Date.now()}`, 'Drinks');
+    const combo = await createCombo({
+      name: `Kombo test ${Date.now()}`,
+      price: 6,
+      description: '',
+      choiceGroups: [
+        { name: 'Hamburguesa', numberOfChoices: 1, allDrinks: false, optionIds: [beef.id, chicken.id], defaultProductId: beef.id },
+        group('Bebida', 1, drink),
+      ],
+    });
+    created.push(combo);
+    await setProductActive(combo.id, false);
+    await setProductActive(chicken.id, false);
+
+    expect((await setProductActive(combo.id, true)).active).toBe(true);
+    expect((await getProduct(combo.id)).choiceGroups[0].options.map((option) => option.id)).toEqual([beef.id]);
+
+    await setProductActive(combo.id, false);
+    await setProductActive(beef.id, false);
+    const error = await setProductActive(combo.id, true).catch((err) => err);
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.status).toBe(409);
+    expect(error.problem.products.map((product) => product.id)).toEqual([beef.id]);
+  });
+
   it('is only for the administrator', async () => {
     await startCustomerSession('client-products');
 
