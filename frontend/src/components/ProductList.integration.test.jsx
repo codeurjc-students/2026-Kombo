@@ -47,9 +47,11 @@ describe('ProductList with the real REST API', () => {
 
     fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar productos' }), { target: { value: 'clasic' } });
 
-    expect(await screen.findByRole('heading', { name: 'Kombo clásico' })).toBeInTheDocument();
+    // "Kombo clásico" is already in the first page of the whole menu: wait until the other products leave the list,
+    // and then for the results of the search
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Patatas fritas' })).not.toBeInTheDocument());
-    expect(screen.getByRole('heading', { name: 'Hamburguesa clásica' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Hamburguesa clásica' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Kombo clásico' })).toBeInTheDocument();
   });
 
   // The first page has the 10 first sample products; "Kombo de pollo" (the 11th) comes with the next page
