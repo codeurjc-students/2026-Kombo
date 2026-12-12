@@ -19,6 +19,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- The Docker build uses an image with Maven preinstalled, avoiding a separate Maven Wrapper distribution download during CI.
 - The checkout calculates the prices with `PricingService` and checks the sizes and choices of each line (400 for a size the product does not have or a choice that is not an option); lines without choices get the default products.
 - A product cannot be deactivated while it is an option or a default product of an active kombo (409 with the kombos); activating a kombo also checks its options and defaults.
 - The cart is no longer kept between sessions: it is kept in `sessionStorage` (emptied when the browser is closed) instead of `localStorage`, and it is emptied when the user logs out or another user logs in (an anonymous user who logs in keeps it).
