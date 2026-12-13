@@ -1,14 +1,17 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Button, Form, InputGroup, Spinner } from 'react-bootstrap';
+import CategoryExtrasForm from '../components/CategoryExtrasForm';
 import ErrorState from '../components/ErrorState';
 import LoadingState from '../components/LoadingState';
 import useSettings from '../hooks/useSettings';
+import { CUSTOMIZABLE_CATEGORIES, getIngredients } from '../services/productService';
 import { updateSettings } from '../services/settingsService';
 import { formatPrice } from '../utils/format';
 
 // Administrator: change the delivery cost of home deliveries, the percentage of the total that the restaurant
 // keeps when a customer cancels a paid order that is already ready, and the supplements of the medium and large
-// sizes (the same for every kombo, drink and side; a kombo pays it once)
+// sizes (the same for every kombo, drink and side; a kombo pays it once). Below, the extras of each customizable
+// category.
 export default function AdminSettingsPage() {
   const { settings, error } = useSettings();
 
@@ -18,7 +21,39 @@ export default function AdminSettingsPage() {
   if (!settings) {
     return <LoadingState />;
   }
-  return <SettingsForm settings={settings} />;
+  return (
+    <>
+      <SettingsForm settings={settings} />
+      <ExtrasSection />
+    </>
+  );
+}
+
+// The extras of each customizable category (the burgers), each one with its own form
+function ExtrasSection() {
+  const [state, setState] = useState({ ingredients: null, error: null });
+
+  useEffect(() => {
+    let cancelled = false;
+    getIngredients()
+      .then((ingredients) => !cancelled && setState({ ingredients, error: null }))
+      .catch((error) => !cancelled && setState({ ingredients: null, error }));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  return (
+    <section className="panel settings-panel mt-4" aria-labelledby="extras-title">
+      <h2 id="extras-title" className="page-title h3">Extras</h2>
+      {state.error && <ErrorState message="No hemos podido cargar los ingredientes." />}
+      {!state.error && !state.ingredients && <LoadingState label="Cargando los ingredientes…" />}
+      {state.ingredients &&
+        CUSTOMIZABLE_CATEGORIES.map((category) => (
+          <CategoryExtrasForm key={category.value} category={category} ingredients={state.ingredients} />
+        ))}
+    </section>
+  );
 }
 
 // The form starts with the stored values

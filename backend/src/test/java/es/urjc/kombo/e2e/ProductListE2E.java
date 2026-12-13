@@ -77,16 +77,20 @@ class ProductListE2E extends E2ETestSupport {
         assertThat(driver.findElement(By.cssSelector("article.product-card h3")).getText()).isEqualTo("Kombo de pollo");
     }
 
-    // The "Añadir" button of a card becomes a counter of the units in the cart, with "+" and "−"
+    // The "Añadir" button of a card becomes a counter of the units in the cart, with "+" and "−". A burger can be
+    // customized, so "Añadir" and "+" open the customization window (here it is added without changes).
     @Test
     void addButtonBecomesACounterOfTheUnitsInTheCart() {
         driver.get(BASE_URL);
+        By dialogAdd = By.xpath("//div[@role='dialog']//button[starts-with(normalize-space(), 'Añadir al carrito')]");
 
         click(By.cssSelector("button[aria-label='Añadir Hamburguesa clásica al carrito']"));
+        click(dialogAdd);
         By counter = By.cssSelector("[aria-label='Unidades de Hamburguesa clásica en el carrito']");
         wait.until(ExpectedConditions.textToBePresentInElementLocated(counter, "1"));
         click(By.cssSelector("[aria-label='Unidades de Hamburguesa clásica en el carrito'] "
                 + "button[aria-label='Añadir Hamburguesa clásica al carrito']"));
+        click(dialogAdd);
         wait.until(ExpectedConditions.textToBePresentInElementLocated(counter, "2"));
 
         click(By.cssSelector("button[aria-label='Quitar una unidad de Hamburguesa clásica']"));
@@ -96,4 +100,5 @@ class ProductListE2E extends E2ETestSupport {
         assertThat(driver.findElements(By.cssSelector("button[aria-label='Añadir Hamburguesa clásica al carrito']")))
                 .hasSize(1);
     }
+
 }

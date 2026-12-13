@@ -1,3 +1,5 @@
+import { changesTextParts } from './customization';
+
 const currency = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
 const dateTime = new Intl.DateTimeFormat('es-ES', { dateStyle: 'medium', timeStyle: 'short' });
 
@@ -50,15 +52,19 @@ export const SIZE_LABELS = {
   LARGE: 'Grande',
 };
 
-// Size and choices of a line of the cart or of an order, for example
-// "Grande · Hamburguesa: Hamburguesa de pollo · Bebida: Agua" (empty for a line without them)
+// Size, choices and changes of a line of the cart or of an order, for example
+// "Grande · Hamburguesa: Hamburguesa clásica (sin lechuga) · Bebida: Agua" or "sin cebolla, extra de bacon ×2"
+// (empty for a line without them)
 export function lineDetailsText(line) {
   const parts = line.size ? [SIZE_LABELS[line.size] ?? line.size] : [];
   const groups = new Map();
   (line.choices ?? []).forEach((choice) => {
-    groups.set(choice.groupName, [...(groups.get(choice.groupName) ?? []), choice.productName]);
+    const changes = changesTextParts(choice.changes);
+    const name = changes.length > 0 ? `${choice.productName} (${changes.join('; ')})` : choice.productName;
+    groups.set(choice.groupName, [...(groups.get(choice.groupName) ?? []), name]);
   });
   groups.forEach((names, groupName) => parts.push(`${groupName}: ${names.join(', ')}`));
+  parts.push(...changesTextParts(line.changes));
   return parts.join(' · ');
 }
 

@@ -10,8 +10,10 @@ import {
   createProduct,
   getAdminProduct,
   getAdminProducts,
+  getExtras,
   getIngredients,
   getProduct,
+  replaceExtras,
   setProductActive,
   updateCombo,
   uploadProductImage,
@@ -156,6 +158,50 @@ describe('productService for the management of products with the real REST API',
     expect(error).toBeInstanceOf(ApiError);
     expect(error.status).toBe(409);
     expect(error.problem.products.map((product) => product.id)).toEqual([beef.id]);
+  });
+
+  // Customization: the extras of the burgers (put back at the end) and a product with a group of ingredients
+  it('changes the extras of the burgers and creates a product with a group of ingredients', async () => {
+    await startSession('admin@kombo.com', 'admin');
+    const ingredients = await getIngredients();
+    const caramel = ingredients.find((ingredient) => ingredient.name === 'Sirope de caramelo');
+    const strawberry = ingredients.find((ingredient) => ingredient.name === 'Sirope de fresa');
+    const cheddar = ingredients.find((ingredient) => ingredient.name === 'Queso cheddar');
+    const sampleExtras = await getExtras('Burgers');
+
+    try {
+      const extras = await replaceExtras('Burgers', [{ ingredientId: cheddar.id, quantity: 1, price: 0.9, maxUnits: 1 }]);
+      expect(extras.map((extra) => extra.name)).toEqual(['Queso cheddar']);
+      expect((await getExtras('Burgers')).map((extra) => extra.maxUnits)).toEqual([1]);
+      // The desserts have no extras: they are customized with their groups of ingredients
+      expect((await replaceExtras('Desserts', []).catch((error) => error)).status).toBe(400);
+
+      const product = await createProduct({
+        name: `Helado test ${Date.now()}`,
+        price: 3,
+        description: '',
+        category: 'Desserts',
+        ingredients: [],
+        ingredientGroups: [
+          {
+            name: 'Sirope',
+            includedUnits: 1,
+            maxUnits: 2,
+            extraPrice: 0.5,
+            quantity: 30,
+            optionIds: [caramel.id, strawberry.id],
+            defaultIngredientId: strawberry.id,
+          },
+        ],
+      });
+      created.push(product);
+      const detail = await getProduct(product.id);
+      expect(detail.customizable).toBe(true);
+      expect(detail.ingredientGroups[0].defaultIngredient.name).toBe('Sirope de fresa');
+      expect(detail.extras).toEqual([]);
+    } finally {
+      await replaceExtras('Burgers', sampleExtras);
+    }
   });
 
   it('is only for the administrator', async () => {

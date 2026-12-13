@@ -10,6 +10,7 @@ import java.util.Set;
 import org.springframework.stereotype.Service;
 
 import es.urjc.kombo.dto.ChoiceGroupRequestDTO;
+import es.urjc.kombo.dto.CustomizationRequestDTO;
 import es.urjc.kombo.dto.OrderLineChoiceRequestDTO;
 import es.urjc.kombo.model.ChoiceGroup;
 import es.urjc.kombo.model.Combo;
@@ -29,9 +30,11 @@ public class ChoiceGroupService {
 
 
     private final ProductRepository productRepository;
+    private final CustomizationService customizationService;
 
-    public ChoiceGroupService(ProductRepository productRepository) {
+    public ChoiceGroupService(ProductRepository productRepository, CustomizationService customizationService) {
         this.productRepository = productRepository;
+        this.customizationService = customizationService;
     }
 
     // The options of a slot at this moment, sorted by name: the active drinks (also the ones created after the
@@ -126,41 +129,51 @@ public class ChoiceGroupService {
 
     private List<OrderLineChoice> resolveGroup(Combo combo, ChoiceGroup group, List<OrderLineChoiceRequestDTO> sent,
             boolean repair, List<String> warnings) {
-        List<Long> chosenIds = sent.stream()
+        List<OrderLineChoiceRequestDTO> chosen = sent.stream()
                 .filter(choice -> group.getId().equals(choice.groupId()))
-                .map(OrderLineChoiceRequestDTO::productId)
                 .toList();
-        if (chosenIds.isEmpty()) {
-            return defaults(group);
+        if (chosen.isEmpty()) {
+            return defaults(group, repair, warnings);
         }
-        if (chosenIds.size() != group.getNumberOfChoices()) {
+        if (chosen.size() != group.getNumberOfChoices()) {
             reject(repair, "choices: slot '" + group.getName() + "' of product " + combo.getId() + " needs exactly "
                     + group.getNumberOfChoices() + " choices");
             warnings.add("En «" + combo.getName() + "» se ha puesto la opción predeterminada de «" + group.getName()
                     + "».");
-            return defaults(group);
+            return defaults(group, repair, warnings);
         }
         List<Product> options = optionsOf(group);
         List<OrderLineChoice> choices = new ArrayList<>();
-        for (Long id : chosenIds) {
+        for (OrderLineChoiceRequestDTO choice : chosen) {
+            Long id = choice.productId();
             Optional<Product> option = options.stream().filter(product -> product.getId().equals(id)).findFirst();
             if (option.isEmpty()) {
                 reject(repair, "choices: product " + id + " is not an option of slot '" + group.getName() + "'");
                 warnings.add("Una elección de «" + group.getName() + "» en «" + combo.getName() + "» ya no está "
                         + "disponible: se ha cambiado por «" + group.getDefaultProduct().getName() + "».");
             }
-            choices.add(new OrderLineChoice(group, option.orElse(group.getDefaultProduct())));
+            // The chosen product with its changes; a replaced one gets no changes
+            choices.add(choiceOf(group, option.orElse(group.getDefaultProduct()),
+                    option.isPresent() ? choice.customization() : null, repair, warnings));
         }
         choices.sort(Comparator.comparing(OrderLineChoice::getProductName));
         return choices;
     }
 
-    private static List<OrderLineChoice> defaults(ChoiceGroup group) {
+    private List<OrderLineChoice> defaults(ChoiceGroup group, boolean repair, List<String> warnings) {
         List<OrderLineChoice> choices = new ArrayList<>();
         for (int i = 0; i < group.getNumberOfChoices(); i++) {
-            choices.add(new OrderLineChoice(group, group.getDefaultProduct()));
+            choices.add(choiceOf(group, group.getDefaultProduct(), null, repair, warnings));
         }
         return choices;
+    }
+
+    // A product chosen in a slot with the changes of the customer (CustomizationService)
+    private OrderLineChoice choiceOf(ChoiceGroup group, Product product, CustomizationRequestDTO customization,
+            boolean repair, List<String> warnings) {
+        CustomizationService.Customization changes = customizationService.resolve(product, customization, repair,
+                warnings);
+        return new OrderLineChoice(group, product, changes.changes(), changes.supplement());
     }
 
     private static void reject(boolean repair, String message) {

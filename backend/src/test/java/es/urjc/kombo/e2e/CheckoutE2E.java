@@ -17,11 +17,12 @@ class CheckoutE2E extends E2ETestSupport {
 
     @Test
     void anAnonymousUserOrdersAHomeDeliveryPaidByCard() {
-        // Two classic burgers (8,50 € each) in the cart
+        // Two classic burgers (8,50 € each) in the cart, from the customization window without changes
         driver.get(BASE_URL);
         click(By.linkText("Hamburguesa clásica"));
-        click(By.xpath("//button[normalize-space()='Añadir al carrito +']"));
-        click(By.xpath("//button[normalize-space()='Añadir al carrito +']"));
+        click(By.xpath("//button[normalize-space()='Elegir y añadir al carrito']"));
+        click(By.cssSelector("div[role='dialog'] [aria-label='Añadir una unidad']"));
+        click(By.xpath("//div[@role='dialog']//button[starts-with(normalize-space(), 'Añadir al carrito')]"));
         wait.until(ExpectedConditions.textToBe(CART_COUNT, "2"));
 
         // Cart: only the subtotal, because the delivery type is chosen in the checkout

@@ -17,6 +17,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Unit, integration and system tests of the slots, the prices, the quotes and the new screens, and Postman requests for them.
 - Search in the menu: `search` parameter of `GET /api/v1/products` (the active products whose name contains the text, ignoring upper case and accents, combined with `category`), and a search box on the right of the categories of the home page that shows the products while the user writes. On small screens the categories collapse into a *Categorías* drop-down menu next to the search box.
 
+- Product customization: the customer removes any ingredient of a burger (`Product.CUSTOMIZABLE_CATEGORIES`), adds the extras of the burgers (`CategoryExtra`: price of each unit and most units, set by the administrator in *Ajustes* with `GET` and `PUT /api/v1/admin/extras`) and chooses the ingredients of the groups of any product (`IngredientGroup`, for example the syrup of *Sundae de chocolate*: units included in the price, price of each one more and most units, set in the product form). The products of a kombo can be customized too (*Personalizar*).
+- `customization` in the lines of the orders and quotes (and in each product chosen in a kombo), checked by `CustomizationService` (400 in an order, repaired with a warning in a quote); the order lines keep the changes (`IngredientChange`) and the supplement they add (`customizationSupplement`), and the changes are part of the key of the line. The cart, the checkout, the history, the order detail and the dashboard show them (*sin lechuga, extra de bacon ×2*).
+- Sample data: the syrups of caramel and strawberry, the syrup of the sundae as a group and the extras of the burgers (bacon, cheddar and beef).
+- Unit, integration and system tests of the customization, and Postman requests for it.
+
 ### Changed
 
 - The Docker build uses an image with Maven preinstalled, avoiding a separate Maven Wrapper distribution download during CI.
@@ -25,7 +30,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - The cart is no longer kept between sessions: it is kept in `sessionStorage` (emptied when the browser is closed) instead of `localStorage`, and it is emptied when the user logs out or another user logs in (an anonymous user who logs in keeps it).
 - The cart identifies each line by product, size and choices (`key`); carts saved before keep loading. *Repetir pedido* copies the size and choices, prices them again and warns about the replaced choices.
 - A kombo has no fixed products any more: it is only its groups, and the rule of at least 2 units counts their choices. The kombo form starts with the groups *Hamburguesa*, *Acompañamiento* and *Bebida*, and the window of a product in active kombos removes it from their groups.
-- The *Añadir* button of each card of the menu shows how many units of the product are in the cart (all its sizes and choices) instead of *Añadido*.
+- Once a product is in the cart, the *Añadir* button of its card in the menu becomes a counter (*− units +*) with the units in the cart (all its sizes and choices): *+* adds one more as *Añadir* does, and *−* removes one unit of the last line of that product that was added. It replaces the *Añadido* text.
 
 ### Fixed
 

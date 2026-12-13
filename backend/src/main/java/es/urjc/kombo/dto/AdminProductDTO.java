@@ -15,6 +15,7 @@ public record AdminProductDTO(
         boolean active,
         Long imageId,
         List<ProductIngredientDTO> ingredients,
-        List<ChoiceGroupDTO> choiceGroups
+        List<ChoiceGroupDTO> choiceGroups,
+        List<IngredientGroupDTO> ingredientGroups
 ) {
 }

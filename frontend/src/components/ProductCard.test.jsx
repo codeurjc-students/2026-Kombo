@@ -41,6 +41,66 @@ const OPEN_MENU_DETAIL = {
   ],
 };
 
+// A burger that can be customized: its ingredients can be removed and the extras of the burgers added
+const CUSTOM_BURGER = { id: 7, name: 'Hamburguesa doble', price: 9, category: 'Burgers', sizes: [], customizable: true };
+const CUSTOM_BURGER_DETAIL = {
+  ...CUSTOM_BURGER,
+  description: '',
+  combo: false,
+  choiceGroups: [],
+  ingredientsRemovable: true,
+  ingredients: [
+    { id: 31, name: 'Cebolla', unit: 'g', quantity: 20 },
+    { id: 32, name: 'Pan', unit: 'unidades', quantity: 1 },
+  ],
+  extras: [{ ingredientId: 30, name: 'Bacon', unit: 'lonchas', quantity: 1, price: 1, maxUnits: 2 }],
+  ingredientGroups: [],
+};
+// An ice cream with its syrup to choose: 1 included and up to 3
+const SUNDAE = { id: 8, name: 'Sundae', price: 3.5, category: 'Desserts', sizes: [], customizable: true };
+const SUNDAE_DETAIL = {
+  ...SUNDAE,
+  description: '',
+  combo: false,
+  choiceGroups: [],
+  ingredientsRemovable: false,
+  ingredients: [],
+  extras: [],
+  ingredientGroups: [
+    {
+      id: 40,
+      name: 'Sirope',
+      includedUnits: 1,
+      maxUnits: 3,
+      extraPrice: 0.5,
+      quantity: 30,
+      options: [
+        { id: 41, name: 'Sirope de caramelo' },
+        { id: 42, name: 'Sirope de chocolate' },
+      ],
+      defaultIngredient: { id: 42, name: 'Sirope de chocolate' },
+    },
+  ],
+};
+// A kombo whose burger (a group of one product) can be customized
+const CUSTOM_MENU = { id: 12, name: 'Kombo doble', price: 12, category: 'Combos', sizes: ['SMALL'], customizable: true };
+const CUSTOM_MENU_DETAIL = {
+  ...CUSTOM_MENU,
+  description: '',
+  combo: true,
+  ingredients: [],
+  choiceGroups: [
+    {
+      id: 20,
+      name: 'Hamburguesa',
+      numberOfChoices: 1,
+      allDrinks: false,
+      options: [CUSTOM_BURGER, BURGER],
+      defaultProduct: CUSTOM_BURGER,
+    },
+  ],
+};
+
 function card(name) {
   return within(screen.getByRole('heading', { name }).closest('article'));
 }
@@ -109,6 +169,80 @@ describe('ProductCard', () => {
     // The counter of the card counts the units of every size
     expect(card('Refresco de cola').getByRole('group', { name: 'Unidades de Refresco de cola en el carrito' }))
       .toHaveTextContent('1');
+  });
+
+  it('removes an ingredient of a burger and adds extras, up to their most units', async () => {
+    getProductPage.mockResolvedValue({ content: [CUSTOM_BURGER], page: { size: 10, number: 0, totalElements: 1, totalPages: 1 } });
+    getProduct.mockResolvedValue(CUSTOM_BURGER_DETAIL);
+    quoteLines.mockImplementation(fakeQuote({ 7: CUSTOM_BURGER }));
+    renderApp('/');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Añadir Hamburguesa doble al carrito' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    // Every ingredient at first: the customer unchecks the ones they do not want
+    expect(dialog.getByLabelText('Pan')).toBeChecked();
+    fireEvent.click(dialog.getByLabelText('Cebolla'));
+    fireEvent.click(dialog.getByRole('button', { name: 'Añadir Bacon' }));
+    fireEvent.click(dialog.getByRole('button', { name: 'Añadir Bacon' }));
+    expect(dialog.getByRole('group', { name: 'Unidades de Bacon' })).toHaveTextContent('2');
+    expect(dialog.getByRole('button', { name: 'Añadir Bacon' })).toBeDisabled();
+    fireEvent.click(dialog.getByRole('button', { name: /^Añadir al carrito/ }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(quoteLines).toHaveBeenLastCalledWith([
+      {
+        productId: 7,
+        quantity: 1,
+        size: null,
+        choices: [],
+        customization: { removedIngredientIds: [31], added: [{ groupId: null, ingredientId: 30, units: 2 }] },
+      },
+    ]);
+  });
+
+  it('chooses the syrup of an ice cream and how many, starting with the default one', async () => {
+    getProductPage.mockResolvedValue({ content: [SUNDAE], page: { size: 10, number: 0, totalElements: 1, totalPages: 1 } });
+    getProduct.mockResolvedValue(SUNDAE_DETAIL);
+    quoteLines.mockImplementation(fakeQuote({ 8: SUNDAE }));
+    renderApp('/');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Añadir Sundae al carrito' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(dialog.getByText(/Incluye 1\. Cada una de más: \+0,50.€\. Llevas 1 de 3 como máximo\./)).toBeInTheDocument();
+    expect(dialog.getByRole('group', { name: 'Unidades de Sirope de chocolate' })).toHaveTextContent('1');
+    fireEvent.click(dialog.getByRole('button', { name: 'Añadir Sirope de caramelo' }));
+    fireEvent.click(dialog.getByRole('button', { name: 'Añadir Sirope de caramelo' }));
+    // 3 of 3: no more syrup
+    expect(dialog.getByRole('button', { name: 'Añadir Sirope de chocolate' })).toBeDisabled();
+    fireEvent.click(dialog.getByRole('button', { name: /^Añadir al carrito/ }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(quoteLines.mock.lastCall[0][0].customization).toEqual({
+      removedIngredientIds: [],
+      added: [
+        { groupId: 40, ingredientId: 41, units: 2 },
+        { groupId: 40, ingredientId: 42, units: 1 },
+      ],
+    });
+  });
+
+  it('customizes the burger chosen in a kombo', async () => {
+    getProductPage.mockResolvedValue({ content: [CUSTOM_MENU], page: { size: 10, number: 0, totalElements: 1, totalPages: 1 } });
+    getProduct.mockImplementation((id) => Promise.resolve(id === 7 ? CUSTOM_BURGER_DETAIL : CUSTOM_MENU_DETAIL));
+    quoteLines.mockImplementation(fakeQuote({ 12: CUSTOM_MENU }));
+    renderApp('/');
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Añadir Kombo doble al carrito' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    fireEvent.click(dialog.getByRole('button', { name: 'Personalizar Hamburguesa doble' }));
+    fireEvent.click(await dialog.findByLabelText('Cebolla'));
+    fireEvent.click(dialog.getByRole('button', { name: /^Añadir al carrito/ }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(getProduct).toHaveBeenCalledWith(7);
+    expect(quoteLines.mock.lastCall[0][0].choices).toEqual([
+      { groupId: 20, productId: 7, customization: { removedIngredientIds: [31], added: [] } },
+    ]);
   });
 
   it('opens the detail of the product from the rest of the card', async () => {

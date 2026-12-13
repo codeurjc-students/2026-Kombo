@@ -15,17 +15,24 @@ import org.junit.jupiter.api.Test;
 import org.mapstruct.factory.Mappers;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import es.urjc.kombo.dto.AddedIngredientRequestDTO;
+import es.urjc.kombo.dto.CustomizationRequestDTO;
 import es.urjc.kombo.dto.OrderLineChoiceDTO;
 import es.urjc.kombo.dto.OrderLineChoiceRequestDTO;
+import es.urjc.kombo.dto.OrderLineDTO;
 import es.urjc.kombo.dto.OrderLineMapper;
 import es.urjc.kombo.dto.OrderLineRequestDTO;
 import es.urjc.kombo.dto.ProductMapper;
 import es.urjc.kombo.dto.QuoteDTO;
-import es.urjc.kombo.dto.OrderLineDTO;
 import es.urjc.kombo.dto.QuoteRequestDTO;
+import es.urjc.kombo.model.CategoryExtra;
+import es.urjc.kombo.model.Ingredient;
+import es.urjc.kombo.model.IngredientChange;
 import es.urjc.kombo.model.OrderLine;
 import es.urjc.kombo.model.Product;
 import es.urjc.kombo.model.Settings;
+import es.urjc.kombo.repository.CategoryExtraRepository;
+import es.urjc.kombo.repository.IngredientRepository;
 import es.urjc.kombo.repository.ProductRepository;
 
 // Prices of the lines (base price + size supplement), sizes, identity of the lines of the cart and quotes, with the
@@ -34,6 +41,7 @@ class PricingServiceTest {
 
     private final ProductRepository productRepository = mock(ProductRepository.class);
     private final SettingsService settingsService = mock(SettingsService.class);
+    private final CategoryExtraRepository categoryExtraRepository = mock(CategoryExtraRepository.class);
     private final TestProducts products = new TestProducts();
     private final Settings settings = new Settings();
     private final List<String> warnings = new ArrayList<>();
@@ -45,8 +53,11 @@ class PricingServiceTest {
         OrderLineMapper orderLineMapper = Mappers.getMapper(OrderLineMapper.class);
         // The generated mapper receives the product mapper by injection in the application
         ReflectionTestUtils.setField(orderLineMapper, "productMapper", productMapper);
-        pricingService = new PricingService(productRepository, new ChoiceGroupService(productRepository),
-                settingsService, orderLineMapper);
+        CustomizationService customizationService = new CustomizationService(categoryExtraRepository,
+                mock(IngredientRepository.class), productMapper);
+        pricingService = new PricingService(productRepository,
+                new ChoiceGroupService(productRepository, customizationService), settingsService, orderLineMapper,
+                customizationService);
         when(settingsService.findSettings()).thenReturn(settings);
         for (Product product : List.of(products.beef, products.chicken, products.cola, products.water, products.fries,
                 products.openCombo, products.fixedCombo)) {
@@ -120,6 +131,31 @@ class PricingServiceTest {
                 .isNotEqualTo(defaults.getKey())
                 .isNotEqualTo(large.getKey());
         assertThat(price(new OrderLineRequestDTO(1L, 1)).getKey()).isEqualTo("1||");
+    }
+
+    // The changes of the customer add their supplement to the unit price and make a different line in the cart,
+    // also in the products of a kombo
+    @Test
+    void theChangesOfTheCustomerAreAddedToThePriceAndToTheKey() {
+        Ingredient bacon = TestProducts.withId(new Ingredient("Bacon", "lonchas", 10, 2), 30);
+        when(categoryExtraRepository.findByCategoryOrderByIngredientName("Burgers"))
+                .thenReturn(List.of(new CategoryExtra("Burgers", bacon, 1, new BigDecimal("1.00"), 2)));
+        CustomizationRequestDTO twoBacon = new CustomizationRequestDTO(null,
+                List.of(new AddedIngredientRequestDTO(null, 30L, 2)));
+
+        OrderLine burger = price(new OrderLineRequestDTO(1L, 1, null, null, twoBacon));
+        assertThat(burger.getUnitPrice()).isEqualByComparingTo("10.50");
+        assertThat(burger.getCustomizationSupplement()).isEqualByComparingTo("2.00");
+        assertThat(burger.getKey()).isEqualTo("1||[+30x2]")
+                .isNotEqualTo(price(new OrderLineRequestDTO(1L, 1)).getKey());
+
+        // The beef of an open kombo with one bacon: 10,50 € + 1,00 €
+        OrderLine kombo = price(new OrderLineRequestDTO(20L, 1, null, List.of(new OrderLineChoiceRequestDTO(10L, 1L,
+                new CustomizationRequestDTO(null, List.of(new AddedIngredientRequestDTO(null, 30L, 1)))))));
+        assertThat(kombo.getUnitPrice()).isEqualByComparingTo("11.50");
+        assertThat(kombo.getChoices().get(0).getChanges()).extracting(IngredientChange::getIngredientName)
+                .containsExactly("Bacon");
+        assertThat(kombo.getKey()).isEqualTo("20|SMALL|10:1[+30x1],11:3");
     }
 
     @Test

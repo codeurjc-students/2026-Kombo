@@ -10,16 +10,23 @@ import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mapstruct.factory.Mappers;
 
 import es.urjc.kombo.dto.OrderLineChoiceRequestDTO;
+import es.urjc.kombo.dto.ProductMapper;
 import es.urjc.kombo.model.OrderLineChoice;
+import es.urjc.kombo.repository.CategoryExtraRepository;
+import es.urjc.kombo.repository.IngredientRepository;
 import es.urjc.kombo.repository.ProductRepository;
 
 // Options of the slots of an open kombo and the products chosen by the customer, with the repository mocked
 class ChoiceGroupServiceTest {
 
     private final ProductRepository productRepository = mock(ProductRepository.class);
-    private final ChoiceGroupService service = new ChoiceGroupService(productRepository);
+    private final CategoryExtraRepository categoryExtraRepository = mock(CategoryExtraRepository.class);
+    private final ChoiceGroupService service = new ChoiceGroupService(productRepository,
+            new CustomizationService(categoryExtraRepository, mock(IngredientRepository.class),
+                    Mappers.getMapper(ProductMapper.class)));
     private final TestProducts products = new TestProducts();
     private final List<String> warnings = new ArrayList<>();
 

@@ -46,6 +46,16 @@ public class OrderLine {
     @OrderBy("id")
     private List<OrderLineChoice> choices = new ArrayList<>();
 
+    // Changes of the customer in the product (empty for a kombo: its products have their own changes)
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "order_line_id")
+    @OrderBy("id")
+    private List<IngredientChange> changes = new ArrayList<>();
+
+    // What the changes add to the unit price: the ones of the product and the ones of the products of a kombo (null
+    // for the orders placed before the customization existed). The unit price already includes it.
+    private BigDecimal customizationSupplement;
+
     protected OrderLine() {
     }
 
@@ -54,30 +64,43 @@ public class OrderLine {
         this(product, quantity, null, null, List.of());
     }
 
-    // The supplement is calculated by PricingService (once for each unit, also for a kombo)
+    // A line without changes
     public OrderLine(Product product, int quantity, Product.Size size, BigDecimal sizeSupplement,
             List<OrderLineChoice> choices) {
+        this(product, quantity, size, sizeSupplement, choices, List.of(), BigDecimal.ZERO);
+    }
+
+    // The supplements are calculated by PricingService (the size once for each unit, also for a kombo) and
+    // CustomizationService (changesSupplement: the changes of the product; the products of a kombo bring theirs)
+    public OrderLine(Product product, int quantity, Product.Size size, BigDecimal sizeSupplement,
+            List<OrderLineChoice> choices, List<IngredientChange> changes, BigDecimal changesSupplement) {
         this.product = product;
         this.productName = product.getName();
         this.quantity = quantity;
         this.size = size;
         this.sizeSupplement = sizeSupplement;
-        this.unitPrice = sizeSupplement == null ? product.getPrice() : product.getPrice().add(sizeSupplement);
         this.choices.addAll(choices);
+        this.changes.addAll(changes);
+        this.customizationSupplement = choices.stream().map(OrderLineChoice::getCustomizationSupplement)
+                .reduce(changesSupplement, BigDecimal::add);
+        BigDecimal price = sizeSupplement == null ? product.getPrice() : product.getPrice().add(sizeSupplement);
+        this.unitPrice = price.add(customizationSupplement);
     }
 
     public BigDecimal getSubtotal() {
         return unitPrice.multiply(BigDecimal.valueOf(quantity));
     }
 
-    // Identity of the line in the cart: the product, the size and the chosen products sorted. Two equal kombos with
-    // different choices (or sizes) are two lines; the same product with the same size and choices is one line.
+    // Identity of the line in the cart: the product, the size, the chosen products and the changes sorted. Two equal
+    // kombos with different choices (or sizes, or changes) are two lines; the same product with the same size, choices
+    // and changes is one line.
     public String getKey() {
         String chosen = choices.stream()
-                .map(choice -> choice.getGroupId() + ":" + choice.getProduct().getId())
+                .map(OrderLineChoice::getKey)
                 .sorted()
                 .collect(Collectors.joining(","));
-        return product.getId() + "|" + (size == null ? "" : size.name()) + "|" + chosen;
+        return product.getId() + "|" + (size == null ? "" : size.name()) + "|" + chosen
+                + IngredientChange.keyOf(changes);
     }
     
 
@@ -105,5 +128,11 @@ public class OrderLine {
     }
     public List<OrderLineChoice> getChoices() {
         return Collections.unmodifiableList(choices);
+    }
+    public List<IngredientChange> getChanges() {
+        return Collections.unmodifiableList(changes);
+    }
+    public BigDecimal getCustomizationSupplement() {
+        return customizationSupplement;
     }
 }

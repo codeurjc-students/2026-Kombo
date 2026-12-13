@@ -378,6 +378,57 @@ class OrderApiIT {
                 .body("content.lines.flatten().find { it.productName == 'Kombo clásico' }.choices", empty());
     }
 
+    // Customization
+
+    // A burger without lettuce and with 2 bacon: the server keeps the changes and adds the price of the extras
+    @Test
+    void anOrderKeepsTheChangesOfTheCustomerAndThePriceOfTheExtras() {
+        int burger = productId("Hamburguesa clásica");
+        Response detail = given().when().get("/api/v1/products/{id}", burger);
+        int lettuce = detail.path("ingredients.find { it.name == 'Lechuga' }.id");
+        int bacon = detail.path("extras.find { it.name == 'Bacon' }.ingredientId");
+        BigDecimal baconPrice = new BigDecimal(detail.path("extras.find { it.name == 'Bacon' }.price").toString());
+        String line = """
+                {"productId":%d,"quantity":1,"customization":{"removedIngredientIds":[%d],
+                 "added":[{"groupId":null,"ingredientId":%d,"units":2}]}}
+                """.formatted(burger, lettuce, bacon);
+
+        Response response = given().contentType(ContentType.JSON).body(orderWithLines(line))
+                .when().post("/api/v1/orders");
+
+        response.then().statusCode(201)
+                .body("lines[0].key", equalTo(burger + "||[+" + bacon + "x2,-" + lettuce + "]"))
+                .body("lines[0].changes.kind", contains("REMOVED", "EXTRA"))
+                .body("lines[0].changes.ingredientName", contains("Lechuga", "Bacon"))
+                .body("lines[0].changes.units", contains(0, 2));
+        assertThat(new BigDecimal(response.path("lines[0].unitPrice").toString()))
+                .isEqualByComparingTo(new BigDecimal("8.50").add(baconPrice.multiply(BigDecimal.valueOf(2))));
+        assertThat(new BigDecimal(response.path("lines[0].customizationSupplement").toString()))
+                .isEqualByComparingTo(baconPrice.multiply(BigDecimal.valueOf(2)));
+    }
+
+    @Test
+    void aChangeThatTheProductDoesNotAllowReturns400() {
+        int burger = productId("Hamburguesa clásica");
+        int bacon = given().when().get("/api/v1/products/{id}", burger)
+                .then().extract().path("extras.find { it.name == 'Bacon' }.ingredientId");
+        String water = """
+                {"productId":%d,"quantity":1,"customization":{"removedIngredientIds":[%d]}}
+                """.formatted(productId("Agua"), bacon);
+        String tooMuchBacon = """
+                {"productId":%d,"quantity":1,"customization":{"added":[{"ingredientId":%d,"units":9}]}}
+                """.formatted(burger, bacon);
+
+        given().contentType(ContentType.JSON).body(orderWithLines(water))
+                .when().post("/api/v1/orders")
+                .then().statusCode(400)
+                .body("detail", containsString("cannot be customized"));
+        given().contentType(ContentType.JSON).body(orderWithLines(tooMuchBacon))
+                .when().post("/api/v1/orders")
+                .then().statusCode(400)
+                .body("detail", containsString("is not an extra"));
+    }
+
     // The sample open kombo "Kombo a tu gusto": its id, price and the ids of its two slots
     private record OpenKombo(int id, BigDecimal price, int burgerGroup, int drinkGroup) {
 
