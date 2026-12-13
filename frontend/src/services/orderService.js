@@ -1,3 +1,4 @@
+import { changesRequest } from '../utils/customization';
 import { apiFetch } from './httpClient';
 
 const ORDERS_PATH = '/api/v1/orders';
@@ -54,14 +55,27 @@ export function getMyOrders({ page = 0, size = 4 } = {}) {
 }
 
 // A line of the cart, of a past order or of the customization screen as the server receives it: the product, the
-// units, the size and the chosen products (never a price: the server calculates it)
+// units, the size, the chosen products and the changes of the customer (never a price: the server calculates it).
+// A line of the screen already has its customization; a line of the cart or of an order has its changes. Without
+// them, the customization is not sent (the server gives the product its default ingredients).
 export function lineRequest(line) {
   return {
     productId: line.product?.id ?? line.productId,
     quantity: line.quantity,
     size: line.size ?? null,
-    choices: (line.choices ?? []).map((choice) => ({ groupId: choice.groupId, productId: choice.productId })),
+    choices: (line.choices ?? []).map((choice) => ({
+      groupId: choice.groupId,
+      productId: choice.productId,
+      ...withCustomization(choice),
+    })),
+    ...withCustomization(line),
   };
+}
+
+// { customization } of a line or a choice, or nothing when it has no customization or changes
+function withCustomization(item) {
+  const customization = item.customization ?? changesRequest(item.changes);
+  return customization ? { customization } : {};
 }
 
 // Turns the items of the cart into the lines of an order

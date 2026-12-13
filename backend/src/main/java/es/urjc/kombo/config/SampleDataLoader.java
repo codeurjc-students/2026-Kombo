@@ -21,16 +21,19 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import es.urjc.kombo.model.CategoryExtra;
 import es.urjc.kombo.model.ChoiceGroup;
 import es.urjc.kombo.model.Combo;
 import es.urjc.kombo.model.Image;
 import es.urjc.kombo.model.Ingredient;
+import es.urjc.kombo.model.IngredientGroup;
 import es.urjc.kombo.model.Order;
 import es.urjc.kombo.model.OrderLine;
 import es.urjc.kombo.model.OrderLineChoice;
 import es.urjc.kombo.model.Product;
 import es.urjc.kombo.model.Settings;
 import es.urjc.kombo.model.User;
+import es.urjc.kombo.repository.CategoryExtraRepository;
 import es.urjc.kombo.repository.IngredientRepository;
 import es.urjc.kombo.repository.OrderRepository;
 import es.urjc.kombo.repository.ProductRepository;
@@ -64,23 +67,27 @@ public class SampleDataLoader implements CommandLineRunner {
     private static final String CHICKEN_BURGER = "chicken-burger";
     private static final String FRENCH_FRIES = "french-fries";
     private static final String OPEN_COMBO = "open-menu";
+    private static final String CHOCOLATE_SYRUP = "Sirope de chocolate";
 
     private final IngredientRepository ingredientRepository;
     private final ProductRepository productRepository;
     private final UserRepository userRepository;
     private final OrderRepository orderRepository;
     private final PasswordEncoder passwordEncoder;
+    private final CategoryExtraRepository categoryExtraRepository;
 
     private final Map<String, Ingredient> ingredients = new HashMap<>();
     private final Map<String, Product> products = new HashMap<>();
 
     public SampleDataLoader(IngredientRepository ingredientRepository, ProductRepository productRepository,
-            UserRepository userRepository, OrderRepository orderRepository, PasswordEncoder passwordEncoder) {
+            UserRepository userRepository, OrderRepository orderRepository, PasswordEncoder passwordEncoder,
+            CategoryExtraRepository categoryExtraRepository) {
         this.ingredientRepository = ingredientRepository;
         this.productRepository = productRepository;
         this.userRepository = userRepository;
         this.orderRepository = orderRepository;
         this.passwordEncoder = passwordEncoder;
+        this.categoryExtraRepository = categoryExtraRepository;
     }
 
     @Override
@@ -92,6 +99,7 @@ public class SampleDataLoader implements CommandLineRunner {
         }
         createIngredients();
         createProducts();
+        createExtras();
         createCombos();
         User customer = createUsers();
         createOrders(customer);
@@ -117,7 +125,9 @@ public class SampleDataLoader implements CommandLineRunner {
         saveIngredient(ORANGE_SODA, UNITS, 80, 20);
         saveIngredient("Botella de agua", UNITS, 100, 30);
         saveIngredient("Helado de vainilla", "g", 5000, 1000);
-        saveIngredient("Sirope de chocolate", "ml", 2000, 500);
+        saveIngredient(CHOCOLATE_SYRUP, "ml", 2000, 500);
+        saveIngredient("Sirope de caramelo", "ml", 2000, 500);
+        saveIngredient("Sirope de fresa", "ml", 2000, 500);
     }
 
     // Each product has a key in English, which is also the name of its picture in sample-images/.
@@ -141,7 +151,19 @@ public class SampleDataLoader implements CommandLineRunner {
                 Map.of(ORANGE_SODA, 1));
         saveProduct("water", "Agua", "1.50", "Botella de agua de 500 ml", DRINKS, Map.of("Botella de agua", 1));
         saveProduct("chocolate-sundae", "Sundae de chocolate", "3.50", "Helado de vainilla con sirope de chocolate",
-                "Desserts", Map.of("Helado de vainilla", 150, "Sirope de chocolate", 30));
+                "Desserts", Map.of("Helado de vainilla", 150));
+        // The syrup is chosen: 1 included (chocolate by default) and up to 3, each one more for 0,50 €
+        products.get("chocolate-sundae").addIngredientGroup(new IngredientGroup("Sirope", 1, 3,
+                new BigDecimal("0.50"), 30, List.of(ingredients.get(CHOCOLATE_SYRUP),
+                        ingredients.get("Sirope de caramelo"), ingredients.get("Sirope de fresa")),
+                ingredients.get(CHOCOLATE_SYRUP)));
+    }
+
+    // Extras that can be added to every burger: ingredient, quantity of each unit, price and most units
+    private void createExtras() {
+        saveExtra("Burgers", "Bacon", 1, "1.00", 2);
+        saveExtra("Burgers", CHEDDAR, 1, "0.80", 3);
+        saveExtra("Burgers", BEEF, 1, "2.50", 2);
     }
 
     // Every kombo is made of slots (choice groups). A slot with a single option works as a fixed product; the
@@ -236,6 +258,11 @@ public class SampleDataLoader implements CommandLineRunner {
 
     private void saveIngredient(String name, String unit, int stock, int alertLimit) {
         ingredients.put(name, ingredientRepository.save(new Ingredient(name, unit, stock, alertLimit)));
+    }
+
+    private void saveExtra(String category, String ingredient, int quantity, String price, int maxUnits) {
+        categoryExtraRepository.save(new CategoryExtra(category, ingredients.get(ingredient), quantity,
+                new BigDecimal(price), maxUnits));
     }
 
     private void saveProduct(String key, String name, String price, String description, String category,

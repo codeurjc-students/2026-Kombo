@@ -70,7 +70,7 @@ gantt
     Search engine and filters                  :done, f4c, 2026-12-12, 1d
     Fixes of kombo deactivation and cart counter :done, f4q, 2026-12-12, 1d
     Reliable Maven setup in Docker build        :done, f4s, 2026-12-12, 1d
-    Product customisation                       :f4d, 2026-12-11, 1d
+    Product customisation                       :done, f4d, 2026-12-13, 1d
     Ingredient inventory management             :f4e, 2026-12-12, 1d
     Inventory view for employees               :f4f, 2026-12-13, 1d
     PDF order ticket                            :f4g, 2026-12-13, 2d

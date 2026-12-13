@@ -135,3 +135,58 @@ describe('quoteLines with the real REST API', () => {
     expect(quote.warnings).toHaveLength(1);
   });
 });
+
+// The customization of a burger with the real REST API: the server checks the changes and adds the price of the
+// extras. Nothing is saved.
+describe('Customization of the products with the real REST API', () => {
+  beforeEach(() => {
+    vi.stubEnv('VITE_API_URL', process.env.KOMBO_BACKEND_URL ?? 'https://localhost');
+  });
+
+  it('prices a burger without an ingredient and with extras, and keeps the changes in the line', async () => {
+    const page = await getProductPage({ category: 'Burgers', size: 20 });
+    const burger = await getProduct(page.content.find((product) => product.name === 'Hamburguesa clásica').id);
+    const lettuce = burger.ingredients.find((ingredient) => ingredient.name === 'Lechuga');
+    const bacon = burger.extras.find((extra) => extra.name === 'Bacon');
+
+    const quote = await quoteLines([
+      {
+        productId: burger.id,
+        quantity: 1,
+        size: null,
+        choices: [],
+        customization: {
+          removedIngredientIds: [lettuce.id],
+          added: [{ groupId: null, ingredientId: bacon.ingredientId, units: 2 }],
+        },
+      },
+    ]);
+
+    const [line] = quote.lines;
+    expect(line.unitPrice).toBeCloseTo(Number(burger.price) + 2 * Number(bacon.price));
+    expect(line.changes.map((change) => [change.kind, change.ingredientName])).toEqual([
+      ['REMOVED', 'Lechuga'],
+      ['EXTRA', 'Bacon'],
+    ]);
+    // The line of the cart sends its changes again and gets the same price
+    const again = await quoteLines([{ ...line, product: { id: burger.id } }]);
+    expect(again.lines[0].key).toBe(line.key);
+    expect(again.lines[0].unitPrice).toBe(line.unitPrice);
+  });
+
+  it('rejects an order with a change that the product does not allow', async () => {
+    const page = await getProductPage({ category: 'Drinks', size: 20 });
+    const water = page.content.find((product) => product.name === 'Agua');
+
+    const error = await createOrder({
+      lines: [{ productId: water.id, quantity: 1, customization: { removedIngredientIds: [1], added: [] } }],
+      deliveryType: 'TAKE_AWAY',
+      paymentMethod: 'CARD',
+      customerName: 'Ana',
+      customerEmail: 'ana@example.com',
+    }).catch((err) => err);
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.status).toBe(400);
+  });
+});

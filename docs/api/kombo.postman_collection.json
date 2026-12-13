@@ -886,6 +886,157 @@
             "description": "Every ingredient sorted by name, to choose the ingredients of a product."
           },
           "response": []
+        },
+        {
+          "name": "Get the extras of a category (administrator)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/extras?category=Burgers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "extras"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "Burgers"
+                }
+              ]
+            },
+            "description": "Paginated extras of a customizable category (only Burgers): the ingredients that the customer can add to every burger, with the price of each unit, the most units and the quantity of the ingredient that each unit uses."
+          },
+          "response": []
+        },
+        {
+          "name": "Change the extras of a category (administrator)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"ingredientId\": 5,\n    \"quantity\": 1,\n    \"price\": 1.0,\n    \"maxUnits\": 2\n  },\n  {\n    \"ingredientId\": 4,\n    \"quantity\": 1,\n    \"price\": 0.8,\n    \"maxUnits\": 3\n  },\n  {\n    \"ingredientId\": 2,\n    \"quantity\": 1,\n    \"price\": 2.5,\n    \"maxUnits\": 2\n  }\n]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/extras/Burgers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "extras",
+                "Burgers"
+              ]
+            },
+            "description": "Replaces every extra of the burgers (an empty list removes them): here the bacon, the cheddar and the beef of the sample data (ingredients 5, 4 and 2). Each ingredient once and it must exist: 400 otherwise."
+          },
+          "response": []
+        },
+        {
+          "name": "Change the extras of a category that is not customizable (400)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "[]",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/extras/Desserts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "extras",
+                "Desserts"
+              ]
+            },
+            "description": "Only the burgers have extras (the desserts are customized with their groups of ingredients): 400 in ProblemDetail format."
+          },
+          "response": []
+        },
+        {
+          "name": "Create a product with a group of ingredients (administrator)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Helado de fresa\",\n  \"price\": 3.2,\n  \"description\": \"\",\n  \"category\": \"Desserts\",\n  \"ingredients\": [\n    {\n      \"ingredientId\": 14,\n      \"quantity\": 150\n    }\n  ],\n  \"ingredientGroups\": [\n    {\n      \"name\": \"Sirope\",\n      \"includedUnits\": 1,\n      \"maxUnits\": 3,\n      \"extraPrice\": 0.5,\n      \"quantity\": 30,\n      \"optionIds\": [\n        15,\n        16,\n        17\n      ],\n      \"defaultIngredientId\": 17\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "products"
+              ]
+            },
+            "description": "A product with a group of ingredients to choose (for example the syrup of an ice cream): includedUnits units are included in the price, each unit above them adds extraPrice, up to maxUnits in total; quantity is what each unit uses of its ingredient. The default ingredient must be one of the options."
+          },
+          "response": []
         }
       ]
     },
@@ -2169,6 +2320,120 @@
               ]
             },
             "description": "A customer cancels one of their orders while it is in preparation or ready. A paid order that is already ready keeps the cancellation fee of the settings (cancellationFee); otherwise nothing is kept. Log in as customer@kombo.com first. 403 for the orders of other users or any other change, 409 for other statuses."
+          },
+          "response": []
+        },
+        {
+          "name": "Get the prices of a customized cart",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lines\": [\n    {\n      \"productId\": 1,\n      \"quantity\": 1,\n      \"customization\": {\n        \"removedIngredientIds\": [\n          6\n        ],\n        \"added\": [\n          {\n            \"groupId\": null,\n            \"ingredientId\": 5,\n            \"units\": 2\n          }\n        ]\n      }\n    },\n    {\n      \"productId\": 9,\n      \"quantity\": 1,\n      \"customization\": {\n        \"removedIngredientIds\": [],\n        \"added\": [\n          {\n            \"groupId\": 1,\n            \"ingredientId\": 17,\n            \"units\": 2\n          }\n        ]\n      }\n    },\n    {\n      \"productId\": {{comboId}},\n      \"quantity\": 1,\n      \"choices\": [\n        {\n          \"groupId\": 1,\n          \"productId\": 1,\n          \"customization\": {\n            \"removedIngredientIds\": [\n              7\n            ],\n            \"added\": []\n          }\n        }\n      ]\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/quotes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "quotes"
+              ]
+            },
+            "description": "Public. The changes of the customer in each product: removedIngredientIds (ingredients of the product, only for the burgers) and added (an extra of its category with groupId null, or an ingredient chosen in one of its groups with its groupId), each with its units. Here a classic burger without lettuce and with 2 bacon, an ice cream with 2 strawberry syrups (1 included) and the burger of a kombo without tomato. Each line comes back with its changes, customizationSupplement and the unit price with it; the key of the line includes the changes. A line without customization gets the default ingredients of its groups."
+          },
+          "response": []
+        },
+        {
+          "name": "Place an order with a customized burger",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lines\": [\n    {\n      \"productId\": 1,\n      \"quantity\": 1,\n      \"customization\": {\n        \"removedIngredientIds\": [\n          6\n        ],\n        \"added\": [\n          {\n            \"groupId\": null,\n            \"ingredientId\": 5,\n            \"units\": 2\n          }\n        ]\n      }\n    }\n  ],\n  \"deliveryType\": \"TAKE_AWAY\",\n  \"paymentMethod\": \"CARD\",\n  \"customerName\": \"Ana Martín\",\n  \"customerEmail\": \"ana@example.com\",\n  \"customerPhone\": \"600123456\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ]
+            },
+            "description": "The order keeps the changes of each line and the price of the extras, calculated by the server."
+          },
+          "response": []
+        },
+        {
+          "name": "Place an order with a change that the product does not allow (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"lines\": [\n    {\n      \"productId\": 8,\n      \"quantity\": 1,\n      \"customization\": {\n        \"removedIngredientIds\": [\n          13\n        ]\n      }\n    }\n  ],\n  \"deliveryType\": \"TAKE_AWAY\",\n  \"paymentMethod\": \"CARD\",\n  \"customerName\": \"Ana Martín\",\n  \"customerEmail\": \"ana@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders"
+              ]
+            },
+            "description": "Water cannot be customized: 400 in ProblemDetail format. A wrong extra, too many units or an ingredient that is not an option of a group are 400 too (in a quote they are left out with a warning)."
           },
           "response": []
         }

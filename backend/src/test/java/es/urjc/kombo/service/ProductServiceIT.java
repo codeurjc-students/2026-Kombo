@@ -23,8 +23,12 @@ import es.urjc.kombo.dto.AdminProductDTO;
 import es.urjc.kombo.dto.ChoiceGroupDTO;
 import es.urjc.kombo.dto.ChoiceGroupRequestDTO;
 import es.urjc.kombo.dto.ComboRequestDTO;
+import es.urjc.kombo.dto.ExtraDTO;
+import es.urjc.kombo.dto.ExtraRequestDTO;
 import es.urjc.kombo.dto.ImageFileDTO;
+import es.urjc.kombo.dto.IngredientGroupRequestDTO;
 import es.urjc.kombo.dto.IngredientQuantityDTO;
+import es.urjc.kombo.dto.IngredientReferenceDTO;
 import es.urjc.kombo.dto.ProductDTO;
 import es.urjc.kombo.dto.ProductDetailDTO;
 import es.urjc.kombo.dto.ProductIngredientDTO;
@@ -35,6 +39,7 @@ import es.urjc.kombo.model.Combo;
 import es.urjc.kombo.model.Image;
 import es.urjc.kombo.model.Ingredient;
 import es.urjc.kombo.model.Product;
+import es.urjc.kombo.repository.CategoryExtraRepository;
 import es.urjc.kombo.repository.ComboRepository;
 import es.urjc.kombo.repository.IngredientRepository;
 import es.urjc.kombo.repository.ProductRepository;
@@ -56,6 +61,12 @@ class ProductServiceIT {
     @Autowired
     private IngredientRepository ingredientRepository;
 
+    @Autowired
+    private CustomizationService customizationService;
+
+    @Autowired
+    private CategoryExtraRepository categoryExtraRepository;
+
     private static final byte[] IMAGE_CONTENT = {1, 2, 3, 4};
 
     private Product burger;
@@ -65,7 +76,8 @@ class ProductServiceIT {
 
     @BeforeEach
     void setUp() {
-        // Combos first, because they reference other products
+        // Combos first, because they reference other products; the extras reference the ingredients
+        categoryExtraRepository.deleteAll();
         comboRepository.deleteAll();
         productRepository.deleteAll();
         ingredientRepository.deleteAll();
@@ -313,6 +325,46 @@ class ProductServiceIT {
         assertThat(productService.changeActive(open.getId(), true).active()).isTrue();
         assertThat(productService.findById(open.getId()).choiceGroups().get(0).options())
                 .extracting(ProductDTO::name).containsExactly("Test Burger");
+    }
+
+    // Customization: the groups of ingredients of a product and the extras of its category in a real database
+
+    @Test
+    void aProductKeepsItsGroupsOfIngredientsAndTheirChangesReplaceThem() {
+        Ingredient chocolate = ingredientRepository.save(new Ingredient("Sirope de chocolate", "ml", 100, 10));
+        Ingredient caramel = ingredientRepository.save(new Ingredient("Sirope de caramelo", "ml", 100, 10));
+        AdminProductDTO created = productService.createProduct(new ProductRequestDTO("Helado", new BigDecimal("3.50"),
+                null, "Desserts", List.of(), List.of(new IngredientGroupRequestDTO("Sirope", 1, 3,
+                        new BigDecimal("0.50"), 30, List.of(chocolate.getId(), caramel.getId()), chocolate.getId()))));
+
+        ProductDetailDTO detail = productService.findById(created.id());
+        assertThat(detail.customizable()).isTrue();
+        assertThat(detail.ingredientGroups()).singleElement().satisfies(group -> {
+            assertThat(group.options()).extracting(IngredientReferenceDTO::name)
+                    .containsExactly("Sirope de caramelo", "Sirope de chocolate");
+            assertThat(group.defaultIngredient().name()).isEqualTo("Sirope de chocolate");
+        });
+
+        // Changed without groups: the old group is deleted
+        productService.updateProduct(created.id(), new ProductRequestDTO("Helado", new BigDecimal("3.50"), null,
+                "Desserts", List.of()));
+        assertThat(productService.findById(created.id()).ingredientGroups()).isEmpty();
+    }
+
+    @Test
+    void theExtrasOfACategoryAreOfferedInItsProducts() {
+        Ingredient bacon = ingredientRepository.save(new Ingredient("Bacon", "lonchas", 100, 10));
+
+        customizationService.replaceExtras("Burgers",
+                List.of(new ExtraRequestDTO(bacon.getId(), 1, new BigDecimal("1.00"), 2)));
+
+        ProductDetailDTO detail = productService.findById(burger.getId());
+        assertThat(detail.ingredientsRemovable()).isTrue();
+        assertThat(detail.extras()).extracting(ExtraDTO::name, ExtraDTO::maxUnits).containsExactly(tuple("Bacon", 2));
+        // The drinks are not customized: no extras
+        assertThat(productService.findById(drink.getId()).extras()).isEmpty();
+        customizationService.replaceExtras("Burgers", List.of());
+        assertThat(productService.findById(burger.getId()).extras()).isEmpty();
     }
 
     private List<String> drinkOptions(Combo combo) {

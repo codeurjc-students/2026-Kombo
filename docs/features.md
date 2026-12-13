@@ -41,7 +41,7 @@ Features of the application by priority and type of user. ✅ means implemented 
 **Anonymous and registered user**
 
 - ✅ Search engine and filters in the menu: a search box next to the categories shows the products whose name contains the text while the user writes, also inside a category. On small screens the categories are in a *Categorías* drop-down menu.
-- ⬜ Product customisation (removing ingredients).
+- ✅ Product customisation: any ingredient of a burger can be removed and the extras of the burgers added (for example bacon, set by the administrator in *Ajustes*), and any product can have groups of ingredients to choose (for example the syrup of the ice cream, with the units included and the price of each one more, set in the form of the product). The products of a kombo can be customized too.
 - ⬜ Open kombos and sizes: kombos where the customer chooses some of the products (for example, the burger and the drink), and sides, drinks and kombos in small, medium or large size, with a supplement set by the administrator.
 - ⬜ Recommendations section in the cart.
 - ⬜ Drop-down side panel to see the current order without leaving the page.

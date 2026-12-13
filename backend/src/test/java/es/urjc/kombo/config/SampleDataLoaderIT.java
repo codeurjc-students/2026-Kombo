@@ -53,7 +53,7 @@ class SampleDataLoaderIT {
         assertThat(productRepository.count()).isEqualTo(13);
         assertThat(comboRepository.findAll()).extracting(Combo::getName)
                 .containsExactlyInAnyOrder("Kombo clásico", "Kombo de pollo", "Kombo familiar", "Kombo a tu gusto");
-        assertThat(ingredientRepository.count()).isEqualTo(15);
+        assertThat(ingredientRepository.count()).isEqualTo(17);
         assertThat(ingredientRepository.findAll()).filteredOn(Ingredient::isLowStock)
                 .extracting(Ingredient::getName).containsExactly("Bacon");
     }

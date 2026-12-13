@@ -79,8 +79,11 @@ Mockups of the screens designed in Phase 1, before the development started. The 
 8. **Entity 8**: Settings.
 9. **Entity 9**: ChoiceGroup.
 10. **Entity 10**: OrderLineChoice.
+11. **Entity 11**: IngredientGroup.
+12. **Entity 12**: CategoryExtra.
+13. **Entity 13**: IngredientChange.
 
-Compared to the first version of the analysis, two entities have been added. **Combo** is a special type of product that groups several products (in version 0.2, through its choice groups), and **OrderLine** replaces the direct relation between Order and Product, so that each line of an order stores its quantity and the price paid. **Settings** was added later to store the delivery cost and the cancellation fee, which the administrator can change. In version 0.2, **ChoiceGroup** (a slot of an open kombo where the customer chooses a product, for example the drink) and **OrderLineChoice** (the product chosen for a slot in an order line) were added for the kombos with groups to choose, and the sizes were added to Product, OrderLine and Settings.
+Compared to the first version of the analysis, two entities have been added. **Combo** is a special type of product that groups several products (in version 0.2, through its choice groups), and **OrderLine** replaces the direct relation between Order and Product, so that each line of an order stores its quantity and the price paid. **Settings** was added later to store the delivery cost and the cancellation fee, which the administrator can change. In version 0.2, **ChoiceGroup** (a slot of an open kombo where the customer chooses a product, for example the drink) and **OrderLineChoice** (the product chosen for a slot in an order line) were added for the kombos with groups to choose, and the sizes were added to Product, OrderLine and Settings. For the customization of the products, **IngredientGroup** (a group of ingredients of a product where the customer chooses which ones and how many, for example the syrup of an ice cream), **CategoryExtra** (an ingredient that can be added to every product of a category, for example bacon to the burgers) and **IngredientChange** (a change of the customer in a product of an order: an ingredient removed, an extra added or an ingredient chosen in a group) were added.
 
 - User - Order (1:N): a user can place several orders, but an order belongs to one user (anonymous orders do not have a user).
 
@@ -97,6 +100,14 @@ Compared to the first version of the analysis, two entities have been added. **C
 - ChoiceGroup - Product (N:N options, N:1 default): a slot offers N products, chosen by the administrator, or every active drink ("Todas las bebidas", without a stored list); one of them is its default product.
 
 - OrderLine - OrderLineChoice (1:N): the line of a kombo stores the product chosen for each slot (N:1 with Product). It copies the id and the name of the slot, so past orders do not change if the administrator changes the slots.
+
+- Product - IngredientGroup (1:N): a product can have N groups of ingredients; each group belongs to one product and is created and deleted with it.
+
+- IngredientGroup - Ingredient (N:N options, N:1 default): a group offers N ingredients, one of them its default ingredient.
+
+- CategoryExtra - Ingredient (N:1): each extra of a category is an ingredient, with its price, its most units and the quantity used by each unit. A category has N extras (the category is a text, not an entity).
+
+- OrderLine - IngredientChange and OrderLineChoice - IngredientChange (1:N): the changes of the customer in the product of a line, or in a product chosen in a kombo (N:1 with Ingredient). They copy the names of the ingredient and of the group, so past orders do not change.
 
 - Image - User (1:1): each user can have a profile picture, and an image belongs to one user.
 
@@ -121,6 +132,13 @@ erDiagram
     CHOICE_GROUP }o--|| PRODUCT : "default"
     ORDER_LINE ||--o{ ORDER_LINE_CHOICE : "chosen products"
     ORDER_LINE_CHOICE }o--|| PRODUCT : chosen
+    PRODUCT ||--o{ INGREDIENT_GROUP : "groups of ingredients"
+    INGREDIENT_GROUP }o--o{ INGREDIENT : "offers (options)"
+    INGREDIENT_GROUP }o--|| INGREDIENT : "default"
+    CATEGORY_EXTRA }o--|| INGREDIENT : "extra of a category"
+    ORDER_LINE ||--o{ INGREDIENT_CHANGE : "changes"
+    ORDER_LINE_CHOICE ||--o{ INGREDIENT_CHANGE : "changes"
+    INGREDIENT_CHANGE }o--|| INGREDIENT : "removed, added or chosen"
     SETTINGS
 ```
 
@@ -172,6 +190,7 @@ The last order of a user is not stored as an attribute: it is obtained from the 
 - Active: boolean that indicates whether it is shown to users.
 - Ingredients: ingredients used and the quantity of each one.
 - Sizes: the kombos, drinks and sides are sold in small, medium or large size (deduced from the category). The price is the price of the small size.
+- Groups of ingredients: the groups where the customer chooses ingredients (IngredientGroup). In the burgers the customer can also remove any ingredient and add the extras of the category.
 
 **Combo** (all the attributes of Product, plus)
 - Choice groups: the groups (slots) that make up the kombo, where the customer chooses the products. A group with a single option works as a fixed product. The choices of all the groups are at least 2.
@@ -211,12 +230,35 @@ The ingredients used by a combo are the sum of the ingredients of the default pr
 - Unit price: price of the product at the time of the purchase, so that past orders do not change if the price changes. It includes the supplement of the size and is always calculated by the server.
 - Size: small, medium or large (empty for the products without sizes and for the orders placed before the sizes).
 - Size supplement: supplement paid for the size (a kombo pays it once).
-- Choices: products chosen for the groups of a kombo (OrderLineChoice).
+- Choices: products chosen for the groups of a kombo (OrderLineChoice), each one with its own changes.
+- Changes: changes of the customer in the product (IngredientChange).
+- Customization supplement: what the changes add to the unit price, also the ones of the products of a kombo (empty for the orders placed before the customization).
 
 **OrderLineChoice**
 - Id: identifier.
 - Slot id and slot name: copied from the ChoiceGroup when the order is placed.
 - Product and product name: the product chosen and its name at the time of the purchase.
+
+**IngredientGroup**
+- Id: identifier.
+- Name: for example *Sirope*.
+- Included units: units included in the price of the product.
+- Most units: the most units that can be chosen in total.
+- Extra price: price of each unit above the included ones.
+- Quantity: what each unit uses of its ingredient.
+- Options and default ingredient: the ingredients to choose and the one chosen without changes.
+
+**CategoryExtra**
+- Id: identifier.
+- Category: the burgers (the only customizable category).
+- Ingredient, quantity used by each unit, price of each unit and most units.
+
+**IngredientChange**
+- Id: identifier.
+- Kind: removed, extra or chosen (in a group).
+- Ingredient and ingredient name: the name at the time of the purchase.
+- Units: units added or chosen (0 for a removed ingredient).
+- Group id and group name: only for an ingredient chosen in a group, copied when the order is placed.
 
 **Settings**
 - Id: identifier.
@@ -234,6 +276,7 @@ The ingredients used by a combo are the sum of the ingredients of the default pr
 | Sign up | X | | | |
 | Log in | | X | X | X |
 | Create an order and pay it (simulated payment); employees create counter orders | X | X | X | |
+| Customize the products of the order: remove ingredients, add extras and choose the ingredients of their groups | X | X | X | |
 | Check out without filling in the data form | | X | | |
 | Download the PDF ticket of their own order | X | X | | |
 | View their order history and repeat any of their orders | | X | | |
@@ -248,6 +291,7 @@ The ingredients used by a combo are the sum of the ingredients of the default pr
 | View the cash register closing | | | X | X |
 | Manage products and kombos (create, edit, deactivate and activate again, picture) | | | | X |
 | Change the delivery cost and the cancellation fee | | | | X |
+| Change the extras of the customizable categories and the groups of ingredients of the products | | | | X |
 | Manage ingredients and restock | | | | X |
 | Manage employees and customers: create, see, change and delete their accounts | | | | X |
 | View the dashboard and the sales reports | | | | X |

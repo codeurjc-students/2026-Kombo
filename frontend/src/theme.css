@@ -1098,6 +1098,17 @@ img.user-avatar {
   width: 6rem;
 }
 
+.price-input {
+  max-width: 9rem;
+}
+
+/* A field of an extra of a category in the settings page: a small caption above its input */
+.extra-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
 .unit-label {
   min-width: 4rem;
 }
@@ -1353,6 +1364,44 @@ img.user-avatar {
 
 .customizer-option:has(input:checked) .customizer-check {
   display: grid;
+}
+
+/* Customization of the ingredients: the ingredients to keep, and the extras and options of a group with a counter */
+.customizer-ingredients {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 0.25rem 1rem;
+}
+
+.customizer-extras {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.75rem;
+}
+
+.customizer-extra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--kombo-line);
+  border-radius: 0.75rem;
+  background: var(--kombo-white);
+}
+
+.customizer-extra .customizer-counter {
+  margin-left: auto;
+}
+
+.customizer-extra.is-chosen {
+  border-color: var(--kombo-orange);
+}
+
+.customizer-choice-customization {
+  margin-top: 0.75rem;
+  padding-left: 0.75rem;
+  border-left: 3px solid var(--kombo-orange);
 }
 
 .customizer-counter,

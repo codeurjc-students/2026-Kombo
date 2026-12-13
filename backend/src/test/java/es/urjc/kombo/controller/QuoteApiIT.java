@@ -92,6 +92,46 @@ class QuoteApiIT {
                 .then().statusCode(400);
     }
 
+    // The syrup of the ice cream: 1 included and each one more pays the price of the group; the burger of a kombo
+    // with an extra adds its price to the kombo
+    @Test
+    void theChangesOfTheCustomerAddTheirPrice() {
+        int sundae = productId("Sundae de chocolate");
+        Response detail = given().when().get("/api/v1/products/{id}", sundae);
+        int group = detail.path("ingredientGroups[0].id");
+        int strawberry = detail.path("ingredientGroups[0].options.find { it.name == 'Sirope de fresa' }.id");
+        float extraPrice = detail.path("ingredientGroups[0].extraPrice");
+        int kombo = productId("Kombo clásico");
+        int burgerGroup = given().when().get("/api/v1/products/{id}", kombo)
+                .then().extract().path("choiceGroups.find { it.name == 'Hamburguesa' }.id");
+        int burger = productId("Hamburguesa clásica");
+        int bacon = given().when().get("/api/v1/products/{id}", burger)
+                .then().extract().path("extras.find { it.name == 'Bacon' }.ingredientId");
+        String body = """
+                {"lines":[{"productId":%d,"quantity":1,"customization":{"added":[
+                            {"groupId":%d,"ingredientId":%d,"units":3}]}},
+                          {"productId":%d,"quantity":1},
+                          {"productId":%d,"quantity":1,"choices":[{"groupId":%d,"productId":%d,
+                            "customization":{"added":[{"ingredientId":%d,"units":1}]}}]}]}
+                """.formatted(sundae, group, strawberry, sundae, kombo, burgerGroup, burger, bacon);
+
+        Response quote = given().contentType(ContentType.JSON).body(body).when().post("/api/v1/quotes");
+
+        quote.then().statusCode(200)
+                .body("lines[0].unitPrice", equalTo(3.5f + 2 * extraPrice))
+                .body("lines[0].changes.ingredientName", contains("Sirope de fresa"))
+                // Without changes, the ice cream has its default syrup
+                .body("lines[1].unitPrice", equalTo(3.5f))
+                .body("lines[1].changes.ingredientName", contains("Sirope de chocolate"))
+                .body("lines[2].choices.find { it.groupName == 'Hamburguesa' }.changes.ingredientName",
+                        contains("Bacon"))
+                .body("warnings", empty());
+        float baconPrice = given().when().get("/api/v1/products/{id}", burger)
+                .then().extract().path("extras.find { it.name == 'Bacon' }.price");
+        float komboPrice = given().when().get("/api/v1/products/{id}", kombo).then().extract().path("price");
+        quote.then().body("lines[2].unitPrice", equalTo(komboPrice + baconPrice));
+    }
+
     private static int productId(String name) {
         return given().queryParam("size", 50).when().get("/api/v1/products")
                 .then().statusCode(200)

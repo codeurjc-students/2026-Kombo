@@ -10,6 +10,7 @@ const MAX_INGREDIENT_QUANTITY = 10000;
 const MAX_GROUP_NAME = 50;
 const MAX_CHOICES = 5;
 const MIN_OPTIONS = 1;
+const MAX_UNITS = 10;
 
 // The price is written with a dot or a comma (6,50) and sent as a number
 export function parsePrice(text) {
@@ -21,6 +22,15 @@ export function validatePrice(text) {
   const price = text.trim();
   if (!PRICE.test(price) || parsePrice(price) <= 0 || parsePrice(price) > MAX_PRICE) {
     return 'Escribe un precio mayor que 0, con 2 decimales como máximo (por ejemplo 6,50).';
+  }
+  return null;
+}
+
+// Message for a wrong supplement (written as text), which can be 0, or null when it is valid
+export function validateSupplement(text) {
+  const price = text.trim();
+  if (!PRICE.test(price) || parsePrice(price) > MAX_PRICE) {
+    return 'Escribe un precio de 0 o más, con 2 decimales como máximo (por ejemplo 0,50).';
   }
   return null;
 }
@@ -62,7 +72,65 @@ export function validateProduct(form) {
   } else if (form.ingredients.some((item) => !isWholeNumber(item.quantity, MAX_INGREDIENT_QUANTITY))) {
     errors.ingredients = `La cantidad de cada ingrediente es un número entero de 1 a ${MAX_INGREDIENT_QUANTITY}.`;
   }
+  const groupError = (form.ingredientGroups ?? []).map(validateIngredientGroup).find(Boolean);
+  if (groupError) {
+    errors.ingredientGroups = groupError;
+  }
   return errors;
+}
+
+// Message for a wrong group of ingredients, or null. group: { name, includedUnits, maxUnits, extraPrice, quantity,
+// optionIds, defaultIngredientId } (values as text)
+function validateIngredientGroup(group, index) {
+  const which = `Grupo de ingredientes ${index + 1}`;
+  const name = group.name.trim();
+  const included = Number(group.includedUnits);
+  if (!name || name.length > MAX_GROUP_NAME) {
+    return `${which}: escribe un nombre de ${MAX_GROUP_NAME} caracteres como máximo.`;
+  }
+  if (!Number.isInteger(included) || included < 0 || included > MAX_UNITS) {
+    return `${which}: las unidades incluidas son un número entero de 0 a ${MAX_UNITS}.`;
+  }
+  if (!isWholeNumber(group.maxUnits, MAX_UNITS) || Number(group.maxUnits) < included) {
+    return `${which}: el máximo de unidades es un número entero de 1 a ${MAX_UNITS}, no menor que las incluidas.`;
+  }
+  if (validateSupplement(group.extraPrice)) {
+    return `${which}: ${validateSupplement(group.extraPrice)}`;
+  }
+  if (!isWholeNumber(group.quantity, MAX_INGREDIENT_QUANTITY)) {
+    return `${which}: la cantidad de cada unidad es un número entero de 1 a ${MAX_INGREDIENT_QUANTITY}.`;
+  }
+  if (group.optionIds.length < MIN_OPTIONS) {
+    return `${which}: marca al menos un ingrediente.`;
+  }
+  if (!group.optionIds.includes(group.defaultIngredientId)) {
+    return `${which}: elige el ingrediente predeterminado entre sus opciones.`;
+  }
+  return null;
+}
+
+// Message for the first wrong extra of a category, or null. extras: [{ ingredientId, quantity, price, maxUnits }]
+// (values as text)
+export function validateExtras(extras) {
+  const ids = extras.map((extra) => extra.ingredientId);
+  if (ids.some((id) => !id)) {
+    return 'Elige el ingrediente de cada extra o quita la línea.';
+  }
+  if (new Set(ids).size !== ids.length) {
+    return 'Cada ingrediente aparece una sola vez.';
+  }
+  for (const extra of extras) {
+    if (!isWholeNumber(extra.quantity, MAX_INGREDIENT_QUANTITY)) {
+      return `La cantidad de cada extra es un número entero de 1 a ${MAX_INGREDIENT_QUANTITY}.`;
+    }
+    if (validateSupplement(extra.price)) {
+      return validateSupplement(extra.price);
+    }
+    if (!isWholeNumber(extra.maxUnits, MAX_UNITS)) {
+      return `El máximo de unidades de cada extra es un número entero de 1 a ${MAX_UNITS}.`;
+    }
+  }
+  return null;
 }
 
 // Message for the first wrong group, or null. group: { name, numberOfChoices, allDrinks, optionIds, defaultProductId }

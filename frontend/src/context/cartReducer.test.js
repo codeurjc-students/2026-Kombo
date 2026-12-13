@@ -48,6 +48,17 @@ describe('cartReducer', () => {
       .toBe(MAX_QUANTITY);
   });
 
+  it('keeps the changes of the customer, also none in a line priced since the customization exists', () => {
+    const bacon = { kind: 'EXTRA', ingredientId: 30, ingredientName: 'Bacon', units: 2, groupId: null, groupName: null };
+    const burger = { key: '1||[+30x2]', product: { id: 1, name: 'Hamburguesa', price: 8 }, quantity: 1, unitPrice: 10 };
+
+    expect(toCartItem({ ...burger, changes: [bacon], customizationSupplement: 2 }).changes).toEqual([bacon]);
+    // An ice cream without syrup keeps "no changes", so it is not given the default syrup again
+    expect(toCartItem({ ...burger, changes: [], customizationSupplement: 0 }).changes).toEqual([]);
+    // The lines of the carts and orders from before the customization have no changes
+    expect(toCartItem({ ...burger, changes: [] })).not.toHaveProperty('changes');
+  });
+
   it('keeps two equal kombos with different choices as two lines', () => {
     const items = cartWith({ type: 'add', line: KOMBO_WITH_DRINK }, { type: 'add', line: KOMBO_WITH_WATER });
 

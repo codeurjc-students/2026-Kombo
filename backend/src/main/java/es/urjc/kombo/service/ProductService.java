@@ -46,16 +46,18 @@ public class ProductService {
     private final ProductMapper productMapper;
     private final ImageService imageService;
     private final ChoiceGroupService choiceGroupService;
+    private final CustomizationService customizationService;
 
     public ProductService(ProductRepository productRepository, ComboRepository comboRepository,
             IngredientRepository ingredientRepository, ProductMapper productMapper, ImageService imageService,
-            ChoiceGroupService choiceGroupService) {
+            ChoiceGroupService choiceGroupService, CustomizationService customizationService) {
         this.productRepository = productRepository;
         this.comboRepository = comboRepository;
         this.ingredientRepository = ingredientRepository;
         this.productMapper = productMapper;
         this.imageService = imageService;
         this.choiceGroupService = choiceGroupService;
+        this.customizationService = customizationService;
     }
 
     // Active products of the menu, optionally filtered by category and by a text of the name, one page at a time.
@@ -68,10 +70,12 @@ public class ProductService {
 
 
     // The mapping runs inside the transaction because the ingredients, the products and the slots of a combo are
-    // loaded lazily. The options of the slots are resolved at this moment (ChoiceGroupService).
+    // loaded lazily. The options of the slots are resolved at this moment (ChoiceGroupService), and the extras are the
+    // ones of the category of the product.
     @Transactional(readOnly = true)
     public ProductDetailDTO findById(long id) {
-        return productMapper.toDetailDTO(findActiveProduct(id), choiceGroupService);
+        Product product = findActiveProduct(id);
+        return productMapper.toDetailDTO(product, choiceGroupService, customizationService.extrasOf(product));
     }
 
     // The image is read inside the transaction because its binary content (Blob) is only available while it is open
@@ -97,17 +101,18 @@ public class ProductService {
         return toImageFile(findProduct(id), id);
     }
 
-    // Creates an active product (not a kombo) with its ingredients
+    // Creates an active product (not a kombo) with its ingredients and its groups of ingredients
     @Transactional
     public AdminProductDTO createProduct(ProductRequestDTO request) {
         Product product = new Product(request.name().trim(), request.price(), blankToNull(request.description()),
                 request.category());
         product.replaceIngredients(findIngredients(request.ingredients()));
+        product.replaceIngredientGroups(customizationService.createGroups(request.ingredientGroups()));
         return toAdminDTO(productRepository.save(product));
     }
 
-    // Changes a product (not a kombo) and replaces its ingredients. The orders already placed keep the name and
-    // price they had.
+    // Changes a product (not a kombo) and replaces its ingredients and its groups of ingredients. The orders already
+    // placed keep the name and price they had.
     @Transactional
     public AdminProductDTO updateProduct(long id, ProductRequestDTO request) {
         Product product = findProduct(id);
@@ -119,6 +124,7 @@ public class ProductService {
         product.setDescription(blankToNull(request.description()));
         product.setCategory(request.category());
         product.replaceIngredients(findIngredients(request.ingredients()));
+        product.replaceIngredientGroups(customizationService.createGroups(request.ingredientGroups()));
         return toAdminDTO(product);
     }
 

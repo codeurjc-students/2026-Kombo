@@ -5,6 +5,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.ArrayList;
+import java.util.Collections;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.CollectionTable;
@@ -18,6 +20,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.MapKeyJoinColumn;
 import jakarta.persistence.OneToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 
 
 
@@ -31,6 +35,11 @@ public class Product{
     // Categories whose products are sold in sizes (deduced from the category, so no column is needed and the
     // products created before keep working)
     public static final Set<String> SIZED_CATEGORIES = Set.of("Combos", "Drinks", "Sides");
+
+        // Categories whose products can be customized: the customer can remove any of their ingredients and add the
+    // extras of the category (CategoryExtra). The products of the other categories are customized only with their
+    // groups of ingredients (for example the syrup of an ice cream).
+    public static final Set<String> CUSTOMIZABLE_CATEGORIES = Set.of("Burgers");
 
     @Id 
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -51,6 +60,11 @@ public class Product{
     @Column(name = "quantity")
     private Map<Ingredient, Integer> ingredients = new HashMap<>();
 
+        // Groups of ingredients to choose, for example the syrup of an ice cream (empty for most products)
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "product_id")
+    @OrderBy("id")
+    private List<IngredientGroup> ingredientGroups = new ArrayList<>();
 
 
     protected Product(){}
@@ -137,6 +151,25 @@ public class Product{
         return new HashMap<>(ingredients);
     }
 
+        public List<IngredientGroup> getIngredientGroups() {
+        return Collections.unmodifiableList(ingredientGroups);
+    }
+
+    public void addIngredientGroup(IngredientGroup group) {
+        ingredientGroups.add(group);
+    }
+
+    // The administrator replaces the whole list of groups when editing the product (the old ones are deleted)
+    public void replaceIngredientGroups(List<IngredientGroup> newGroups) {
+        ingredientGroups.clear();
+        ingredientGroups.addAll(newGroups);
+    }
+
+    // The customer can remove any ingredient of the products of the customizable categories
+    public boolean hasRemovableIngredients() {
+        return CUSTOMIZABLE_CATEGORIES.contains(category) && !ingredients.isEmpty();
+    }
+
     public boolean hasSizes() {
         return SIZED_CATEGORIES.contains(category);
     }
@@ -146,9 +179,10 @@ public class Product{
         return hasSizes() ? List.of(Size.values()) : List.of();
     }
 
-    // A kombo with choice groups opens the customization screen. It is a method (not instanceof) so it also works
-    // on the lazy proxies of Hibernate, for example the product of an order line.
+    // A product of a customizable category or with groups of ingredients opens the customization screen (and so does
+    // a kombo with choice groups, see Combo). It is a method (not instanceof) so it also works on the lazy proxies of
+    // Hibernate, for example the product of an order line.
     public boolean isCustomizable() {
-        return false;
+        return CUSTOMIZABLE_CATEGORIES.contains(category) || !ingredientGroups.isEmpty();
     }
 }

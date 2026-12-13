@@ -12,6 +12,8 @@ import es.urjc.kombo.model.Combo;
 import es.urjc.kombo.model.Ingredient;
 import es.urjc.kombo.model.Product;
 import es.urjc.kombo.service.ChoiceGroupService;
+import es.urjc.kombo.model.CategoryExtra;
+import es.urjc.kombo.model.IngredientGroup;
 
 @Mapper(componentModel = "spring", imports = Combo.class)
 public interface ProductMapper {
@@ -24,7 +26,11 @@ public interface ProductMapper {
     @Mapping(target = "combo", expression = "java(product instanceof Combo)")
     @Mapping(target = "ingredients", source = "ingredientUsage")
     @Mapping(target = "choiceGroups", expression = "java(toChoiceGroupDTOs(product, choiceGroupService))")
-    ProductDetailDTO toDetailDTO(Product product, @Context ChoiceGroupService choiceGroupService);
+    @Mapping(target = "ingredientsRemovable", expression = "java(product.hasRemovableIngredients())")
+    @Mapping(target = "extras", expression = "java(extras)")
+    ProductDetailDTO toDetailDTO(Product product, @Context ChoiceGroupService choiceGroupService,
+            @Context List<ExtraDTO> extras);
+
 
     // Management of the administrator: also whether it is active and the id of its picture
     @Mapping(target = "combo", expression = "java(product instanceof Combo)")
@@ -32,6 +38,18 @@ public interface ProductMapper {
     @Mapping(target = "ingredients", source = "ingredientUsage")
     @Mapping(target = "choiceGroups", expression = "java(toChoiceGroupDTOs(product, choiceGroupService))")
     AdminProductDTO toAdminDTO(Product product, @Context ChoiceGroupService choiceGroupService);
+
+    // Customization: the extras of a category and the groups of ingredients of a product
+    @Mapping(target = "ingredientId", source = "ingredient.id")
+    @Mapping(target = "name", source = "ingredient.name")
+    @Mapping(target = "unit", source = "ingredient.unit")
+    ExtraDTO toExtraDTO(CategoryExtra extra);
+
+    List<ExtraDTO> toExtraDTOs(List<CategoryExtra> extras);
+
+    IngredientGroupDTO toIngredientGroupDTO(IngredientGroup group);
+
+    IngredientReferenceDTO toIngredientReferenceDTO(Ingredient ingredient);
 
     // Converts the ingredients map (ingredient -> quantity) into a list sorted by name
     default List<ProductIngredientDTO> toIngredientDTOs(Map<Ingredient, Integer> ingredients) {

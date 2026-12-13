@@ -10,7 +10,7 @@ Features of version 0.1, grouped by the type of user who uses them. The [video](
 
 ![Menu](images/screenshots/menu.png)
 
-The home page shows the menu of the restaurant, 10 products at a time with a *Más resultados* button. The buttons at the top filter it by category: *Hamburguesas*, *Kombos*, *Acompañamientos*, *Bebidas* and *Postres*. The search box on the right of the categories shows the products whose name contains the text while the user writes, without taking into account upper case or accents, and it can be combined with a category. On small screens the categories are in a *Categorías* drop-down menu, next to the search box. Each card shows the picture, the category, the name, a short description and the price, and its *Añadir* button shows how many units of the product are in the cart.
+The home page shows the menu of the restaurant, 10 products at a time with a *Más resultados* button. The buttons at the top filter it by category: *Hamburguesas*, *Kombos*, *Acompañamientos*, *Bebidas* and *Postres*. The search box on the right of the categories shows the products whose name contains the text while the user writes, without taking into account upper case or accents, and it can be combined with a category. On small screens the categories are in a *Categorías* drop-down menu, next to the search box. Each card shows the picture, the category, the name, a short description and the price, and its *Añadir* button: once the product is in the cart, it becomes a counter with the units in the cart, where *+* adds one more and *−* removes one.
 
 ### Product and kombo detail
 
@@ -23,6 +23,10 @@ The detail of a product shows its picture, price, description and ingredients, a
 Every kombo is made of groups where the customer chooses a product, for example the side and the drink of *Kombo clásico*, or the burger and the drink of *Kombo a tu gusto*. A group with a single option is a fixed product. Adding a kombo to the cart, from the menu or from its detail, opens a window with a numbered step for each group: its options are cards with their picture, the default one already chosen and marked as *Recomendado*. In a group where several products are chosen (for example the 4 drinks of the family kombo) each option has a counter and the window says how many are left; the button waits until every group is complete. The products of a group with a single option are listed under *Incluye*. The last step is the size, with the supplement of each one, and the window ends with the units and the button *Añadir al carrito* with the total, updated at once. On a phone the window takes the whole screen. Two equal kombos with different choices are two lines of the cart. The size and the chosen products are shown in the cart, the checkout, the confirmation, the order history and the order dashboard, and *Repetir pedido* copies them: if a chosen product is no longer available, the default one is used and the cart says so.
 
 **Price rules.** The server always calculates the price: the current price of the product plus the supplement of its size (set by the administrator; the small size has none), and a kombo pays the supplement once, not once for each product it includes. Any price sent by the browser is ignored. A product with sizes that arrives without a size (carts and orders from before version 0.2) is small, and a kombo that arrives without choices gets the default products.
+
+### Product customization (version 0.2)
+
+Adding a burger to the cart opens the same window, which also shows its ingredients, all checked at first: the customer unchecks the ones they do not want (any of them, also the meat or the bread). Below, the extras of the burgers (bacon, cheddar or more meat), each one with its price and a counter up to its most units. Any product can also have groups of ingredients, like the syrup of *Sundae de chocolate* (the desserts are customized only with them): the default syrup comes chosen, some units are included in the price and each one more adds its price, up to the most units of the group. In a kombo, the product chosen in a group of one product can be customized with *Personalizar* (for example the burger of *Kombo clásico* without tomato). The total of the button includes the changes, calculated by the server. Two equal products with different changes are two lines of the cart, and the changes are shown in the cart, the checkout, the order history, the order detail and the order dashboard, for example *sin lechuga, extra de bacon ×2*.
 
 ### Cart
 
@@ -106,7 +110,7 @@ The products page shows every product and kombo, the deactivated ones in grey, w
 
 ![Kombo form](images/screenshots/kombo-form.png)
 
-The product form has the name, price, description, category, picture and the ingredients with their quantities. The kombo form has its choice groups (*Grupos de elección*: name, how many products are chosen, the options, chosen with a search box and checkboxes, or *Todas las bebidas*, and the default product) and the price written by the administrator, with the sum of the default products as a reference. A new kombo starts with the groups *Hamburguesa*, *Acompañamiento* and *Bebida* (every drink), which can be changed, removed or added to. A kombo has at least one group and at least 2 products, and each group at least one option (a single option is a fixed product). Ingredients are chosen from a list that can also be filtered by writing.
+The product form has the name, price, description, category, picture, the ingredients with their quantities and its groups of ingredients (*Grupos de ingredientes*: name, units included in the price, most units, price of each unit above the included ones, quantity of the ingredient that each unit uses, the options and the default ingredient). The kombo form has its choice groups (*Grupos de elección*: name, how many products are chosen, the options, chosen with a search box and checkboxes, or *Todas las bebidas*, and the default product) and the price written by the administrator, with the sum of the default products as a reference. A new kombo starts with the groups *Hamburguesa*, *Acompañamiento* and *Bebida* (every drink), which can be changed, removed or added to. A kombo has at least one group and at least 2 products, and each group at least one option (a single option is a fixed product). Ingredients are chosen from a list that can also be filtered by writing.
 
 ### Deactivating a product of a kombo
 
@@ -124,7 +128,7 @@ The administrator lists the users, creates customers and employees with their fi
 
 ![Settings](images/screenshots/admin-settings.png)
 
-The administrator sets the delivery cost of home deliveries, the percentage of the total that the restaurant keeps when a customer cancels a paid order that is already ready, and the supplements of the medium and large sizes.
+The administrator sets the delivery cost of home deliveries, the percentage of the total that the restaurant keeps when a customer cancels a paid order that is already ready, and the supplements of the medium and large sizes. Below, the extras of the burgers: the ingredients that the customer can add to any burger, each one with the quantity that each unit uses, its price and its most units.
 
 ## Every user
 

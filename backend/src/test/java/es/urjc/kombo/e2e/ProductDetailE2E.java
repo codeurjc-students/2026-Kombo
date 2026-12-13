@@ -26,8 +26,12 @@ class ProductDetailE2E extends E2ETestSupport {
                 .contains("Carne de ternera", "Queso cheddar", "Lechuga", "Tomate");
         assertThat(driver.findElement(CART_COUNT).getText()).isEqualTo("0");
 
-        click(By.xpath("//button[normalize-space()='Añadir al carrito +']"));
-        click(By.xpath("//button[normalize-space()='Añadir al carrito +']"));
+        // A burger can be customized: it is added from the customization window, here without changes
+        for (int i = 0; i < 2; i++) {
+            click(By.xpath("//button[normalize-space()='Elegir y añadir al carrito']"));
+            click(By.xpath("//div[@role='dialog']//button[starts-with(normalize-space(), 'Añadir al carrito')]"));
+            wait.until(ExpectedConditions.invisibilityOfElementLocated(By.cssSelector("div[role='dialog']")));
+        }
 
         wait.until(ExpectedConditions.textToBe(CART_COUNT, "2"));
         assertThat(driver.findElement(By.cssSelector("[role='status']")).getText())

@@ -19,7 +19,8 @@ import es.urjc.kombo.model.Settings;
 import es.urjc.kombo.repository.ProductRepository;
 
 // The only place where the price of a line is calculated: the current price of the product plus the supplement of
-// its size (once for each unit, also for a kombo, never for each product it includes). The price sent by the
+// its size (once for each unit, also for a kombo, never for each product it includes) plus the supplement of the
+// changes of the customer (CustomizationService), also the ones of the products of a kombo. The price sent by the
 // client, if any, is ignored. Used by the checkout (OrderService, strict mode) and by the quotes of the cart, the
 // customization screen and "Repetir pedido" (repair mode).
 @Service
@@ -29,13 +30,16 @@ public class PricingService {
     private final ChoiceGroupService choiceGroupService;
     private final SettingsService settingsService;
     private final OrderLineMapper orderLineMapper;
+    private final CustomizationService customizationService;
 
     public PricingService(ProductRepository productRepository, ChoiceGroupService choiceGroupService,
-            SettingsService settingsService, OrderLineMapper orderLineMapper) {
+            SettingsService settingsService, OrderLineMapper orderLineMapper,
+            CustomizationService customizationService) {
         this.productRepository = productRepository;
         this.choiceGroupService = choiceGroupService;
         this.settingsService = settingsService;
         this.orderLineMapper = orderLineMapper;
+        this.customizationService = customizationService;
     }
 
     // Prices the lines of a cart or of a past order with the current prices. It never fails because of the menu:
@@ -71,8 +75,11 @@ public class PricingService {
         }
         Product product = found.get();
         Product.Size size = sizeFor(product, request.size(), repair);
+        CustomizationService.Customization customization = customizationService.resolve(product,
+                request.customization(), repair, warnings);
         return new OrderLine(product, request.quantity(), size, supplementFor(size, settings),
-                choiceGroupService.resolveChoices(product, request.choices(), repair, warnings));
+                choiceGroupService.resolveChoices(product, request.choices(), repair, warnings),
+                customization.changes(), customization.supplement());
     }
 
     // A product with sizes that comes without a size is small (the carts and orders from before the sizes). A

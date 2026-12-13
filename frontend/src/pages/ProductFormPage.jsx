@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Button, Form, Spinner } from 'react-bootstrap';
 import { Link, Navigate, useParams } from 'react-router';
 import ErrorState from '../components/ErrorState';
+import IngredientGroupFields from '../components/IngredientGroupFields';
 import LoadingState from '../components/LoadingState';
 import ProductFormFields from '../components/ProductFormFields';
 import ProductPhotoField from '../components/ProductPhotoField';
@@ -19,7 +20,8 @@ import { parsePrice, validateProduct } from '../utils/productValidation';
 import NotFoundPage from './NotFoundPage';
 
 // New product (/admin/products/new) or change of a product (/admin/products/:id) by the administrator: its data,
-// its ingredients with their quantities (chosen from the existing ingredients) and its picture
+// its ingredients with their quantities (chosen from the existing ingredients), its groups of ingredients to choose
+// (for example the syrup of an ice cream) and its picture
 export default function ProductFormPage() {
   const { id } = useParams();
   const [state, setState] = useState({ key: null, product: null, ingredients: null, error: null });
@@ -62,8 +64,27 @@ function formOf(product) {
       ingredientId: String(item.id),
       quantity: String(item.quantity),
     })),
+    ingredientGroups: (product?.ingredientGroups ?? []).map((group) => ({
+      name: group.name,
+      includedUnits: String(group.includedUnits),
+      maxUnits: String(group.maxUnits),
+      extraPrice: Number(group.extraPrice).toFixed(2).replace('.', ','),
+      quantity: String(group.quantity),
+      optionIds: group.options.map((option) => String(option.id)),
+      defaultIngredientId: String(group.defaultIngredient.id),
+    })),
   };
 }
+
+const NEW_INGREDIENT_GROUP = {
+  name: '',
+  includedUnits: '1',
+  maxUnits: '1',
+  extraPrice: '0,00',
+  quantity: '1',
+  optionIds: [],
+  defaultIngredientId: '',
+};
 
 function ProductForm({ product, ingredients }) {
   const [form, setForm] = useState(() => formOf(product));
@@ -93,6 +114,24 @@ function ProductForm({ product, ingredients }) {
     setForm((current) => ({ ...current, ingredients: current.ingredients.filter((_, i) => i !== index) }));
   }
 
+  function changeGroup(index, group) {
+    setForm((current) => ({
+      ...current,
+      ingredientGroups: current.ingredientGroups.map((item, i) => (i === index ? group : item)),
+    }));
+  }
+
+  function addGroup() {
+    setForm((current) => ({ ...current, ingredientGroups: [...current.ingredientGroups, NEW_INGREDIENT_GROUP] }));
+  }
+
+  function removeGroup(index) {
+    setForm((current) => ({
+      ...current,
+      ingredientGroups: current.ingredientGroups.filter((_, i) => i !== index),
+    }));
+  }
+
   function handleSubmit(event) {
     event.preventDefault();
     const formErrors = validateProduct(form);
@@ -108,6 +147,15 @@ function ProductForm({ product, ingredients }) {
       ingredients: form.ingredients.map((item) => ({
         ingredientId: Number(item.ingredientId),
         quantity: Number(item.quantity),
+      })),
+      ingredientGroups: form.ingredientGroups.map((group) => ({
+        name: group.name.trim(),
+        includedUnits: Number(group.includedUnits),
+        maxUnits: Number(group.maxUnits),
+        extraPrice: parsePrice(group.extraPrice),
+        quantity: Number(group.quantity),
+        optionIds: group.optionIds.map(Number),
+        defaultIngredientId: Number(group.defaultIngredientId),
       })),
     };
     save(() => (product ? updateProduct(product.id, request) : createProduct(request)), file);
@@ -170,6 +218,27 @@ function ProductForm({ product, ingredients }) {
           {errors.ingredients && <p className="text-danger small mb-2">{errors.ingredients}</p>}
           <Button variant="outline-ink" size="sm" onClick={addIngredient}>
             Añadir ingrediente
+          </Button>
+        </fieldset>
+        <fieldset className="mb-4">
+          <legend className="form-label fs-6 mb-1">Grupos de ingredientes</legend>
+          <p className="text-secondary small mb-2">
+            El cliente elige qué ingredientes lleva y cuántos, por ejemplo el sirope de un helado. Las unidades incluidas
+            no se pagan; cada una de más suma su precio.
+          </p>
+          {form.ingredientGroups.map((group, index) => (
+            <IngredientGroupFields
+              key={index}
+              index={index}
+              group={group}
+              ingredients={ingredients}
+              onChange={(changed) => changeGroup(index, changed)}
+              onRemove={() => removeGroup(index)}
+            />
+          ))}
+          {errors.ingredientGroups && <p className="text-danger small mb-2">{errors.ingredientGroups}</p>}
+          <Button variant="outline-ink" size="sm" onClick={addGroup}>
+            Añadir grupo de ingredientes
           </Button>
         </fieldset>
         <ProductPhotoField

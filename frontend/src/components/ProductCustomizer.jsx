@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { Alert, Button, Modal, Spinner } from 'react-bootstrap';
+import IngredientChoices from './IngredientChoices';
 import useAddToCart from '../hooks/useAddToCart';
 import useQuote from '../hooks/useQuote';
 import { MAX_QUANTITY } from '../context/cartReducer';
-import { productImageUrl } from '../services/productService';
+import { getProduct, productImageUrl } from '../services/productService';
+import { canCustomize, customizationRequest, defaultCustomization } from '../utils/customization';
 import { SIZE_LABELS, formatPrice } from '../utils/format';
 
 // Units chosen of each option of each group: { groupId: { productId: units } }. A kombo starts with its default
@@ -22,8 +24,10 @@ function unitsOf(counts) {
 // choose (the options as cards with their picture, the default one already chosen), the products that are always
 // included, the size with the price of each one and the units. The button shows the total. A group where several
 // products are chosen (for example 4 drinks) has a counter in each option and says how many are left. Every price
-// comes from the server. product is the detail of the product (GET /products/{id}): a kombo with its groups, or a
-// drink or side with only its sizes. onAdded receives the quote of the line added to the cart.
+// comes from the server. product is the detail of the product (GET /products/{id}): a kombo with its groups, a
+// product whose ingredients can be changed (removed, extras and groups of ingredients), or a drink or side with only
+// its sizes. In a kombo, the product chosen in a group of one product can be customized too ("Personalizar").
+// onAdded receives the quote of the line added to the cart.
 export default function ProductCustomizer({ product, onClose, onAdded }) {
   const groups = product.choiceGroups ?? [];
   const sizes = product.sizes ?? [];
@@ -35,15 +39,31 @@ export default function ProductCustomizer({ product, onClose, onAdded }) {
   const [quantity, setQuantity] = useState(1);
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState(null);
+  // The changes of the product itself (null when nothing can be changed, for example a kombo or a drink)
+  const [customization, setCustomization] = useState(() =>
+    canCustomize(product) ? defaultCustomization(product) : null,
+  );
+  // The changes of the product chosen in each group of one product of a kombo: { groupId: { detail, value } }
+  const [choiceCustomizations, setChoiceCustomizations] = useState({});
   const addToCart = useAddToCart();
 
   const choices = groups.flatMap((group) =>
     Object.entries(counts[group.id]).flatMap(([productId, units]) =>
-      Array.from({ length: units }, () => ({ groupId: group.id, productId: Number(productId) })),
+      Array.from({ length: units }, () => {
+        const changed = choiceCustomizations[group.id];
+        return changed && changed.detail.id === Number(productId)
+          ? { groupId: group.id, productId: Number(productId), customization: customizationRequest(changed.value) }
+          : { groupId: group.id, productId: Number(productId) };
+      }),
     ),
   );
   // One line for each size, so the window shows the price of every size
-  const base = { productId: product.id, quantity: 1, choices };
+  const base = {
+    productId: product.id,
+    quantity: 1,
+    choices,
+    ...(customization ? { customization: customizationRequest(customization) } : {}),
+  };
   const { quote } = useQuote(sizes.length ? sizes.map((each) => ({ ...base, size: each })) : [{ ...base, size: null }]);
   const priceOf = (each) => quote?.lines.find((line) => line.size === each)?.unitPrice;
   const unitPrice = priceOf(size) ?? product.price;
@@ -51,6 +71,15 @@ export default function ProductCustomizer({ product, onClose, onAdded }) {
 
   function setUnits(group, productId, units) {
     setCounts((current) => ({ ...current, [group.id]: { ...current[group.id], [productId]: units } }));
+  }
+
+  // Another product chosen in a group of one product: the changes of the previous one are forgotten
+  function choose(group, productId) {
+    setCounts((current) => ({ ...current, [group.id]: { [productId]: 1 } }));
+    setChoiceCustomizations((current) => {
+      const { [group.id]: forgotten, ...rest } = current;
+      return forgotten ? rest : current;
+    });
   }
 
   async function handleAdd() {
@@ -75,7 +104,7 @@ export default function ProductCustomizer({ product, onClose, onAdded }) {
               {product.name}
             </Modal.Title>
             <p className="small text-secondary mb-0">
-              {choiceGroups.length > 0
+              {choiceGroups.length > 0 || customization
                 ? 'Ya viene con lo más pedido. Cambia lo que quieras.'
                 : 'Elige el tamaño que prefieras.'}
             </p>
@@ -84,6 +113,8 @@ export default function ProductCustomizer({ product, onClose, onAdded }) {
       </Modal.Header>
       <Modal.Body>
         {error && <Alert variant="danger">{error}</Alert>}
+
+        {customization && <IngredientChoices detail={product} value={customization} onChange={setCustomization} />}
 
         {fixedGroups.length > 0 && (
           <section className="customizer-section" aria-labelledby="customizer-included">
@@ -96,6 +127,15 @@ export default function ProductCustomizer({ product, onClose, onAdded }) {
                 </li>
               ))}
             </ul>
+            {fixedGroups.map((group) => (
+              <ChoiceCustomization
+                key={group.id}
+                group={group}
+                option={group.options[0]}
+                value={choiceCustomizations[group.id]}
+                onChange={(changed) => setChoiceCustomizations((current) => ({ ...current, [group.id]: changed }))}
+              />
+            ))}
           </section>
         )}
 
@@ -131,7 +171,7 @@ export default function ProductCustomizer({ product, onClose, onAdded }) {
                         className="visually-hidden"
                         name={`group-${group.id}`}
                         checked={(counts[group.id][option.id] ?? 0) > 0}
-                        onChange={() => setCounts((current) => ({ ...current, [group.id]: { [option.id]: 1 } }))}
+                        onChange={() => choose(group, option.id)}
                       />
                       <ProductPicture product={option} className="customizer-option-picture" />
                       <span className="customizer-option-name">{option.name}</span>
@@ -141,6 +181,14 @@ export default function ProductCustomizer({ product, onClose, onAdded }) {
                   ),
                 )}
               </div>
+              {!many && (
+                <ChoiceCustomization
+                  group={group}
+                  option={group.options.find((option) => (counts[group.id][option.id] ?? 0) > 0)}
+                  value={choiceCustomizations[group.id]}
+                  onChange={(changed) => setChoiceCustomizations((current) => ({ ...current, [group.id]: changed }))}
+                />
+              )}
             </fieldset>
           );
         })}
@@ -217,6 +265,47 @@ export default function ProductCustomizer({ product, onClose, onAdded }) {
         </div>
       </Modal.Footer>
     </Modal>
+  );
+}
+
+// "Personalizar" for the product chosen in a group of one product of a kombo, when it can be customized: it loads the
+// detail of the product and shows its ingredients, extras and groups. value is { detail, value } or undefined.
+function ChoiceCustomization({ group, option, value, onChange }) {
+  const [state, setState] = useState({ loading: false, error: false });
+  if (!option?.customizable || group.numberOfChoices !== 1) {
+    return null;
+  }
+  if (value && value.detail.id === option.id) {
+    return (
+      <div className="customizer-choice-customization">
+        <IngredientChoices
+          detail={value.detail}
+          value={value.value}
+          onChange={(changed) => onChange({ detail: value.detail, value: changed })}
+        />
+      </div>
+    );
+  }
+
+  async function open() {
+    setState({ loading: true, error: false });
+    try {
+      const detail = await getProduct(option.id);
+      setState({ loading: false, error: false });
+      onChange({ detail, value: defaultCustomization(detail) });
+    } catch {
+      setState({ loading: false, error: true });
+    }
+  }
+
+  return (
+    <div className="mt-2">
+      <Button variant="outline-ink" size="sm" onClick={open} disabled={state.loading}>
+        {state.loading && <Spinner animation="border" size="sm" className="me-2" aria-hidden="true" />}
+        Personalizar {option.name}
+      </Button>
+      {state.error && <span className="small text-danger ms-2">No hemos podido cargarlo. Inténtalo de nuevo.</span>}
+    </div>
   );
 }
 

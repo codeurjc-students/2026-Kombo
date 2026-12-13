@@ -39,6 +39,19 @@ describe('lineDetailsText and orderLinesSummary', () => {
     ],
   };
 
+  it('describes the changes of the customer, also in the products of a kombo', () => {
+    const removed = { kind: 'REMOVED', ingredientName: 'Lechuga', units: 0 };
+    const bacon = { kind: 'EXTRA', ingredientName: 'Bacon', units: 2 };
+    expect(lineDetailsText({ changes: [removed, bacon] })).toBe('sin lechuga, extra de bacon ×2');
+    expect(
+      lineDetailsText({
+        size: 'SMALL',
+        choices: [{ groupName: 'Hamburguesa', productName: 'Hamburguesa clásica', changes: [removed] }],
+        changes: [],
+      }),
+    ).toBe('Pequeño · Hamburguesa: Hamburguesa clásica (sin lechuga)');
+  });
+
   it('describes the size and the choices of a line, grouped by slot', () => {
     expect(lineDetailsText(kombo)).toBe('Grande · Hamburguesa: Hamburguesa de pollo · Bebida: Agua, Refresco de cola');
     expect(lineDetailsText({ size: 'SMALL', choices: [] })).toBe('Pequeño');

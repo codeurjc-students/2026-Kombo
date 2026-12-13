@@ -69,6 +69,26 @@ describe('orderService and settingsService', () => {
     ]);
   });
 
+  it('sends the changes of a line of the cart as its customization', () => {
+    const line = {
+      product: { id: 1 },
+      quantity: 1,
+      size: null,
+      choices: [{ groupId: 10, productId: 3, changes: [{ kind: 'REMOVED', ingredientId: 7, units: 0 }] }],
+      changes: [{ kind: 'EXTRA', ingredientId: 30, units: 2, groupId: null }],
+    };
+
+    expect(orderLinesFromCart([line])).toEqual([
+      {
+        productId: 1,
+        quantity: 1,
+        size: null,
+        choices: [{ groupId: 10, productId: 3, customization: { removedIngredientIds: [7], added: [] } }],
+        customization: { removedIngredientIds: [], added: [{ groupId: null, ingredientId: 30, units: 2 }] },
+      },
+    ]);
+  });
+
   it('asks the server for the prices of some lines', async () => {
     await quoteLines([{ product: { id: 1 }, quantity: 2, unitPrice: 0.01 }]);
 

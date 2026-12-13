@@ -64,7 +64,8 @@ export function getAdminProduct(id) {
   return apiFetch(`${ADMIN_PATH}/products/${id}`);
 }
 
-// product: { name, price, description, category, ingredients: [{ ingredientId, quantity }] }
+// product: { name, price, description, category, ingredients: [{ ingredientId, quantity }],
+//            ingredientGroups: [{ name, includedUnits, maxUnits, extraPrice, quantity, optionIds, defaultIngredientId }] }
 export function createProduct(product) {
   return apiFetch(`${ADMIN_PATH}/products`, { method: 'POST', body: product });
 }
@@ -109,6 +110,21 @@ export function uploadProductImage(id, file) {
 // The picture also of a deactivated product; imageId changes the URL with every new picture
 export function adminProductImageUrl(id, imageId) {
   return apiUrl(`${ADMIN_PATH}/products/${id}/image?v=${imageId}`);
+}
+
+// Categories whose products can be customized (the server has the same list): any ingredient can be removed and
+// the extras of the category added. The other products are customized only with their groups of ingredients.
+export const CUSTOMIZABLE_CATEGORIES = CATEGORIES.filter((category) => category.value === 'Burgers');
+
+// The extras of a category: [{ ingredientId, name, unit, quantity, price, maxUnits }]
+export async function getExtras(category) {
+  const page = await apiFetch(`${ADMIN_PATH}/extras?${new URLSearchParams({ category, size: 50 })}`);
+  return page.content;
+}
+
+// Replaces every extra of a category. extras: [{ ingredientId, quantity, price, maxUnits }]
+export function replaceExtras(category, extras) {
+  return apiFetch(`${ADMIN_PATH}/extras/${category}`, { method: 'PUT', body: extras });
 }
 
 // Every ingredient, sorted by name, to choose the ingredients of a product

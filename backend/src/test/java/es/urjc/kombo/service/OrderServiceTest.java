@@ -34,10 +34,13 @@ import es.urjc.kombo.dto.OrderLineRequestDTO;
 import es.urjc.kombo.dto.OrderMapper;
 import es.urjc.kombo.dto.OrderRequestDTO;
 import es.urjc.kombo.dto.OrderUpdateDTO;
+import es.urjc.kombo.dto.ProductMapper;
 import es.urjc.kombo.model.Order;
 import es.urjc.kombo.model.Product;
 import es.urjc.kombo.model.Settings;
 import es.urjc.kombo.model.User;
+import es.urjc.kombo.repository.CategoryExtraRepository;
+import es.urjc.kombo.repository.IngredientRepository;
 import es.urjc.kombo.repository.OrderRepository;
 import es.urjc.kombo.repository.ProductRepository;
 import es.urjc.kombo.repository.UserRepository;
@@ -52,8 +55,12 @@ class OrderServiceTest {
     private final SettingsService settingsService = mock(SettingsService.class);
     private final OrderMapper orderMapper = mock(OrderMapper.class);
     // Real pricing service with the mocked repositories
+    private final CustomizationService customizationService = new CustomizationService(
+            mock(CategoryExtraRepository.class), mock(IngredientRepository.class),
+            Mappers.getMapper(ProductMapper.class));
     private final PricingService pricingService = new PricingService(productRepository,
-            new ChoiceGroupService(productRepository), settingsService, Mappers.getMapper(OrderLineMapper.class));
+            new ChoiceGroupService(productRepository, customizationService), settingsService,
+            Mappers.getMapper(OrderLineMapper.class), customizationService);
     private final OrderService orderService = new OrderService(orderRepository, userRepository, pricingService,
             settingsService, orderMapper);
 
