@@ -3,17 +3,19 @@ import { Alert, Badge, Button, Form, Spinner, Table } from 'react-bootstrap';
 import { Link } from 'react-router';
 import DeleteIngredientModal from '../components/DeleteIngredientModal';
 import ErrorState from '../components/ErrorState';
+import LowStockSwitch from '../components/LowStockSwitch';
 import LoadingState from '../components/LoadingState';
 import usePagedList from '../hooks/usePagedList';
-import { getIngredientPage, updateIngredientStock } from '../services/ingredientService';
+import { getInventoryPage, updateIngredientStock } from '../services/ingredientService';
 import { validateAmount } from '../utils/ingredientValidation';
-import { STOCK_LABELS, STOCK_NAME_CLASS, STOCK_ROW_CLASS, stockLevel } from '../utils/stock';
+import { STOCK_LABELS, STOCK_NAME_CLASS, STOCK_ROW_CLASS, emptyInventoryText, stockLevel } from '../utils/stock';
 
 // The stock changes with every order: the list is read again every 30 seconds
 export const REFRESH_MS = 30000;
 
 // Inventory of ingredients, only for the administrator: the stock left of each ingredient (it goes down with every
-// order and can be written here), in orange when it is below the alert limit and in red when it ran out. The
+// order and can be written here), in orange when it is below the alert limit and in red when it ran out. As in the
+// inventory of the employees, the ones that ran out come first, then the low ones, and a switch shows only those. The
 // administrator adds, changes and deletes ingredients. When an ingredient runs out, the products that use it leave
 // the menu until there is stock.
 export default function AdminIngredientsPage() {
@@ -21,6 +23,7 @@ export default function AdminIngredientsPage() {
   const [version, setVersion] = useState(0);
   const [deleting, setDeleting] = useState(null);
   const [result, setResult] = useState(null);
+  const [lowOnly, setLowOnly] = useState(false);
 
   function handleDeleted(ingredient) {
     setDeleting(null);
@@ -37,12 +40,13 @@ export default function AdminIngredientsPage() {
         </Button>
       </div>
       <p className="text-secondary">
-        El stock baja con cada pedido. Los ingredientes por debajo de su umbral de alerta salen en naranja y los
-        agotados en rojo; si uno se acaba, los productos que lo llevan dejan de salir en la carta hasta que se añada
-        stock.
+        El stock baja con cada pedido. Primero salen los agotados (en rojo) y después los que están por debajo de su
+        umbral de alerta (en naranja); si uno se acaba, los productos que lo llevan dejan de salir en la carta hasta
+        que se añada stock.
       </p>
+      <LowStockSwitch checked={lowOnly} onChange={setLowOnly} />
       {result && <Alert variant={result.variant}>{result.text}</Alert>}
-      <IngredientList key={version} onDelete={setDeleting} onResult={setResult} />
+      <IngredientList key={version} lowOnly={lowOnly} onDelete={setDeleting} onResult={setResult} />
       {deleting && (
         <DeleteIngredientModal
           ingredient={deleting}
@@ -54,8 +58,8 @@ export default function AdminIngredientsPage() {
   );
 }
 
-function IngredientList({ onDelete, onResult }) {
-  const fetchPage = useCallback((page) => getIngredientPage({ page }), []);
+function IngredientList({ lowOnly, onDelete, onResult }) {
+  const fetchPage = useCallback((page) => getInventoryPage({ page, lowStock: lowOnly }), [lowOnly]);
   const { items, pageInfo, loading, error, hasMore, loadMore, retry, refresh } = usePagedList(fetchPage);
   // Ingredients saved on this page, shown instead of the loaded ones until the list is read again
   const [saved, setSaved] = useState({ items: null, byId: {} });
@@ -80,7 +84,7 @@ function IngredientList({ onDelete, onResult }) {
     <>
       {error && <ErrorState message="No hemos podido cargar el inventario." onRetry={retry} />}
       {loading && !pageInfo && <LoadingState label="Cargando inventario…" />}
-      {pageInfo && ingredients.length === 0 && <p className="text-secondary">Todavía no hay ingredientes.</p>}
+      {pageInfo && ingredients.length === 0 && <p className="text-secondary">{emptyInventoryText(lowOnly)}</p>}
       {pageInfo && ingredients.length > 0 && (
         <Table responsive hover className="align-middle mb-3 stacked-table inventory-table">
           <thead>

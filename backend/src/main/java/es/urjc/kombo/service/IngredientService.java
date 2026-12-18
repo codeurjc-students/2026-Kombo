@@ -10,6 +10,7 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -56,6 +57,12 @@ public class IngredientService {
 
     public Page<IngredientDTO> findAll(Pageable pageable) {
         return ingredientRepository.findAll(pageable).map(ingredientMapper::toDTO);
+    }
+
+    // Inventory of the employees: the ones that ran out first, then the low ones (or only those with lowOnly). The
+    // order is fixed by the database, so the Pageable only gives the page and its size.
+    public Page<IngredientDTO> findInventory(boolean lowOnly, int page, int size) {
+        return ingredientRepository.findInventory(lowOnly, PageRequest.of(page, size)).map(ingredientMapper::toDTO);
     }
 
     public IngredientDTO findById(long id) {

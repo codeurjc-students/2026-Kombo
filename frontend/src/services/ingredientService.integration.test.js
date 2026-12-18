@@ -4,7 +4,6 @@ import {
   createIngredient,
   deleteIngredient,
   getIngredient,
-  getIngredientPage,
   getInventoryPage,
   updateIngredient,
   updateIngredientStock,
@@ -27,7 +26,7 @@ describe('ingredientService with the real REST API', () => {
   });
 
   async function ingredientNamed(name) {
-    const page = await getIngredientPage({ size: 100 });
+    const page = await getInventoryPage({ size: 100 });
     return page.content.find((ingredient) => ingredient.name === name);
   }
 
@@ -38,6 +37,9 @@ describe('ingredientService with the real REST API', () => {
 
     const updated = await updateIngredient(created.id, { name, unit: 'g', stock: 50, alertLimit: 100 });
     expect(updated.lowStock).toBe(true);
+    // The administrator also filters the ingredients that need stock
+    const lowOnes = await getInventoryPage({ size: 100, lowStock: true });
+    expect(lowOnes.content.map((ingredient) => ingredient.name)).toContain(name);
     expect(await updateIngredientStock(created.id, 300)).toMatchObject({ stock: 300, lowStock: false });
     expect(await getIngredient(created.id)).toMatchObject({ stock: 300 });
 
@@ -81,14 +83,20 @@ describe('ingredientService with the real REST API', () => {
     await updateIngredientStock(iceCream.id, iceCream.stock);
   });
 
-  it('shows the inventory to employees but does not let them change it', async () => {
+  // Bacon is the only sample ingredient below its alert limit
+  it('shows the inventory to employees, the low ones first, but does not let them change it', async () => {
     await startSession('employee@kombo.com', 'employee');
 
     const inventory = await getInventoryPage({ size: 100 });
+    const lowOnes = await getInventoryPage({ size: 100, lowStock: true });
 
     expect(inventory.content.map((ingredient) => ingredient.name)).toContain('Pan de hamburguesa');
-    expect(inventory.content.find((ingredient) => ingredient.name === 'Bacon').lowStock).toBe(true);
-    const error = await getIngredientPage().catch((err) => err);
+    const firstOk = inventory.content.findIndex((ingredient) => !ingredient.lowStock && ingredient.stock > 0);
+    expect(inventory.content.slice(firstOk).every((ingredient) => !ingredient.lowStock)).toBe(true);
+    expect(inventory.content.slice(0, firstOk).map((ingredient) => ingredient.name)).toContain('Bacon');
+    expect(lowOnes.content.length).toBeGreaterThan(0);
+    expect(lowOnes.content.every((ingredient) => ingredient.lowStock || ingredient.stock === 0)).toBe(true);
+    const error = await getIngredient(1).catch((err) => err);
     expect(error.status).toBe(403);
   });
 });

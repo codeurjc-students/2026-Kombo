@@ -13,3 +13,8 @@ export const STOCK_LABELS = { out: 'Agotado', low: 'Stock bajo', ok: 'Correcto' 
 // Low stock: a soft orange shade; out of stock: red
 export const STOCK_ROW_CLASS = { out: 'stock-out', low: 'stock-low', ok: undefined };
 export const STOCK_NAME_CLASS = { out: 'text-danger fw-semibold', low: 'stock-low-name fw-semibold', ok: undefined };
+
+// Text of an empty inventory, with or without the filter of the ingredients that need stock
+export function emptyInventoryText(lowOnly) {
+  return lowOnly ? 'Ningún ingrediente está agotado ni por debajo de su umbral.' : 'Todavía no hay ingredientes.';
+}

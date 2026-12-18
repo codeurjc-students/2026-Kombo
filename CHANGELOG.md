@@ -31,6 +31,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Inventory for the employees (*Inventario* link, `/inventory`): stock left and status of each ingredient (*Correcto*, *Stock bajo* in orange, *Agotado* in red), read only and read again every 30 seconds. REST API: `GET /api/v1/ingredients` for employees and the administrator.
 - Unit, integration and system tests of the inventory of the employees.
 
+- Inventory of the employees and of the administrator: the ingredients that ran out come first, then the ones below their alert limit and then the rest, each group sorted by name (sorted by the database), and a *Ver solo los agotados y con stock bajo* switch (`GET /api/v1/ingredients?lowStock=true`, which the list of the administrator now uses too, with the shared `LowStockSwitch` component).
+
 ### Changed
 
 - Schedule: the pending tasks of Phase 4 moved after the delay (release 0.2.0 on 28 December), the checkpoint removed and Phase 5 moved to 29 December – 4 January. *Clear the cart when the user changes* and the open kombos and sizes marked as done.

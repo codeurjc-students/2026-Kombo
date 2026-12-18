@@ -102,7 +102,7 @@ An employee takes the order of a customer at the counter with the same menu, car
 
 ![Inventory of the employees](images/screenshots/employee-inventory.png)
 
-The *Inventario* link of the employees opens the stock left of each ingredient with its unit and its status: *Correcto*, *Stock bajo* (soft orange shade) or *Agotado* (red). It is read only (the administrator changes it) and it is read again every 30 seconds, so it follows the orders. On phones and tablets each ingredient is shown as a card.
+The *Inventario* link of the employees opens the stock left of each ingredient with its unit and its status: *Correcto*, *Stock bajo* (soft orange shade) or *Agotado* (red). The ones that ran out come first, then the low ones and then the rest, and the *Ver solo los agotados y con stock bajo* switch shows only the ones that need stock. It is read only (the administrator changes it) and it is read again every 30 seconds, so it follows the orders. On phones and tablets each ingredient is shown as a card.
 
 ## Administrator
 
@@ -130,7 +130,7 @@ A product that is an option or the default product of a group of an active kombo
 
 ![Inventory](images/screenshots/admin-inventory.png)
 
-The *Inventario* page lists the ingredients sorted by name, with *Añadir ingrediente* at the top. Each row has the stock left in a box that the administrator can change and save with *Guardar*, the alert limit, and *Modificar* (name, unit, stock and alert limit) and *Eliminar*. The stock goes down with every order (also with the extras added and without the ingredients removed by the customer) and the list is read again every 30 seconds. A cancelled order gives nothing back, because the food cannot be used again. The ingredients below their alert limit are shown with a soft orange shade (*Stock bajo*) and the ones that ran out in red (*Agotado*). On phones and tablets each ingredient is shown as a card. When there is not enough stock of an ingredient for one unit of a product, the product leaves the menu, and so do the kombos whose default product it is; they come back when the administrator adds stock. An ingredient used by a product or by the extras of a category cannot be deleted: the window says which ones use it.
+The *Inventario* page lists the ingredients as the inventory of the employees does: the ones that ran out first, then the low ones and then the rest, each group sorted by name, with *Añadir ingrediente* at the top and the *Ver solo los agotados y con stock bajo* switch. Each row has the stock left in a box that the administrator can change and save with *Guardar*, the alert limit, and *Modificar* (name, unit, stock and alert limit) and *Eliminar*. The stock goes down with every order (also with the extras added and without the ingredients removed by the customer) and the list is read again every 30 seconds. A cancelled order gives nothing back, because the food cannot be used again. The ingredients below their alert limit are shown with a soft orange shade (*Stock bajo*) and the ones that ran out in red (*Agotado*). On phones and tablets each ingredient is shown as a card. When there is not enough stock of an ingredient for one unit of a product, the product leaves the menu, and so do the kombos whose default product it is; they come back when the administrator adds stock. An ingredient used by a product or by the extras of a category cannot be deleted: the window says which ones use it.
 
 ### Users
 

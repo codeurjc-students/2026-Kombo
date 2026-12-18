@@ -7,7 +7,9 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.hasItem;
 
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import org.junit.jupiter.api.AfterEach;
@@ -67,6 +69,11 @@ class AdminIngredientApiIT {
                 .then().statusCode(200)
                 .body("name", equalTo("Cebolla"))
                 .body("lowStock", equalTo(true));
+        // The administrator reads the same inventory as the employees, also with the filter
+        given().cookie(JwtService.COOKIE_NAME, admin)
+                .queryParam("lowStock", true).queryParam("size", 100).when().get("/api/v1/ingredients")
+                .then().statusCode(200)
+                .body("content.name", hasItem("Cebolla"));
         given().cookie(JwtService.COOKIE_NAME, admin).contentType(ContentType.JSON).body("{\"stock\":300}")
                 .when().patch(PATH + "/{id}", id)
                 .then().statusCode(200)
@@ -150,15 +157,28 @@ class AdminIngredientApiIT {
                 .body("content[0].name", equalTo("Bacon"));
     }
 
-    // The read only inventory of the employees (the administrator can read it too)
+    // The read only inventory of the employees (the administrator can read it too): the ones that need stock first
     @Test
     void employeesReadTheInventoryButCannotChangeIt() {
         String employee = ApiTestSupport.login("employee@kombo.com", "employee");
-        given().cookie(JwtService.COOKIE_NAME, employee).queryParam("size", 100).when().get("/api/v1/ingredients")
+        // Bacon is below its alert limit in the sample data. The ones that need stock come first (other tests may
+        // have used some ingredients, so only the order of the groups is checked)
+        List<Map<String, Object>> inventory = given().cookie(JwtService.COOKIE_NAME, employee)
+                .queryParam("size", 100).when().get("/api/v1/ingredients")
                 .then().statusCode(200)
-                .body("content[0].name", equalTo("Bacon"))
-                .body("content.find { it.name == 'Bacon' }.lowStock", equalTo(true))
-                .body("page.totalElements", greaterThanOrEqualTo(17));
+                .body("page.totalElements", greaterThanOrEqualTo(17))
+                .extract().path("content");
+        List<Boolean> needStock = inventory.stream().map(AdminIngredientApiIT::needsStock).toList();
+        assertThat(needStock).isSortedAccordingTo(Comparator.reverseOrder());
+        assertThat(inventory.get(0).get("name")).isIn(inventory.stream().filter(AdminIngredientApiIT::needsStock)
+                .map(ingredient -> ingredient.get("name")).toList());
+        List<Map<String, Object>> lowOnes = given().cookie(JwtService.COOKIE_NAME, employee)
+                .queryParam("lowStock", true).queryParam("size", 100).when().get("/api/v1/ingredients")
+                .then().statusCode(200)
+                .body("content.name", hasItem("Bacon"))
+                .extract().path("content");
+        assertThat(lowOnes).allMatch(AdminIngredientApiIT::needsStock);
+        assertThat(lowOnes).hasSize((int) needStock.stream().filter(Boolean::booleanValue).count());
         given().cookie(JwtService.COOKIE_NAME, admin).when().get("/api/v1/ingredients").then().statusCode(200);
         given().cookie(JwtService.COOKIE_NAME, employee).contentType(ContentType.JSON).body("{\"stock\":0}")
                 .when().patch(PATH + "/{id}", ingredientId("Bacon"))
@@ -167,6 +187,10 @@ class AdminIngredientApiIT {
         String customer = ApiTestSupport.login("customer@kombo.com", "customer");
         given().cookie(JwtService.COOKIE_NAME, customer).when().get("/api/v1/ingredients").then().statusCode(403);
         given().when().get("/api/v1/ingredients").then().statusCode(401);
+    }
+
+    private static boolean needsStock(Map<String, Object> ingredient) {
+        return Boolean.TRUE.equals(ingredient.get("lowStock")) || Integer.valueOf(0).equals(ingredient.get("stock"));
     }
 
     private void setStock(int id, int stock) {

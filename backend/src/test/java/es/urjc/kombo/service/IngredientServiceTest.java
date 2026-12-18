@@ -23,7 +23,6 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -245,16 +244,22 @@ class IngredientServiceTest {
     }
 
     @Test
-    void theInventoryIsReadOnePageAtATimeWithTheStatusOfTheStock() {
-        Pageable pageable = PageRequest.of(0, 20, Sort.by("name"));
-        when(ingredientRepository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(bacon, bread), pageable, 2));
-
-        Page<IngredientDTO> inventory = ingredientService.findAll(pageable);
-
-        assertThat(inventory.getContent()).extracting(IngredientDTO::name, IngredientDTO::lowStock)
-                .containsExactly(tuple("Bacon", false), tuple("Pan de hamburguesa", false));
+    void theInventoryOfTheEmployeesIsReadInTheOrderOfTheDatabaseWithTheStatusOfTheStock() {
         bacon.setStock(2);
-        assertThat(ingredientService.findAll(pageable).getContent().get(0).lowStock()).isTrue();
+        Pageable firstPage = PageRequest.of(0, 20);
+        when(ingredientRepository.findInventory(false, firstPage))
+                .thenReturn(new PageImpl<>(List.of(bacon, bread), firstPage, 2));
+        when(ingredientRepository.findInventory(true, PageRequest.of(1, 5)))
+                .thenReturn(new PageImpl<>(List.of(), PageRequest.of(1, 5), 1));
+
+        Page<IngredientDTO> inventory = ingredientService.findInventory(false, 0, 20);
+        Page<IngredientDTO> lowOnes = ingredientService.findInventory(true, 1, 5);
+
+        // The order comes from the database (the low ones first): the service keeps it
+        assertThat(inventory.getContent()).extracting(IngredientDTO::name, IngredientDTO::lowStock)
+                .containsExactly(tuple("Bacon", true), tuple("Pan de hamburguesa", false));
+        assertThat(lowOnes.getTotalElements()).isEqualTo(1);
+        assertThat(lowOnes.getNumber()).isEqualTo(1);
     }
 
     @Test

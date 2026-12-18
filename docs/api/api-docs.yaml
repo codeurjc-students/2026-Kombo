@@ -939,6 +939,12 @@ paths:
       - ingredient-controller
       operationId: getIngredients_1
       parameters:
+      - name: lowStock
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
       - name: pageable
         in: query
         required: true

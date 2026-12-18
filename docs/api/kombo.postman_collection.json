@@ -2510,7 +2510,38 @@
                 }
               ]
             },
-            "description": "Read only inventory for the employees and the administrator: the ingredients sorted by name with the stock left and lowStock. 403 for customers."
+            "description": "Read only inventory for the employees and the administrator: the ingredients that ran out first, then the ones below their alert limit and then the rest, each group sorted by name, with the stock left and lowStock. 403 for customers."
+          },
+          "response": []
+        },
+        {
+          "name": "Get only the ingredients that need stock (employee)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ingredients?lowStock=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ingredients"
+              ],
+              "query": [
+                {
+                  "key": "lowStock",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "Only the ingredients that ran out or are below their alert limit, in the same order."
           },
           "response": []
         },
