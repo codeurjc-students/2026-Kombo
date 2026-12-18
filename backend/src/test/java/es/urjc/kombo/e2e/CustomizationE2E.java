@@ -61,7 +61,7 @@ class CustomizationE2E extends E2ETestSupport {
     @Test
     void theAdministratorSeesTheExtrasOfTheBurgers() {
         logIn("admin@kombo.com", "admin");
-        wait.until(ExpectedConditions.textToBePresentInElementLocated(By.cssSelector(".navbar"), "Cerrar sesión"));
+        waitForSession();
         driver.get(BASE_URL + "/admin/settings");
 
         By burgers = By.cssSelector("form[aria-label='Extras de hamburguesas']");

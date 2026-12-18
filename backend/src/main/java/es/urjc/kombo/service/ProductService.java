@@ -47,10 +47,12 @@ public class ProductService {
     private final ImageService imageService;
     private final ChoiceGroupService choiceGroupService;
     private final CustomizationService customizationService;
+    private final IngredientService ingredientService;
 
     public ProductService(ProductRepository productRepository, ComboRepository comboRepository,
             IngredientRepository ingredientRepository, ProductMapper productMapper, ImageService imageService,
-            ChoiceGroupService choiceGroupService, CustomizationService customizationService) {
+            ChoiceGroupService choiceGroupService, CustomizationService customizationService,
+            IngredientService ingredientService) {
         this.productRepository = productRepository;
         this.comboRepository = comboRepository;
         this.ingredientRepository = ingredientRepository;
@@ -58,6 +60,7 @@ public class ProductService {
         this.imageService = imageService;
         this.choiceGroupService = choiceGroupService;
         this.customizationService = customizationService;
+        this.ingredientService = ingredientService;
     }
 
     // Active products of the menu, optionally filtered by category and by a text of the name, one page at a time.
@@ -101,14 +104,17 @@ public class ProductService {
         return toImageFile(findProduct(id), id);
     }
 
-    // Creates an active product (not a kombo) with its ingredients and its groups of ingredients
+    // Creates an active product (not a kombo) with its ingredients and its groups of ingredients. It is
+    // deactivated at once if there is not stock of its ingredients for one unit.
     @Transactional
     public AdminProductDTO createProduct(ProductRequestDTO request) {
         Product product = new Product(request.name().trim(), request.price(), blankToNull(request.description()),
                 request.category());
         product.replaceIngredients(findIngredients(request.ingredients()));
         product.replaceIngredientGroups(customizationService.createGroups(request.ingredientGroups()));
-        return toAdminDTO(productRepository.save(product));
+        Product saved = productRepository.save(product);
+        ingredientService.refreshAvailability();
+        return toAdminDTO(saved);
     }
 
     // Changes a product (not a kombo) and replaces its ingredients and its groups of ingredients. The orders already
@@ -125,6 +131,7 @@ public class ProductService {
         product.setCategory(request.category());
         product.replaceIngredients(findIngredients(request.ingredients()));
         product.replaceIngredientGroups(customizationService.createGroups(request.ingredientGroups()));
+        ingredientService.refreshAvailability();
         return toAdminDTO(product);
     }
 
@@ -160,10 +167,15 @@ public class ProductService {
     // the administrator in a slot of an active kombo, or the default product of a slot; a drink that is only an
     // option because of "Todas las bebidas" can. A kombo cannot be activated while the default product of a slot is
     // deactivated, or while a slot has no active option left (a deactivated option is simply not offered). Both
-    // answer 409 with the names of the deactivated products.
+    // answer 409 with the names of the deactivated products. A product cannot be activated without stock of its
+    // ingredients for one unit (409 with the ingredients).
     @Transactional
     public AdminProductDTO changeActive(long id, boolean active) {
         Product product = findProduct(id);
+        if (active && !product.isActive() && !product.getIngredientsWithoutStock().isEmpty()) {
+            throw new OutOfStockException("The product has ingredients without stock",
+                    product.getIngredientsWithoutStock());
+        }
         if (!active && product.isActive() && !(product instanceof Combo)) {
             List<ProductReferenceDTO> combos = distinctByName(
                     comboRepository.findActiveCombosWithOption(product).stream());

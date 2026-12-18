@@ -204,20 +204,86 @@ h1, h2, h3, .h1, .h2, .h3, .display-font {
   overflow-wrap: anywhere;
 }
 
-.nav-user {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
-}
-
 .nav-user-name {
   display: inline-flex;
   align-items: center;
   min-width: 0;
-  max-width: 16rem;
+  max-width: 12rem;
   font-weight: 600;
   line-height: 1.2;
+  vertical-align: middle;
+}
+
+/* The name of the user on one line, cut with an ellipsis when it is long */
+.nav-user-name .user-name-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Menus of the bar (Administración and the user): white card with the shadow of the brand */
+.app-navbar .dropdown-menu {
+  border: 1px solid var(--kombo-line);
+  border-radius: var(--kombo-radius-card);
+  box-shadow: var(--kombo-shadow-hover);
+  padding: 0.5rem;
+  min-width: 13rem;
+}
+
+.app-navbar .dropdown-item {
+  border-radius: var(--kombo-radius-control);
+  font-weight: 600;
+  padding: 0.5rem 0.85rem;
+}
+
+.app-navbar .dropdown-item:hover,
+.app-navbar .dropdown-item:focus {
+  background: var(--kombo-orange-soft);
+  color: var(--kombo-orange-strong);
+}
+
+.app-navbar .dropdown-item.active,
+.app-navbar .dropdown-item:active {
+  background: var(--kombo-orange-soft);
+  color: var(--kombo-orange-strong);
+}
+
+/* Name, email and role at the top of the menu of the user */
+.nav-user-card {
+  display: grid;
+  justify-items: start;
+  gap: 0.2rem;
+  padding: 0.4rem 0.85rem 0.5rem;
+  max-width: 17rem;
+}
+
+.nav-user-full-name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.nav-user-email {
+  color: var(--kombo-slate);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+/* In the collapsed bar (phones and tablets) the menus open inside it, without the floating card */
+@media (max-width: 991.98px) {
+  .app-navbar .navbar-collapse {
+    padding: 0.5rem 0 0.75rem;
+  }
+
+  .app-navbar .dropdown-menu {
+    box-shadow: none;
+    background: var(--kombo-surface);
+    margin: 0.25rem 0 0.5rem;
+  }
+
+  .app-navbar .nav-cart {
+    align-self: flex-start;
+    margin: 0.25rem 0.4rem;
+  }
 }
 
 .role-badge {
@@ -359,8 +425,8 @@ h1, h2, h3, .h1, .h2, .h3, .display-font {
   border-radius: 999px;
 }
 
-/* Small screens: the search takes the space left by the "Categorías" menu */
-@media (max-width: 767.98px) {
+/* Phones and tablets: the search takes the space left by the "Categorías" menu */
+@media (max-width: 991.98px) {
   .menu-search {
     flex: 1;
     min-width: 0;
@@ -752,6 +818,14 @@ h1, h2, h3, .h1, .h2, .h3, .display-font {
   column-gap: 2rem;
 }
 
+/* An ingredient of two words is never split between the two columns, and a second line starts under the text,
+   not under the dash */
+.detail-list-columns li {
+  break-inside: avoid;
+  padding-left: 1em;
+  text-indent: -1em;
+}
+
 .detail-quantity {
   font-weight: 700;
 }
@@ -863,6 +937,10 @@ img.user-avatar {
 }
 
 /* Header of an order in the dashboard: "Pedido nº 1005 - 9 min", the number and the time each with its own font */
+.order-card-heading {
+  min-width: 0;
+}
+
 .order-card-title {
   font-size: 1.05rem;
   color: var(--kombo-ink);
@@ -871,6 +949,7 @@ img.user-avatar {
 .order-card-time {
   font-family: var(--kombo-font-display);
   font-weight: 800;
+  white-space: nowrap;
 }
 
 .order-card:hover {
@@ -1151,10 +1230,6 @@ img.user-avatar {
   cursor: default;
 }
 
-.nav-user-name .role-badge {
-  flex-shrink: 0;
-}
-
 /* Kombos of the window of a product that cannot be deactivated: the name and the price on the left, the buttons
    one above the other on the right */
 .kombo-row {
@@ -1427,4 +1502,116 @@ img.user-avatar {
   flex-direction: column;
   align-items: flex-end;
   gap: 0.25rem;
+}
+
+/* Inventory: low stock in a soft orange shade, out of stock in red. Bootstrap paints the cells, not the row, with
+   these variables */
+.table > tbody > tr.stock-low > * {
+  --bs-table-bg: #fff4e8;
+  --bs-table-hover-bg: #ffead6;
+  --bs-table-color: var(--kombo-ink);
+  --bs-table-hover-color: var(--kombo-ink);
+}
+
+.table > tbody > tr.stock-low > :first-child {
+  box-shadow: inset 3px 0 0 var(--kombo-orange-light);
+}
+
+.table > tbody > tr.stock-out > * {
+  --bs-table-bg: #fde8e6;
+  --bs-table-hover-bg: #fbd9d5;
+  --bs-table-color: var(--kombo-ink);
+  --bs-table-hover-color: var(--kombo-ink);
+}
+
+.table > tbody > tr.stock-out > :first-child {
+  box-shadow: inset 3px 0 0 var(--kombo-red);
+}
+
+/* Tables of the administrator (inventory and users) on phones and tablets: each row is a card with its cells one
+   below the other, each one with the name of its column (data-label), instead of a row that has to be scrolled
+   sideways */
+@media (max-width: 991.98px) {
+  .stacked-table thead {
+    display: none;
+  }
+
+  .stacked-table,
+  .stacked-table tbody,
+  .stacked-table tr,
+  .stacked-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .stacked-table tr {
+    border: 1px solid var(--kombo-line);
+    border-radius: var(--kombo-radius-card);
+    overflow: hidden;
+    margin-bottom: 0.75rem;
+  }
+
+  .stacked-table > tbody > tr > td {
+    border: none;
+    padding: 0.4rem 0.9rem;
+  }
+
+  .stacked-table > tbody > tr > td:first-child {
+    padding-top: 0.8rem;
+    font-size: 1.05rem;
+  }
+
+  .stacked-table > tbody > tr > td:last-child {
+    padding-bottom: 0.8rem;
+  }
+
+  .stacked-table td:not(:first-child)::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--kombo-slate);
+    font-size: 0.78rem;
+    font-weight: 600;
+    margin-bottom: 0.2rem;
+  }
+
+  .stacked-table td[data-label='Acciones']::before {
+    display: none;
+  }
+
+  .inventory-table .stock-unit {
+    min-width: 0;
+  }
+
+  /* The coloured mark on the left of the card instead of the first cell */
+  .table > tbody > tr.stock-low > :first-child,
+  .table > tbody > tr.stock-out > :first-child {
+    box-shadow: none;
+  }
+
+  .inventory-table tr.stock-low {
+    border-left: 4px solid var(--kombo-orange-light);
+  }
+
+  .inventory-table tr.stock-out {
+    border-left: 4px solid var(--kombo-red);
+  }
+}
+
+.stock-low-name {
+  color: var(--kombo-orange-deep);
+}
+
+.stock-badge.bg-warning {
+  background: var(--kombo-orange-soft) !important;
+  color: var(--kombo-orange-deep);
+  border: 1px solid #f6c9a8;
+}
+
+/* Inventory: the box with the stock left of each ingredient */
+.stock-input {
+  width: 7rem;
+}
+
+.stock-unit {
+  min-width: 4.5rem;
 }

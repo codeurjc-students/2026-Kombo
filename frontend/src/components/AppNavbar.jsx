@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Container, Nav, Navbar } from 'react-bootstrap';
+import { Button, Container, Nav, NavDropdown, Navbar } from 'react-bootstrap';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
@@ -7,29 +7,31 @@ import { ROLE_LABELS } from '../utils/format';
 import BrandLogo from './BrandLogo';
 import UserAvatar from './UserAvatar';
 
-// Links shown to each role. Pages that do not exist yet are not linked. "Mi perfil" opens the settings of the
-// account for every role; customers also have "Mis pedidos" (end, so it is not active on /profile/settings).
+// Links shown to each role. The account (Mi perfil and Cerrar sesión) is in the menu of the user, and the pages of
+// the administrator in the Administración menu, so the bar has few links on every screen.
 const LINKS = {
   ANONYMOUS: [{ to: '/', label: 'Carta', end: true }],
   CUSTOMER: [
     { to: '/', label: 'Carta', end: true },
     { to: '/profile', label: 'Mis pedidos', end: true },
-    { to: '/profile/settings', label: 'Mi perfil' },
   ],
   EMPLOYEE: [
     { to: '/', label: 'Carta', end: true },
     { to: '/orders', label: 'Pedidos', end: true },
-    { to: '/profile/settings', label: 'Mi perfil' },
   ],
   ADMIN: [
     { to: '/', label: 'Carta', end: true },
     { to: '/orders', label: 'Pedidos', end: true },
-    { to: '/admin/products', label: 'Productos' },
-    { to: '/admin/users', label: 'Usuarios' },
-    { to: '/admin/settings', label: 'Ajustes' },
-    { to: '/profile/settings', label: 'Mi perfil' },
   ],
 };
+
+// Pages of the Administración menu
+const ADMIN_LINKS = [
+  { to: '/admin/products', label: 'Productos' },
+  { to: '/admin/ingredients', label: 'Inventario' },
+  { to: '/admin/users', label: 'Usuarios' },
+  { to: '/admin/settings', label: 'Ajustes' },
+];
 
 export default function AppNavbar() {
   const { user, loading, logout } = useAuth();
@@ -63,6 +65,20 @@ export default function AppNavbar() {
                 {link.label}
               </Nav.Link>
             ))}
+            {user?.role === 'ADMIN' && (
+              <NavDropdown
+                id="admin-menu"
+                title="Administración"
+                active={pathname.startsWith('/admin')}
+                className="nav-admin"
+              >
+                {ADMIN_LINKS.map((link) => (
+                  <NavDropdown.Item key={link.to} as={NavLink} to={link.to} onClick={() => setExpanded(false)}>
+                    {link.label}
+                  </NavDropdown.Item>
+                ))}
+              </NavDropdown>
+            )}
           </Nav>
           <Nav className="align-items-lg-center gap-2">
             {/* Units in the cart, with a link to the cart page */}
@@ -89,18 +105,32 @@ export default function AppNavbar() {
                 Iniciar sesión
               </Button>
             )}
-            {/* The log out button is always visible (no dropdown menu): one click and easy to find */}
+            {/* Menu of the user: the picture and the name open the role, the email, Mi perfil and Cerrar sesión */}
             {user && (
-              <div className="nav-user">
-                <span className="nav-user-name" title={user.email}>
-                  <UserAvatar user={user} />
-                  <span className="user-name-text">{user.name}</span>
-                  <span className="role-badge ms-2">{ROLE_LABELS[user.role]}</span>
-                </span>
-                <Button variant="outline-ink" size="sm" onClick={handleLogout}>
+              <NavDropdown
+                id="user-menu"
+                align="end"
+                className="nav-user"
+                title={
+                  <span className="nav-user-name" aria-label={`Menú de ${user.name}`}>
+                    <UserAvatar user={user} />
+                    <span className="user-name-text">{user.name}</span>
+                  </span>
+                }
+              >
+                <div className="nav-user-card">
+                  <span className="nav-user-full-name">{[user.name, user.surname].filter(Boolean).join(' ')}</span>
+                  <span className="nav-user-email">{user.email}</span>
+                  <span className="role-badge">{ROLE_LABELS[user.role]}</span>
+                </div>
+                <NavDropdown.Divider />
+                <NavDropdown.Item as={NavLink} to="/profile/settings" onClick={() => setExpanded(false)}>
+                  Mi perfil
+                </NavDropdown.Item>
+                <NavDropdown.Item as="button" onClick={handleLogout}>
                   Cerrar sesión
-                </Button>
-              </div>
+                </NavDropdown.Item>
+              </NavDropdown>
             )}
           </Nav>
         </Navbar.Collapse>

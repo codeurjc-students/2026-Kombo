@@ -22,8 +22,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Sample data: the syrups of caramel and strawberry, the syrup of the sundae as a group and the extras of the burgers (bacon, cheddar and beef).
 - Unit, integration and system tests of the customization, and Postman requests for it.
 
+- Inventory of ingredients for the administrator (*Inventario*, `/admin/ingredients`): list sorted by name with the stock left of each ingredient in a box that can be written and saved (it is read again every 30 seconds, so it follows the orders), the ingredients below their alert limit in red (*Stock bajo* or *Agotado*), *Añadir ingrediente* at the top and *Modificar* and *Eliminar* in each row. Ingredients have no picture. REST API: `GET`, `POST`, `PUT`, `PATCH` (only the stock) and `DELETE /api/v1/admin/ingredients/{id}`.
+- Every order takes from the stock what it uses (`IngredientService.consume`): the recipe of each product (or of each product chosen in a kombo) for each unit, without the ingredients removed by the customer, plus the extras added and the ingredients chosen in the groups. An order without enough stock is answered with 409 (`OutOfStockException`) and nothing is taken. A cancelled order gives nothing back.
+- Products without stock of an ingredient for one unit leave the menu automatically (`Product.outOfStock`), and so do the kombos whose default product left; they come back when the administrator adds stock. A product deactivated by hand is never activated automatically, and a product cannot be activated by hand without stock (409 with the ingredients). The products page shows them with *Sin stock*.
+- An ingredient used by products or by the extras of a category cannot be deleted (409 with them, `IngredientInUseException`); when it is deleted, the past orders keep its name.
+- Unit, integration and system tests of the inventory, and Postman requests for it.
+
 ### Changed
 
+- Schedule: the pending tasks of Phase 4 moved after the delay (release 0.2.0 on 28 December), the checkpoint removed and Phase 5 moved to 29 December – 4 January. *Clear the cart when the user changes* and the open kombos and sizes marked as done.
+- An ingredient has low stock only when its stock is below the alert limit (it was below or equal).
+- The checkout explains a 409 (some products of the cart ran out).
+- Navigation bar: the pages of the administrator (*Productos*, *Inventario*, *Usuarios* and *Ajustes*) are grouped in an *Administración* menu, and the name and picture of the user open a menu with their full name, email, role, *Mi perfil* and *Cerrar sesión* (for every role), instead of the visible *Mi perfil* link and *Cerrar sesión* button.
+- Inventory: low stock is shown with a soft orange shade (*Stock bajo*) and the ingredients that ran out in red (*Agotado*).
+- Responsive design: the inventory and user tables become cards on phones and tablets instead of scrolling sideways, the categories of the menu use the *Categorías* menu up to tablet size, an ingredient is no longer split between the two columns of the product detail, and the waiting time of an order in the dashboard is not broken in two lines.
 - The Docker build uses an image with Maven preinstalled, avoiding a separate Maven Wrapper distribution download during CI.
 - The checkout calculates the prices with `PricingService` and checks the sizes and choices of each line (400 for a size the product does not have or a choice that is not an option); lines without choices get the default products.
 - A product cannot be deactivated while it is an option or a default product of an active kombo (409 with the kombos); activating a kombo also checks its options and defaults.

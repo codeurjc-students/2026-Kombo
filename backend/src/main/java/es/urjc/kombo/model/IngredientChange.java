@@ -14,7 +14,8 @@ import jakarta.persistence.ManyToOne;
 
 // A change made by the customer to a product of an order line (or to a product chosen in a kombo): an ingredient
 // removed, an extra of its category added, or an ingredient chosen in one of its groups. The names (and the id and
-// name of the group) are copied, like in OrderLineChoice, so the past orders do not change.
+// name of the group) are copied, like in OrderLineChoice, so the past orders do not change. The ingredient is null
+// when the administrator deleted it from the inventory: the past orders keep its name.
 @Entity
 public class IngredientChange {
 
@@ -27,7 +28,7 @@ public class IngredientChange {
     @Enumerated(EnumType.STRING)
     private Kind kind;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.LAZY)
     private Ingredient ingredient;
 
     private String ingredientName;
@@ -73,10 +74,11 @@ public class IngredientChange {
     }
 
     public String getKey() {
+        Long ingredientId = ingredient == null ? null : ingredient.getId();
         return switch (kind) {
-            case REMOVED -> "-" + ingredient.getId();
-            case EXTRA -> "+" + ingredient.getId() + "x" + units;
-            case CHOSEN -> "g" + groupId + ":" + ingredient.getId() + "x" + units;
+            case REMOVED -> "-" + ingredientId;
+            case EXTRA -> "+" + ingredientId + "x" + units;
+            case CHOSEN -> "g" + groupId + ":" + ingredientId + "x" + units;
         };
     }
 

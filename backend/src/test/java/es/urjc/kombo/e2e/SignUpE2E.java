@@ -19,6 +19,7 @@ class SignUpE2E extends E2ETestSupport {
         wait.until(ExpectedConditions.textToBePresentInElementLocated(By.id("profile-title"), "Ana Martín"));
         wait.until(ExpectedConditions.textToBePresentInElementLocated(By.cssSelector(".toast"),
                 "Hola, Ana. Tu cuenta se ha creado."));
+        openUserMenu();
         assertThat(driver.findElement(By.cssSelector(".navbar")).getText()).contains("Ana", "Cliente", "Cerrar sesión");
         assertThat(driver.findElement(By.tagName("main")).getText()).contains(email);
     }

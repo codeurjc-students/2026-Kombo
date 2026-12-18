@@ -302,7 +302,8 @@ function AdminProductCard({ product, working, result, onToggleActive }) {
         </div>
         <div className="d-flex flex-wrap gap-2">
           <span className="role-badge">{CATEGORY_LABELS[product.category] ?? product.category}</span>
-          {!product.active && <Badge bg="secondary">Desactivado</Badge>}
+          {!product.active && !product.outOfStock && <Badge bg="secondary">Desactivado</Badge>}
+          {!product.active && product.outOfStock && <Badge bg="danger">Sin stock</Badge>}
         </div>
         <p className="small text-secondary mb-0">
           {contents.length > 0 ? contents.join(', ') : 'Sin ingredientes'}
@@ -362,8 +363,13 @@ function groupLabel(group) {
   return !group.allDrinks && group.options.length === 1 ? group.options[0].name : `${group.name} a elegir`;
 }
 
-// 409 when activating: a kombo with a deactivated product cannot be activated; the server sends those products
+// 409 when activating: a product without stock of some ingredients (the server sends their names), or a kombo with a
+// deactivated product (the server sends those products)
 function activeErrorMessage(product, error) {
+  if (error instanceof ApiError && error.status === 409 && error.problem.ingredients) {
+    const names = error.problem.ingredients.join(', ');
+    return `No se puede activar ${product.name} porque no hay stock de: ${names}. Añádelo en el inventario.`;
+  }
   if (error instanceof ApiError && error.status === 409) {
     const names = (error.problem.products ?? []).map((item) => item.name).join(', ');
     return `No se puede activar ${product.name} porque incluye productos desactivados (${names}). Actívalos antes.`;

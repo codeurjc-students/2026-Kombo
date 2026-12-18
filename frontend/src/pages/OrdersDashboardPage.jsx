@@ -149,8 +149,9 @@ function OrderCard({ order, onChange, now }) {
 
   return (
     <li className="order-item dashboard-order" aria-label={`Pedido nº ${number}`}>
-      <div className="d-flex flex-wrap justify-content-between gap-2">
-        <div>
+      {/* The status and the total stay on the right; on a phone the title wraps instead */}
+      <div className="d-flex justify-content-between gap-2">
+        <div className="order-card-heading">
           <div className="order-card-title">
             <Link to={`/orders/${order.id}`} className="order-card-link">
               Pedido nº {number}

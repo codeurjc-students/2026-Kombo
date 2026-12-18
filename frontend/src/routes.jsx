@@ -1,5 +1,6 @@
 import Layout from './components/Layout';
 import ProtectedRoute from './components/ProtectedRoute';
+import AdminIngredientsPage from './pages/AdminIngredientsPage';
 import AdminProductsPage from './pages/AdminProductsPage';
 import AdminSettingsPage from './pages/AdminSettingsPage';
 import CartPage from './pages/CartPage';
@@ -7,6 +8,7 @@ import CheckoutPage from './pages/CheckoutPage';
 import ComboFormPage from './pages/ComboFormPage';
 import ErrorPage from './pages/ErrorPage';
 import HomePage from './pages/HomePage';
+import IngredientFormPage from './pages/IngredientFormPage';
 import LoginPage from './pages/LoginPage';
 import NewUserPage from './pages/NewUserPage';
 import NotFoundPage from './pages/NotFoundPage';
@@ -53,6 +55,9 @@ export const routes = [
           { path: 'admin/products/:id', element: <ProductFormPage /> },
           { path: 'admin/combos/new', element: <ComboFormPage /> },
           { path: 'admin/combos/:id', element: <ComboFormPage /> },
+          { path: 'admin/ingredients', element: <AdminIngredientsPage /> },
+          { path: 'admin/ingredients/new', element: <IngredientFormPage /> },
+          { path: 'admin/ingredients/:id', element: <IngredientFormPage /> },
           { path: 'admin/users', element: <UsersPage /> },
           { path: 'admin/users/new', element: <NewUserPage /> },
           { path: 'admin/users/:id', element: <UserEditPage /> },

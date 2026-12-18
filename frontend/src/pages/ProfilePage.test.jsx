@@ -111,6 +111,7 @@ describe('ProfilePage', () => {
     renderApp('/profile', { user: CUSTOMER });
     await screen.findByText(/Todavía no has hecho ningún pedido/);
     expect(screen.queryByRole('button', { name: 'Configuración' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Menú de Lucía' }));
     expect(screen.getByRole('link', { name: 'Mi perfil' })).toHaveAttribute('href', '/profile/settings');
   });
 

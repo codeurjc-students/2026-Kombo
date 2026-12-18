@@ -883,7 +883,7 @@
                 }
               ]
             },
-            "description": "Every ingredient sorted by name, to choose the ingredients of a product."
+            "description": "Every ingredient sorted by name, to choose the ingredients of a product (also the inventory, see Ingredients)."
           },
           "response": []
         },
@@ -2434,6 +2434,248 @@
               ]
             },
             "description": "Water cannot be customized: 400 in ProblemDetail format. A wrong extra, too many units or an ingredient that is not an option of a group are 400 too (in a quote they are left out with a warning)."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Ingredients",
+      "description": "Inventory of ingredients of the administrator. Every order takes from the stock what it uses.",
+      "item": [
+        {
+          "name": "Get the inventory (administrator)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/ingredients?page=0&size=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "ingredients"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "The ingredients sorted by name, one page at a time, with the stock left and lowStock (below the alert limit)."
+          },
+          "response": []
+        },
+        {
+          "name": "Get an ingredient (administrator)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/ingredients/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "ingredients",
+                "1"
+              ]
+            },
+            "description": "An ingredient of the inventory."
+          },
+          "response": []
+        },
+        {
+          "name": "Create an ingredient (administrator)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Cebolla\",\n  \"unit\": \"g\",\n  \"stock\": 500,\n  \"alertLimit\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/ingredients",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "ingredients"
+              ]
+            },
+            "description": "Answers 201 with the new ingredient and its URL in the Location header."
+          },
+          "response": []
+        },
+        {
+          "name": "Change an ingredient (administrator)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Pan de hamburguesa\",\n  \"unit\": \"unidades\",\n  \"stock\": 180,\n  \"alertLimit\": 50\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/ingredients/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "ingredients",
+                "1"
+              ]
+            },
+            "description": "Changes every field. The new stock may take the products that use it out of the menu or bring them back."
+          },
+          "response": []
+        },
+        {
+          "name": "Change the stock of an ingredient (administrator)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stock\": 200\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/ingredients/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "ingredients",
+                "1"
+              ]
+            },
+            "description": "Only the stock left. With 0, the products that use the ingredient (and the kombos with them as default product) leave the menu until there is stock again."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete an ingredient in use (409)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/ingredients/1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "ingredients",
+                "1"
+              ]
+            },
+            "description": "The products and the categories (extras) that use the ingredient are sent in the products and categories properties."
+          },
+          "response": []
+        },
+        {
+          "name": "Delete an ingredient (administrator)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/ingredients/18",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "ingredients",
+                "18"
+              ]
+            },
+            "description": "Answers 204. Use the id of an ingredient that no product or extra uses (for example, the one created above). The past orders keep its name."
           },
           "response": []
         }

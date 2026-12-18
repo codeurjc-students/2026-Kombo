@@ -289,6 +289,27 @@ describe('AdminProductsPage', () => {
     expect(dialog.getByRole('listitem', { name: 'Kombo clásico' })).toBeInTheDocument();
   });
 
+  it('marks the products without stock and explains that they need stock to be activated', async () => {
+    getAdminProducts.mockResolvedValue({
+      content: [{ ...BURGER, active: false, outOfStock: true }],
+      page: { number: 0, totalPages: 1 },
+    });
+    setProductActive.mockRejectedValue(
+      new ApiError(409, 'The product has ingredients without stock', { ingredients: ['Pan de hamburguesa'] }),
+    );
+    renderApp('/admin/products', { user: ADMIN });
+
+    expect(await screen.findByText('Sin stock')).toBeInTheDocument();
+    expect(within(card('Hamburguesa clásica')).getByText('Sin stock')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Activar Hamburguesa clásica' }));
+
+    expect(
+      await screen.findByText(
+        'No se puede activar Hamburguesa clásica porque no hay stock de: Pan de hamburguesa. Añádelo en el inventario.',
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('explains why a kombo with a deactivated product cannot be activated, and other errors', async () => {
     getAdminProducts.mockResolvedValue({
       content: [{ ...KOMBO, active: false }, BURGER],

@@ -42,7 +42,7 @@ Features of the application by priority and type of user. ✅ means implemented 
 
 - ✅ Search engine and filters in the menu: a search box next to the categories shows the products whose name contains the text while the user writes, also inside a category. On small screens the categories are in a *Categorías* drop-down menu.
 - ✅ Product customisation: any ingredient of a burger can be removed and the extras of the burgers added (for example bacon, set by the administrator in *Ajustes*), and any product can have groups of ingredients to choose (for example the syrup of the ice cream, with the units included and the price of each one more, set in the form of the product). The products of a kombo can be customized too.
-- ⬜ Open kombos and sizes: kombos where the customer chooses some of the products (for example, the burger and the drink), and sides, drinks and kombos in small, medium or large size, with a supplement set by the administrator.
+- ✅ Open kombos and sizes: kombos where the customer chooses some of the products (for example, the burger and the drink), and sides, drinks and kombos in small, medium or large size, with a supplement set by the administrator.
 - ⬜ Recommendations section in the cart.
 - ⬜ Drop-down side panel to see the current order without leaving the page.
 - ⬜ Download of the order ticket in PDF.
@@ -60,7 +60,7 @@ Features of the application by priority and type of user. ✅ means implemented 
 **Administrator**
 
 - ✅ Product management: association of each product with its list of ingredients and quantities.
-- ⬜ Inventory management: CRUD of ingredients and alert thresholds.
+- ✅ Inventory management: CRUD of ingredients and alert thresholds, with the stock left written in the list, the ingredients below their threshold in orange and the ones that ran out in red, the stock taken by every order (with the changes of the customer) and the products that run out taken out of the menu until there is stock again.
 - ⬜ Basic dashboard: daily sales chart.
 
 ## Advanced features - version 1.0

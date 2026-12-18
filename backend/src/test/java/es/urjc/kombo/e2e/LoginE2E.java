@@ -17,7 +17,7 @@ class LoginE2E extends E2ETestSupport {
         wait.until(ExpectedConditions.textToBePresentInElementLocated(By.tagName("main"), "Pedido nº 1"));
         assertThat(driver.findElement(By.cssSelector(".navbar")).getText()).contains("Lucía", "Mis pedidos");
 
-        clickInNavbar(By.xpath("//nav//button[normalize-space() = 'Cerrar sesión']"));
+        logOut();
 
         // Back on the menu, with the confirmation and the navigation bar of an anonymous user
         wait.until(ExpectedConditions.urlToBe(BASE_URL + "/"));

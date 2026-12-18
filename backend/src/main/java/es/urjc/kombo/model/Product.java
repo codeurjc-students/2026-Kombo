@@ -7,6 +7,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.CollectionTable;
@@ -50,6 +51,10 @@ public class Product{
     private String description;
     private String category;
     private boolean active = true;
+
+    // Deactivated automatically because an ingredient ran out (InventoryService): it is activated again when the
+    // administrator adds stock. A product deactivated by hand by the administrator is not activated automatically.
+    private boolean outOfStock;
 
     @OneToOne (cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private Image image;
@@ -96,6 +101,9 @@ public class Product{
     public boolean isActive(){
         return this.active;
     }
+    public boolean isOutOfStock() {
+        return outOfStock;
+    }
     public Image getImage(){
         return this.image;
     }
@@ -113,8 +121,22 @@ public class Product{
     public void setCategory(String category){
         this.category = category;
     }
+    // A change made by the administrator: it is no longer a deactivation because of the stock
     public void setActive(boolean active) {
         this.active =active;
+        this.outOfStock = false;
+    }
+
+    // An ingredient ran out: the product leaves the menu until there is stock again
+    public void deactivateForStock() {
+        this.active = false;
+        this.outOfStock = true;
+    }
+
+    // There is stock again of the ingredients of a product deactivated because of the stock
+    public void reactivateWithStock() {
+        this.active = true;
+        this.outOfStock = false;
     }
     public void setImage(Image image){
         this.image=image;
@@ -149,6 +171,15 @@ public class Product{
 
     public Map<Ingredient, Integer> getIngredientUsage() {
         return new HashMap<>(ingredients);
+    }
+
+    // The ingredients without stock for one unit of the product, sorted by name (empty when it can be made)
+    public List<Ingredient> getIngredientsWithoutStock() {
+        return ingredients.entrySet().stream()
+                .filter(entry -> !entry.getKey().hasStockFor(entry.getValue()))
+                .map(Map.Entry::getKey)
+                .sorted(Comparator.comparing(Ingredient::getName))
+                .toList();
     }
 
         public List<IngredientGroup> getIngredientGroups() {

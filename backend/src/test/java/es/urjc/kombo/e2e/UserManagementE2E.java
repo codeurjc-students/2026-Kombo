@@ -20,7 +20,7 @@ class UserManagementE2E extends E2ETestSupport {
         logIn("admin@kombo.com", "admin");
         createEmployee(email);
 
-        clickInNavbar(By.xpath("//nav//button[normalize-space() = 'Cerrar sesión']"));
+        logOut();
         wait.until(ExpectedConditions.textToBePresentInElementLocated(By.cssSelector(".navbar"), "Iniciar sesión"));
         logIn(email, PASSWORD);
         // Employees are taken to the order dashboard
@@ -64,7 +64,7 @@ class UserManagementE2E extends E2ETestSupport {
 
     // Creates an employee called Luis from the users page and waits until the list shows them
     private void createEmployee(String email) {
-        wait.until(ExpectedConditions.textToBePresentInElementLocated(By.cssSelector(".navbar"), "Cerrar sesión"));
+        waitForSession();
         driver.get(BASE_URL + "/admin/users");
         click(By.linkText("Nuevo usuario"));
         new Select(wait.until(ExpectedConditions.visibilityOfElementLocated(By.id("new-user-role"))))
