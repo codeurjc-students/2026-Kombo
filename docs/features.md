@@ -53,7 +53,7 @@ Features of the application by priority and type of user. ✅ means implemented 
 
 **Employee**
 
-- ⬜ Inventory view, with the ingredients highlighted in red if their stock is low.
+- ✅ Inventory view, read only, with the ingredients in orange if their stock is low and in red if they ran out.
 - ⬜ Cash register closing.
 - ⬜ Print or download the PDF ticket of any order.
 

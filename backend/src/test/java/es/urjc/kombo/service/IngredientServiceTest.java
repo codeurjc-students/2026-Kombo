@@ -3,6 +3,7 @@ package es.urjc.kombo.service;
 import static es.urjc.kombo.service.TestProducts.withId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
@@ -18,6 +19,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mapstruct.factory.Mappers;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -236,6 +242,19 @@ class IngredientServiceTest {
         when(ingredientRepository.findById(99L)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> ingredientService.findById(99L)).isInstanceOf(ResourceNotFoundException.class);
+    }
+
+    @Test
+    void theInventoryIsReadOnePageAtATimeWithTheStatusOfTheStock() {
+        Pageable pageable = PageRequest.of(0, 20, Sort.by("name"));
+        when(ingredientRepository.findAll(pageable)).thenReturn(new PageImpl<>(List.of(bacon, bread), pageable, 2));
+
+        Page<IngredientDTO> inventory = ingredientService.findAll(pageable);
+
+        assertThat(inventory.getContent()).extracting(IngredientDTO::name, IngredientDTO::lowStock)
+                .containsExactly(tuple("Bacon", false), tuple("Pan de hamburguesa", false));
+        bacon.setStock(2);
+        assertThat(ingredientService.findAll(pageable).getContent().get(0).lowStock()).isTrue();
     }
 
     @Test

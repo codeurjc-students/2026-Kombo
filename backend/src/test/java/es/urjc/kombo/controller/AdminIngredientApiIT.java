@@ -4,6 +4,7 @@ import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.hasItem;
 
 import java.util.HashMap;
@@ -147,6 +148,25 @@ class AdminIngredientApiIT {
                 .then().statusCode(200)
                 .body("content.find { it.name == 'Bacon' }.lowStock", equalTo(true))
                 .body("content[0].name", equalTo("Bacon"));
+    }
+
+    // The read only inventory of the employees (the administrator can read it too)
+    @Test
+    void employeesReadTheInventoryButCannotChangeIt() {
+        String employee = ApiTestSupport.login("employee@kombo.com", "employee");
+        given().cookie(JwtService.COOKIE_NAME, employee).queryParam("size", 100).when().get("/api/v1/ingredients")
+                .then().statusCode(200)
+                .body("content[0].name", equalTo("Bacon"))
+                .body("content.find { it.name == 'Bacon' }.lowStock", equalTo(true))
+                .body("page.totalElements", greaterThanOrEqualTo(17));
+        given().cookie(JwtService.COOKIE_NAME, admin).when().get("/api/v1/ingredients").then().statusCode(200);
+        given().cookie(JwtService.COOKIE_NAME, employee).contentType(ContentType.JSON).body("{\"stock\":0}")
+                .when().patch(PATH + "/{id}", ingredientId("Bacon"))
+                .then().statusCode(403);
+
+        String customer = ApiTestSupport.login("customer@kombo.com", "customer");
+        given().cookie(JwtService.COOKIE_NAME, customer).when().get("/api/v1/ingredients").then().statusCode(403);
+        given().when().get("/api/v1/ingredients").then().statusCode(401);
     }
 
     private void setStock(int id, int stock) {

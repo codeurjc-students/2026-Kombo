@@ -98,6 +98,12 @@ The *Pendientes* tab lists the orders in preparation and ready, oldest first, wi
 
 An employee takes the order of a customer at the counter with the same menu, cart and checkout (*Pedido en mostrador*): only the name of the customer is required, and a card is paid with the card reader of the restaurant.
 
+### Inventory (version 0.2)
+
+![Inventory of the employees](images/screenshots/employee-inventory.png)
+
+The *Inventario* link of the employees opens the stock left of each ingredient with its unit and its status: *Correcto*, *Stock bajo* (soft orange shade) or *Agotado* (red). It is read only (the administrator changes it) and it is read again every 30 seconds, so it follows the orders. On phones and tablets each ingredient is shown as a card.
+
 ## Administrator
 
 The pages of the administrator (*Productos*, *Inventario*, *Usuarios* and *Ajustes*) are in the *Administración* menu of the navigation bar. For every role, the name and the picture of the user open a menu with their email, role, *Mi perfil* and *Cerrar sesión*.

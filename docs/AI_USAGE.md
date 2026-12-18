@@ -314,6 +314,15 @@ Each entry covers one working session with one goal. It separates what the autho
 - **Checks:** linter and unit tests; the pages checked in a browser at 360, 390, 768, 1024, 1280 and 1440 px without horizontal overflow; the new steps of the Selenium tests checked with Playwright (the Selenium tests were compiled but not run by the AI). The changes were left unstaged, pending the author's review.
 - **Context files:** `CLAUDE.md`.
 
+### K-36 - Schedule update and inventory for the employees
+
+- **Date:** 18 December 2026.
+- **Tool:** `claude-opus-5-5`, configuration C.
+- **Author:** asked what was left according to the schedule, decided to update the Gantt chart, remove the checkpoint and bring the documentation up to date, and then asked for the inventory view of the employees, following her wireframe of the inventory screen.
+- **AI support:** listed the pending tasks and the documentation that did not match the code (the cart cleared when the user changes, already done on 7 December, and the open kombos still pending in the features). It moved the pending tasks of Phase 4 and Phase 5, marked those two tasks as done and updated the README, the features and the changelog. Then it wrote the read only inventory for the employees (`GET /api/v1/ingredients` and the *Inventario* page with the stock and the status of each ingredient), its six types of tests and the documentation, including the development guide, which still lacked the inventory of the administrator.
+- **Checks:** linter, unit tests of the client, unit, integration and system tests of the server (MySQL with Testcontainers) and client integration tests against the real REST API; the page checked in a browser at 390, 768 and 1280 px. The Selenium tests were compiled but not run by the AI; their steps were checked with Playwright. The changes were left unstaged, pending the author's review.
+- **Context files:** `CLAUDE.md`, `docs/methodology.md`, `images/inventoryPage.png`.
+
 ## Template for new entries
 
 ### K-NN - Goal in a few words

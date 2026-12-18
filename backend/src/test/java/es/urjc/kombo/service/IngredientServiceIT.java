@@ -2,6 +2,7 @@ package es.urjc.kombo.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -11,11 +12,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 
 import es.urjc.kombo.TestcontainersConfiguration;
 import es.urjc.kombo.dto.AddedIngredientRequestDTO;
 import es.urjc.kombo.dto.CustomizationRequestDTO;
+import es.urjc.kombo.dto.IngredientDTO;
 import es.urjc.kombo.dto.OrderDTO;
 import es.urjc.kombo.dto.OrderLineRequestDTO;
 import es.urjc.kombo.dto.OrderRequestDTO;
@@ -165,6 +169,18 @@ class IngredientServiceIT {
                     assertThat(change.getIngredient()).isNull();
                     assertThat(change.getIngredientName()).isEqualTo("Inventory bacon");
                 }));
+    }
+
+    // The inventory of the employees: sorted by name by the database, with the status of the stock
+    @Test
+    void theInventoryIsSortedByNameWithTheLowStock() {
+        ingredientService.updateStock(lettuce.getId(), 5);
+
+        List<IngredientDTO> inventory = ingredientService.findAll(PageRequest.of(0, 100, Sort.by("name")))
+                .getContent().stream().filter(ingredient -> ingredient.name().startsWith("Inventory")).toList();
+
+        assertThat(inventory).extracting(IngredientDTO::name, IngredientDTO::lowStock).containsExactly(
+                tuple("Inventory bacon", false), tuple("Inventory bread", false), tuple("Inventory lettuce", true));
     }
 
     private static OrderRequestDTO request(OrderLineRequestDTO line) {

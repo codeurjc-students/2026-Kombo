@@ -7,25 +7,15 @@ import LoadingState from '../components/LoadingState';
 import usePagedList from '../hooks/usePagedList';
 import { getIngredientPage, updateIngredientStock } from '../services/ingredientService';
 import { validateAmount } from '../utils/ingredientValidation';
+import { STOCK_LABELS, STOCK_NAME_CLASS, STOCK_ROW_CLASS, stockLevel } from '../utils/stock';
 
 // The stock changes with every order: the list is read again every 30 seconds
 export const REFRESH_MS = 30000;
 
-// 'out' when nothing is left, 'low' when the stock is below the alert limit, 'ok' otherwise
-function stockLevel(ingredient) {
-  if (ingredient.stock === 0) {
-    return 'out';
-  }
-  return ingredient.lowStock ? 'low' : 'ok';
-}
-
-// Low stock: a soft orange shade; out of stock: red
-const STOCK_ROW_CLASS = { out: 'stock-out', low: 'stock-low', ok: undefined };
-const STOCK_NAME_CLASS = { out: 'text-danger fw-semibold', low: 'stock-low-name fw-semibold', ok: undefined };
-
 // Inventory of ingredients, only for the administrator: the stock left of each ingredient (it goes down with every
-// order and can be written here), in orange when it is below the alert limit and in red when it ran out. The administrator adds, changes and
-// deletes ingredients. When an ingredient runs out, the products that use it leave the menu until there is stock.
+// order and can be written here), in orange when it is below the alert limit and in red when it ran out. The
+// administrator adds, changes and deletes ingredients. When an ingredient runs out, the products that use it leave
+// the menu until there is stock.
 export default function AdminIngredientsPage() {
   // A new version mounts the list again, so it is read again from the first page (after deleting an ingredient)
   const [version, setVersion] = useState(0);
@@ -112,7 +102,7 @@ function IngredientList({ onDelete, onResult }) {
                   <span className={STOCK_NAME_CLASS[stockLevel(ingredient)]}>{ingredient.name}</span>
                   {stockLevel(ingredient) !== 'ok' && (
                     <Badge bg={stockLevel(ingredient) === 'out' ? 'danger' : 'warning'} className="ms-2 stock-badge">
-                      {stockLevel(ingredient) === 'out' ? 'Agotado' : 'Stock bajo'}
+                      {STOCK_LABELS[stockLevel(ingredient)]}
                     </Badge>
                   )}
                 </td>

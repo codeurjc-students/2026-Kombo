@@ -933,6 +933,24 @@ paths:
               schema:
                 type: string
                 format: binary
+  /api/v1/ingredients:
+    get:
+      tags:
+      - ingredient-controller
+      operationId: getIngredients_1
+      parameters:
+      - name: pageable
+        in: query
+        required: true
+        schema:
+          $ref: "#/components/schemas/Pageable"
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PagedModelIngredientDTO"
   /api/v1/auth/me:
     get:
       tags:
@@ -1883,15 +1901,6 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/IngredientGroupDTO"
-    PagedModelAdminProductDTO:
-      type: object
-      properties:
-        content:
-          type: array
-          items:
-            $ref: "#/components/schemas/AdminProductDTO"
-        page:
-          $ref: "#/components/schemas/PageMetadata"
     PagedModelIngredientDTO:
       type: object
       properties:
@@ -1899,6 +1908,15 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/IngredientDTO"
+        page:
+          $ref: "#/components/schemas/PageMetadata"
+    PagedModelAdminProductDTO:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminProductDTO"
         page:
           $ref: "#/components/schemas/PageMetadata"
     PagedModelExtraDTO:

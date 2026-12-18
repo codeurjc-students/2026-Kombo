@@ -18,6 +18,7 @@ const LINKS = {
   EMPLOYEE: [
     { to: '/', label: 'Carta', end: true },
     { to: '/orders', label: 'Pedidos', end: true },
+    { to: '/inventory', label: 'Inventario' },
   ],
   ADMIN: [
     { to: '/', label: 'Carta', end: true },

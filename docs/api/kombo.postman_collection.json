@@ -2480,6 +2480,41 @@
           "response": []
         },
         {
+          "name": "Get the inventory (employee)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ingredients?page=0&size=20",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ingredients"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Read only inventory for the employees and the administrator: the ingredients sorted by name with the stock left and lowStock. 403 for customers."
+          },
+          "response": []
+        },
+        {
           "name": "Get an ingredient (administrator)",
           "request": {
             "method": "GET",

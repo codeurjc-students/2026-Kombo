@@ -5,6 +5,7 @@ import {
   deleteIngredient,
   getIngredient,
   getIngredientPage,
+  getInventoryPage,
   updateIngredient,
   updateIngredientStock,
 } from './ingredientService';
@@ -55,16 +56,18 @@ describe('ingredientService with the real REST API', () => {
     expect(error.problem.products.map((product) => product.name)).toContain('Hamburguesa clásica');
   });
 
+  // The vanilla ice cream is only used by the chocolate sundae, which no other integration test orders: the test files
+  // run in parallel, so an ingredient shared with them (the water bottles, for example) could change in between
   it('takes the ingredients of an order from the stock', async () => {
-    const bottles = await ingredientNamed('Botella de agua');
-    const water = (await getProductPage({ category: 'Drinks', size: 20 })).content.find(
-      (product) => product.name === 'Agua',
+    const iceCream = await ingredientNamed('Helado de vainilla');
+    const sundae = (await getProductPage({ category: 'Desserts', size: 20 })).content.find(
+      (product) => product.name === 'Sundae de chocolate',
     );
 
     // The administrator does not place orders: the order is placed by an anonymous customer
     vi.unstubAllGlobals();
     await createOrder({
-      lines: [{ productId: water.id, quantity: 2 }],
+      lines: [{ productId: sundae.id, quantity: 2 }],
       deliveryType: 'TAKE_AWAY',
       paymentMethod: 'CARD',
       customerName: 'Prueba inventario',
@@ -72,8 +75,20 @@ describe('ingredientService with the real REST API', () => {
     });
 
     await startSession('admin@kombo.com', 'admin');
-    expect((await getIngredient(bottles.id)).stock).toBe(bottles.stock - 2);
+    // 150 g of ice cream in each sundae
+    expect((await getIngredient(iceCream.id)).stock).toBe(iceCream.stock - 300);
     // The stock is put back for the next runs
-    await updateIngredientStock(bottles.id, bottles.stock);
+    await updateIngredientStock(iceCream.id, iceCream.stock);
+  });
+
+  it('shows the inventory to employees but does not let them change it', async () => {
+    await startSession('employee@kombo.com', 'employee');
+
+    const inventory = await getInventoryPage({ size: 100 });
+
+    expect(inventory.content.map((ingredient) => ingredient.name)).toContain('Pan de hamburguesa');
+    expect(inventory.content.find((ingredient) => ingredient.name === 'Bacon').lowStock).toBe(true);
+    const error = await getIngredientPage().catch((err) => err);
+    expect(error.status).toBe(403);
   });
 });

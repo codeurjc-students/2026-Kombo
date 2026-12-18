@@ -9,6 +9,7 @@ import ComboFormPage from './pages/ComboFormPage';
 import ErrorPage from './pages/ErrorPage';
 import HomePage from './pages/HomePage';
 import IngredientFormPage from './pages/IngredientFormPage';
+import InventoryPage from './pages/InventoryPage';
 import LoginPage from './pages/LoginPage';
 import NewUserPage from './pages/NewUserPage';
 import NotFoundPage from './pages/NotFoundPage';
@@ -45,7 +46,10 @@ export const routes = [
       },
       {
         element: <ProtectedRoute roles={['EMPLOYEE', 'ADMIN']} />,
-        children: [{ path: 'orders', element: <OrdersDashboardPage /> }],
+        children: [
+          { path: 'orders', element: <OrdersDashboardPage /> },
+          { path: 'inventory', element: <InventoryPage /> },
+        ],
       },
       {
         element: <ProtectedRoute roles={['ADMIN']} />,

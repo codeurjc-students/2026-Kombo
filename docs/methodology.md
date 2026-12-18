@@ -74,7 +74,7 @@ gantt
     Product customisation                            :done, f4d, 2026-12-13, 1d
     Ingredient inventory management                  :done, f4e, 2026-12-14, 1d
     Inventory colours, navigation bar and responsive :done, f4t, 2026-12-18, 1d
-    Inventory view for employees                     :f4f, 2026-12-18, 1d
+    Inventory view for employees                     :done, f4f, 2026-12-18, 1d
     PDF order ticket                                 :f4g, 2026-12-19, 2d
     Cash register closing                            :f4h, 2026-12-21, 1d
     Daily sales chart                                :f4i, 2026-12-22, 1d

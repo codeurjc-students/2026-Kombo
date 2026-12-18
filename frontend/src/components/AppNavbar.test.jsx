@@ -86,9 +86,10 @@ describe('AppNavbar', () => {
     expect(nameText.previousElementSibling).toHaveClass('user-avatar');
   });
 
-  it('shows the orders to employees, and their profile in the menu of the user', () => {
+  it('shows the orders and the inventory to employees, and their profile in the menu of the user', () => {
     renderApp('/', { user: EMPLOYEE });
-    expect(navLinks()).toEqual(['Kombo', 'Carta', 'Pedidos']);
+    expect(navLinks()).toEqual(['Kombo', 'Carta', 'Pedidos', 'Inventario']);
+    expect(screen.getByRole('link', { name: 'Inventario' })).toHaveAttribute('href', '/inventory');
     fireEvent.click(userMenuButton(EMPLOYEE));
     // No intermediate profile page: the settings of the account open directly
     expect(screen.getByRole('link', { name: 'Mi perfil' })).toHaveAttribute('href', '/profile/settings');

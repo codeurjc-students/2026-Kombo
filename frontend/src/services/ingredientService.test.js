@@ -5,6 +5,7 @@ import {
   deleteIngredient,
   getIngredient,
   getIngredientPage,
+  getInventoryPage,
   updateIngredient,
   updateIngredientStock,
 } from './ingredientService';
@@ -19,10 +20,13 @@ describe('ingredientService', () => {
   it('reads the inventory sorted by name, one page at a time, and an ingredient', async () => {
     await getIngredientPage({ page: 1 });
     await getIngredient(4);
+    await getInventoryPage({ page: 2 });
 
     expect(apiFetch.mock.calls.map((call) => call[0])).toEqual([
       '/api/v1/admin/ingredients?page=1&size=20&sort=name',
       '/api/v1/admin/ingredients/4',
+      // The read only inventory of the employees
+      '/api/v1/ingredients?page=2&size=20&sort=name',
     ]);
   });
 
