@@ -60,10 +60,10 @@ class ProfileSettingsE2E extends E2ETestSupport {
         click(By.xpath("//button[normalize-space()='Cambiar contraseña']"));
         wait.until(ExpectedConditions.textToBePresentInElementLocated(By.tagName("main"), "Tu contraseña se ha cambiado."));
 
-        clickInNavbar(By.xpath("//nav//button[normalize-space() = 'Cerrar sesión']"));
+        logOut();
         wait.until(ExpectedConditions.textToBePresentInElementLocated(By.cssSelector(".navbar"), "Iniciar sesión"));
         logIn(email, "new-secret-password");
-        wait.until(ExpectedConditions.textToBePresentInElementLocated(By.cssSelector(".navbar"), "Cerrar sesión"));
+        waitForSession();
     }
 
     @Test
@@ -127,6 +127,7 @@ class ProfileSettingsE2E extends E2ETestSupport {
     // From the "Mi perfil" link of the menu, as for the employees and the administrator
     private void openSettings() {
         driver.get(BASE_URL + "/profile");
+        openUserMenu();
         clickInNavbar(By.linkText("Mi perfil"));
         wait.until(ExpectedConditions.textToBePresentInElementLocated(By.tagName("h1"), "Mi perfil"));
     }

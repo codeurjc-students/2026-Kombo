@@ -58,7 +58,7 @@ function UserList({ onDelete }) {
       {error && <ErrorState message="No hemos podido cargar los usuarios." onRetry={retry} />}
       {loading && !pageInfo && <LoadingState label="Cargando usuarios…" />}
       {pageInfo && (
-        <Table responsive hover className="align-middle mb-3">
+        <Table responsive hover className="align-middle mb-3 stacked-table">
           <thead>
             <tr>
               <th scope="col">Nombre</th>
@@ -71,15 +71,15 @@ function UserList({ onDelete }) {
           <tbody>
             {users.map((user) => (
               <tr key={user.id}>
-                <td>
+                <td data-label="Nombre">
                   {user.name} {user.surname}
                 </td>
-                <td>{user.email}</td>
-                <td>{user.phone ?? '—'}</td>
-                <td>
+                <td data-label="Correo electrónico">{user.email}</td>
+                <td data-label="Teléfono">{user.phone ?? '—'}</td>
+                <td data-label="Rol">
                   <span className="role-badge">{ROLE_LABELS[user.role]}</span>
                 </td>
-                <td>
+                <td data-label="Acciones">
                   {user.role !== 'ADMIN' && (
                     <div className="d-flex flex-wrap gap-2">
                       <Button

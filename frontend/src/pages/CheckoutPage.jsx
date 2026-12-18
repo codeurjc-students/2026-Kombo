@@ -113,11 +113,7 @@ function Checkout() {
         refreshUser();
       }
     } catch (err) {
-      setServerError(
-        err instanceof ApiError && err.status === 400
-          ? `Revisa los datos del pedido: ${err.message}`
-          : 'No hemos podido hacer el pedido. Inténtalo de nuevo en unos minutos.',
-      );
+      setServerError(checkoutErrorMessage(err));
       setSubmitting(false);
     }
   }
@@ -312,4 +308,15 @@ function Checkout() {
       </Row>
     </section>
   );
+}
+
+// 400: wrong data of the order; 409: some products ran out of ingredients while the cart was being prepared
+function checkoutErrorMessage(error) {
+  if (error instanceof ApiError && error.status === 400) {
+    return `Revisa los datos del pedido: ${error.message}`;
+  }
+  if (error instanceof ApiError && error.status === 409) {
+    return 'Algunos productos del carrito se han agotado. Revisa el carrito o quita alguna unidad.';
+  }
+  return 'No hemos podido hacer el pedido. Inténtalo de nuevo en unos minutos.';
 }

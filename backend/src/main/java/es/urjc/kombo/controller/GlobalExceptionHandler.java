@@ -22,10 +22,12 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 import es.urjc.kombo.service.EmailAlreadyUsedException;
 import es.urjc.kombo.service.ImageTooLargeException;
+import es.urjc.kombo.service.IngredientInUseException;
 import es.urjc.kombo.service.InvalidImageException;
 import es.urjc.kombo.service.InvalidOrderException;
 import es.urjc.kombo.service.InvalidProductException;
 import es.urjc.kombo.service.OrderStatusException;
+import es.urjc.kombo.service.OutOfStockException;
 import es.urjc.kombo.service.ProductInUseException;
 import es.urjc.kombo.service.ResourceNotFoundException;
 import es.urjc.kombo.service.WrongPasswordException;
@@ -84,6 +86,23 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     public ProblemDetail handleProductInUse(ProductInUseException exception) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
         problem.setProperty("products", exception.getProducts());
+        return problem;
+    }
+
+    // The products and the categories (extras) that use the ingredient, so the client can show them
+    @ExceptionHandler(IngredientInUseException.class)
+    public ProblemDetail handleIngredientInUse(IngredientInUseException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
+        problem.setProperty("products", exception.getProducts());
+        problem.setProperty("categories", exception.getCategories());
+        return problem;
+    }
+
+    // The names of the ingredients without enough stock
+    @ExceptionHandler(OutOfStockException.class)
+    public ProblemDetail handleOutOfStock(OutOfStockException exception) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
+        problem.setProperty("ingredients", exception.getIngredients());
         return problem;
     }
 

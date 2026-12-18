@@ -5,7 +5,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -61,8 +63,9 @@ class OrderServiceTest {
     private final PricingService pricingService = new PricingService(productRepository,
             new ChoiceGroupService(productRepository, customizationService), settingsService,
             Mappers.getMapper(OrderLineMapper.class), customizationService);
+    private final IngredientService ingredientService = mock(IngredientService.class);
     private final OrderService orderService = new OrderService(orderRepository, userRepository, pricingService,
-            settingsService, orderMapper);
+            settingsService, orderMapper, ingredientService);
 
     private User owner;
     private User otherCustomer;
@@ -478,6 +481,33 @@ class OrderServiceTest {
     }
 
     // Places the order with a delivery cost of 3.00 and returns the order that was saved (with the id 42)
+    // Inventory
+
+    @Test
+    void createTakesTheIngredientsOfTheLinesFromTheStock() {
+        Product burger = product(5L, "Test Burger", "8.50");
+        when(productRepository.findByIdAndActiveTrue(5L)).thenReturn(Optional.of(burger));
+
+        Order saved = placeOrder(request(Order.DeliveryType.TAKE_AWAY, null, Order.PaymentMethod.CARD,
+                new OrderLineRequestDTO(5L, 2)), null);
+
+        verify(ingredientService).consume(saved.getLines());
+    }
+
+    @Test
+    void anOrderWithoutStockIsNotSaved() {
+        Product burger = product(5L, "Test Burger", "8.50");
+        when(productRepository.findByIdAndActiveTrue(5L)).thenReturn(Optional.of(burger));
+        when(settingsService.findSettings()).thenReturn(new Settings());
+        doThrow(new OutOfStockException("Not enough stock for the order", List.of()))
+                .when(ingredientService).consume(any());
+        OrderRequestDTO request = request(Order.DeliveryType.TAKE_AWAY, null, Order.PaymentMethod.CARD,
+                new OrderLineRequestDTO(5L, 2));
+
+        assertThatThrownBy(() -> orderService.create(request, null)).isInstanceOf(OutOfStockException.class);
+        verify(orderRepository, never()).save(any());
+    }
+
     private Order placeOrder(OrderRequestDTO request, KomboUserDetails currentUser) {
         Settings settings = new Settings();
         settings.setDeliveryCost(new BigDecimal("3.00"));

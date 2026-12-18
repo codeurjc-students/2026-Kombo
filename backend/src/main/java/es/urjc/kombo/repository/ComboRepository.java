@@ -20,4 +20,20 @@ public interface ComboRepository extends JpaRepository<Combo, Long> {
             order by c.name
             """)
     List<Combo> findActiveCombosWithOption(@Param("product") Product product);
+
+    // Active kombos with a slot whose default product is deactivated (it ran out of stock): they leave the menu too
+    @Query("""
+            select distinct c from Combo c join c.choiceGroups g
+            where c.active = true and g.defaultProduct.active = false
+            """)
+    List<Combo> findActiveWithInactiveDefault();
+
+    // Kombos deactivated because of the stock whose default products are all active again
+    @Query("""
+            select c from Combo c
+            where c.outOfStock = true
+              and not exists (select 1 from Combo k join k.choiceGroups g
+                              where k = c and g.defaultProduct.active = false)
+            """)
+    List<Combo> findOutOfStockWithActiveDefaults();
 }

@@ -218,6 +218,11 @@ describe('CheckoutPage', () => {
     createOrder.mockRejectedValue(new Error('offline'));
     submit();
     expect(await screen.findByText(/No hemos podido hacer el pedido/)).toBeInTheDocument();
+
+    // 409: some ingredients ran out while the customer was ordering
+    createOrder.mockRejectedValue(new ApiError(409, 'Not enough stock for the order: Pan de hamburguesa'));
+    submit();
+    expect(await screen.findByText(/Algunos productos del carrito se han agotado/)).toBeInTheDocument();
   });
 
   it('sends the user to the cart when it is empty', () => {

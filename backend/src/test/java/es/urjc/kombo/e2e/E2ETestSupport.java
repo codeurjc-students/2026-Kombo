@@ -105,6 +105,23 @@ abstract class E2ETestSupport {
         ((JavascriptExecutor) driver).executeScript("arguments[0].click();", element);
     }
 
+    // Waits until a user is logged in: the bar shows the button of their menu
+    protected void waitForSession() {
+        wait.until(ExpectedConditions.presenceOfElementLocated(By.id("user-menu")));
+    }
+
+    // Opens the menu of the user (role, email, Mi perfil and Cerrar sesión)
+    protected void openUserMenu() {
+        clickInNavbar(By.id("user-menu"));
+        wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector(".nav-user-card")));
+    }
+
+    // Logs out with the menu of the user
+    protected void logOut() {
+        openUserMenu();
+        clickInNavbar(By.xpath("//nav//button[normalize-space() = 'Cerrar sesión']"));
+    }
+
     // Logs in with the log in form (the page also has the sign up form)
     protected void logIn(String email, String password) {
         driver.get(BASE_URL + "/login");
@@ -123,7 +140,7 @@ abstract class E2ETestSupport {
         driver.findElement(By.id("sign-up-password")).sendKeys(password);
         driver.findElement(By.id("sign-up-repeat-password")).sendKeys(password);
         click(By.xpath("//button[normalize-space()='Crear cuenta']"));
-        wait.until(ExpectedConditions.textToBePresentInElementLocated(By.cssSelector(".navbar"), "Cerrar sesión"));
+        waitForSession();
         return email;
     }
 }

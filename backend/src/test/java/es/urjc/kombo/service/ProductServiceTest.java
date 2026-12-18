@@ -71,6 +71,9 @@ class ProductServiceTest {
     @Mock
     private CategoryExtraRepository categoryExtraRepository;
 
+    @Mock
+    private IngredientService ingredientService;
+
     private ProductService productService;
 
     private final Pageable pageable = PageRequest.of(0, 10);
@@ -83,7 +86,7 @@ class ProductServiceTest {
                 ingredientRepository, mapper);
         productService = new ProductService(productRepository, comboRepository, ingredientRepository, mapper,
                 new ImageService(), new ChoiceGroupService(productRepository, customizationService),
-                customizationService);
+                customizationService, ingredientService);
     }
 
     @Test
@@ -219,6 +222,8 @@ class ProductServiceTest {
         assertThat(product.imageId()).isNull();
         assertThat(product.ingredients()).extracting(ProductIngredientDTO::name, ProductIngredientDTO::quantity)
                 .containsExactly(tuple("Pan", 2));
+        // A new recipe may leave the product without stock: the inventory checks it
+        verify(ingredientService).refreshAvailability();
     }
 
     // Customization: the groups of ingredients written by the administrator, and the extras of the category
@@ -431,6 +436,24 @@ class ProductServiceTest {
 
         assertThat(productService.changeActive(2L, false).active()).isFalse();
         assertThat(productService.changeActive(2L, true).active()).isTrue();
+    }
+
+    @Test
+    void aProductCannotBeActivatedWithoutStockOfItsIngredients() {
+        Product burger = withId(burger(), 1);
+        Ingredient bread = withId(new Ingredient("Pan", "unidades", 0, 2), 1);
+        burger.addIngredient(bread, 1);
+        burger.deactivateForStock();
+        when(productRepository.findById(1L)).thenReturn(Optional.of(burger));
+
+        assertThatThrownBy(() -> productService.changeActive(1L, true))
+                .isInstanceOf(OutOfStockException.class)
+                .hasMessage("The product has ingredients without stock: Pan");
+
+        bread.setStock(5);
+        AdminProductDTO activated = productService.changeActive(1L, true);
+        assertThat(activated.active()).isTrue();
+        assertThat(activated.outOfStock()).isFalse();
     }
 
     @Test

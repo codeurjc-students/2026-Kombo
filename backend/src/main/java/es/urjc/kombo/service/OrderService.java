@@ -33,14 +33,17 @@ public class OrderService {
     private final PricingService pricingService;
     private final SettingsService settingsService;
     private final OrderMapper orderMapper;
+    private final IngredientService ingredientService;
 
     public OrderService(OrderRepository orderRepository, UserRepository userRepository,
-            PricingService pricingService, SettingsService settingsService, OrderMapper orderMapper) {
+            PricingService pricingService, SettingsService settingsService, OrderMapper orderMapper,
+            IngredientService ingredientService) {
         this.orderRepository = orderRepository;
         this.userRepository = userRepository;
         this.pricingService = pricingService;
         this.settingsService = settingsService;
         this.orderMapper = orderMapper;
+        this.ingredientService = ingredientService;
     }
 
     // Places an order from the checkout. The prices are calculated by PricingService (never taken from the client),
@@ -49,6 +52,7 @@ public class OrderService {
     // the order of a customer is saved in their history (and a new delivery address in their profile), and an
     // employee places counter orders without a user.
     // The payment is simulated: a card payment is always accepted, and cash is paid when the order is collected.
+    // The ingredients used are taken from the inventory (409 if there is not enough stock).
     @Transactional
     public OrderDTO create(OrderRequestDTO request, KomboUserDetails currentUser) {
         Order order = new Order(customerOf(currentUser), request.deliveryType(), request.paymentMethod());
@@ -67,6 +71,7 @@ public class OrderService {
         }
         order.setDeliveryCost(settings.deliveryCostFor(request.deliveryType(), order.getSubtotal()));
         order.setPaid(request.paymentMethod() == Order.PaymentMethod.CARD);
+        ingredientService.consume(order.getLines());
 
         Order saved = orderRepository.save(order);
         saved.assignOrderNumber();

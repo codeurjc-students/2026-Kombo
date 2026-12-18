@@ -58,7 +58,7 @@ Summary of the AI tools used in each phase of the project:
 | Phase 1: Definition of features and screens | Completed | Claude Sonnet 5.5 (Anthropic) | Conversion of the documentation to Markdown, writing and structuring of the README, proposal of the mockup descriptions and Gantt chart. The mockups and the design decisions are the author's |
 | Phase 2: Repository, tests and CI | Completed | Claude (Anthropic), claude-opus-5-5 | Phase planning, GitHub issues proposal, guidance and initial code for the backend, frontend, automated tests and CI workflows, error diagnosis and documentation drafting |
 | Phase 3: Version 0.1 - Basic features and Docker | Completed | Claude (Anthropic), claude-opus-5-5 | Proposals and code of the entities, REST API, security, client pages, Docker and continuous delivery, the six types of tests of each feature, reviews against the code, error diagnosis in CI and documentation, with every product and design decision taken by the author |
-| Phase 4: Version 0.2 - Intermediate features and deployment | Pending | | |
+| Phase 4: Version 0.2 - Intermediate features and deployment | In progress | Claude (Anthropic), claude-opus-5-5; Copilot SDK in Visual Studio Code | Design options, code and tests of the features defined by the author (open kombos and sizes, search, customisation, inventory), fixes of the errors she found, responsive review and documentation; the author defines the requirements, chooses among the options, writes part of the code and reviews the rest |
 | Phase 5: Version 1.0 - Advanced features | Pending | | |
 | Phase 6: Report | Pending | | |
 | Phase 7: Defence | Pending | | |

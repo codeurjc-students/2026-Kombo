@@ -34,7 +34,7 @@ export default function ProductList() {
       {/* Large screens: the categories as buttons on the left and the search on the right. Small screens: the
           categories collapse into the "Categorías" drop-down menu, next to the search. */}
       <div className="menu-filters">
-        <fieldset className="category-pills d-none d-md-flex" aria-label="Filtrar por categoría">
+        <fieldset className="category-pills d-none d-lg-flex" aria-label="Filtrar por categoría">
           {CATEGORY_OPTIONS.map((item) => (
             <CategoryPill
               key={item.label}
@@ -44,7 +44,7 @@ export default function ProductList() {
             />
           ))}
         </fieldset>
-        <Dropdown className="d-md-none">
+        <Dropdown className="d-lg-none">
           <Dropdown.Toggle variant="outline-ink" className="category-toggle">
             Categorías
           </Dropdown.Toggle>

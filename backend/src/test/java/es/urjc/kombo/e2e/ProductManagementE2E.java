@@ -19,7 +19,7 @@ class ProductManagementE2E extends E2ETestSupport {
     void theAdministratorCreatesAProductAndDeactivatesIt() {
         String name = "Hamburguesa e2e " + System.currentTimeMillis();
         logIn("admin@kombo.com", "admin");
-        wait.until(ExpectedConditions.textToBePresentInElementLocated(By.cssSelector(".navbar"), "Cerrar sesión"));
+        waitForSession();
 
         driver.get(BASE_URL + "/admin/products");
         click(By.linkText("Nuevo producto"));
@@ -52,7 +52,7 @@ class ProductManagementE2E extends E2ETestSupport {
     @Test
     void aProductOfAnActiveKomboCannotBeDeactivated() {
         logIn("admin@kombo.com", "admin");
-        wait.until(ExpectedConditions.textToBePresentInElementLocated(By.cssSelector(".navbar"), "Cerrar sesión"));
+        waitForSession();
 
         showCardOf("Hamburguesa clásica");
         click(By.xpath(cardXpath("Hamburguesa clásica") + "//button[normalize-space()='Desactivar']"));
@@ -84,7 +84,7 @@ class ProductManagementE2E extends E2ETestSupport {
         String product = "Salsa e2e " + now;
         String kombo = "Kombo e2e " + now;
         logIn("admin@kombo.com", "admin");
-        wait.until(ExpectedConditions.textToBePresentInElementLocated(By.cssSelector(".navbar"), "Cerrar sesión"));
+        waitForSession();
 
         // A product and a kombo where it is an option of the side, with the fries as the default
         driver.get(BASE_URL + "/admin/products/new");

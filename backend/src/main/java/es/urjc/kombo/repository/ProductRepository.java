@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import es.urjc.kombo.model.Ingredient;
 import es.urjc.kombo.model.Product;
 
 public interface ProductRepository extends JpaRepository<Product, Long> {
@@ -38,4 +39,32 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
             """)
     Page<Product> findForManagement(@Param("active") Boolean active, @Param("combo") Boolean combo,
             Pageable pageable);
+
+    // Products that use an ingredient, in their recipe or as an option of a group of ingredients, sorted by name
+    // (an ingredient used by them cannot be deleted)
+    @Query("""
+            select p from Product p
+            where exists (select 1 from Product r join r.ingredients q where r = p and key(q) = :ingredient)
+               or exists (select 1 from Product g join g.ingredientGroups ig join ig.options o
+                          where g = p and o = :ingredient)
+            order by p.name
+            """)
+    List<Product> findUsingIngredient(@Param("ingredient") Ingredient ingredient);
+
+    // Active products with an ingredient whose stock is less than what one unit of the product needs
+    @Query("""
+            select distinct p from Product p join p.ingredients q
+            where p.active = true and key(q).stock < value(q)
+            """)
+    List<Product> findActiveWithoutStock();
+
+    // Products deactivated because of the stock that have again enough stock of every ingredient (not the kombos:
+    // they depend on their products, see ComboRepository)
+    @Query("""
+            select p from Product p
+            where p.outOfStock = true and type(p) <> Combo
+              and not exists (select 1 from Product r join r.ingredients q
+                              where r = p and key(q).stock < value(q))
+            """)
+    List<Product> findOutOfStockWithStock();
 }

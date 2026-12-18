@@ -25,8 +25,19 @@ public class Ingredient {
         this.stock = stock;
     }
 
+    // The stock is below the alert limit: the administrator sees it in red in the inventory
     public boolean isLowStock(){
-        return stock <= alertLimit;
+        return stock < alertLimit;
+    }
+
+    // There is enough stock to use the amount (in the unit of the ingredient)
+    public boolean hasStockFor(int amount) {
+        return stock >= amount;
+    }
+
+    // An order uses the amount. What a cancelled order used is never given back: the food cannot be used again.
+    public void consume(int amount) {
+        stock -= amount;
     }
 
 // setters

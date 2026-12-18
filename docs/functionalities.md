@@ -98,7 +98,15 @@ The *Pendientes* tab lists the orders in preparation and ready, oldest first, wi
 
 An employee takes the order of a customer at the counter with the same menu, cart and checkout (*Pedido en mostrador*): only the name of the customer is required, and a card is paid with the card reader of the restaurant.
 
+### Inventory (version 0.2)
+
+![Inventory of the employees](images/screenshots/employee-inventory.png)
+
+The *Inventario* link of the employees opens the stock left of each ingredient with its unit and its status: *Correcto*, *Stock bajo* (soft orange shade) or *Agotado* (red). It is read only (the administrator changes it) and it is read again every 30 seconds, so it follows the orders. On phones and tablets each ingredient is shown as a card.
+
 ## Administrator
+
+The pages of the administrator (*Productos*, *Inventario*, *Usuarios* and *Ajustes*) are in the *Administración* menu of the navigation bar. For every role, the name and the picture of the user open a menu with their email, role, *Mi perfil* and *Cerrar sesión*.
 
 ### Products and kombos
 
@@ -117,6 +125,12 @@ The product form has the name, price, description, category, picture, the ingred
 ![Product in active kombos](images/screenshots/product-in-kombo.png)
 
 A product that is an option or the default product of a group of an active kombo cannot be deactivated (a drink that is only offered because of *Todas las bebidas* can be deactivated: it simply stops being offered). A window lists those kombos: the product can be removed from each one right there, changing the price of the kombo at the same time. A group where it is the only option is removed, and where it is the default product the first option left takes its place. Only a kombo that would keep fewer than 2 products has to be changed or deactivated instead. When no kombo is left, the product is deactivated from the same window. A deactivated kombo can be activated again unless a group has its default product deactivated or no active option; the reason is shown in the card of the kombo.
+
+### Inventory (version 0.2)
+
+![Inventory](images/screenshots/admin-inventory.png)
+
+The *Inventario* page lists the ingredients sorted by name, with *Añadir ingrediente* at the top. Each row has the stock left in a box that the administrator can change and save with *Guardar*, the alert limit, and *Modificar* (name, unit, stock and alert limit) and *Eliminar*. The stock goes down with every order (also with the extras added and without the ingredients removed by the customer) and the list is read again every 30 seconds. A cancelled order gives nothing back, because the food cannot be used again. The ingredients below their alert limit are shown with a soft orange shade (*Stock bajo*) and the ones that ran out in red (*Agotado*). On phones and tablets each ingredient is shown as a card. When there is not enough stock of an ingredient for one unit of a product, the product leaves the menu, and so do the kombos whose default product it is; they come back when the administrator adds stock. An ingredient used by a product or by the extras of a category cannot be deleted: the window says which ones use it.
 
 ### Users
 
