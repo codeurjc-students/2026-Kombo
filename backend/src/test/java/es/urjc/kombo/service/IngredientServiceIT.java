@@ -12,8 +12,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.transaction.annotation.Transactional;
 
 import es.urjc.kombo.TestcontainersConfiguration;
@@ -171,16 +169,27 @@ class IngredientServiceIT {
                 }));
     }
 
-    // The inventory of the employees: sorted by name by the database, with the status of the stock
+    // The inventory of the employees, sorted by the database: the ones that ran out first, then the low ones and then
+    // the rest, each group by name; the filter leaves only the first two groups. Only the ingredients of this test are
+    // checked (the database can have others).
     @Test
-    void theInventoryIsSortedByNameWithTheLowStock() {
+    void theInventoryShowsTheIngredientsThatNeedStockFirst() {
+        Ingredient onions = ingredientRepository.save(new Ingredient("Inventory onions", "g", 0, 0));
         ingredientService.updateStock(lettuce.getId(), 5);
 
-        List<IngredientDTO> inventory = ingredientService.findAll(PageRequest.of(0, 100, Sort.by("name")))
-                .getContent().stream().filter(ingredient -> ingredient.name().startsWith("Inventory")).toList();
+        assertThat(inventoryOfThisTest(false)).extracting(IngredientDTO::name, IngredientDTO::lowStock).containsExactly(
+                tuple("Inventory onions", false), tuple("Inventory lettuce", true), tuple("Inventory bacon", false),
+                tuple("Inventory bread", false));
+        assertThat(inventoryOfThisTest(true)).extracting(IngredientDTO::name)
+                .containsExactly("Inventory onions", "Inventory lettuce");
+        assertThat(ingredientService.findInventory(true, 0, 100).getContent())
+                .allMatch(ingredient -> ingredient.lowStock() || ingredient.stock() == 0)
+                .extracting(IngredientDTO::id).contains(onions.getId());
+    }
 
-        assertThat(inventory).extracting(IngredientDTO::name, IngredientDTO::lowStock).containsExactly(
-                tuple("Inventory bacon", false), tuple("Inventory bread", false), tuple("Inventory lettuce", true));
+    private List<IngredientDTO> inventoryOfThisTest(boolean lowOnly) {
+        return ingredientService.findInventory(lowOnly, 0, 100).getContent().stream()
+                .filter(ingredient -> ingredient.name().startsWith("Inventory")).toList();
     }
 
     private static OrderRequestDTO request(OrderLineRequestDTO line) {

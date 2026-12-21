@@ -45,7 +45,7 @@ Features of the application by priority and type of user. ✅ means implemented 
 - ✅ Open kombos and sizes: kombos where the customer chooses some of the products (for example, the burger and the drink), and sides, drinks and kombos in small, medium or large size, with a supplement set by the administrator.
 - ⬜ Recommendations section in the cart.
 - ⬜ Drop-down side panel to see the current order without leaving the page.
-- ⬜ Download of the order ticket in PDF.
+- ✅ Download of the order ticket in PDF, made by the server, from the confirmation (also without a session) and the detail of the order.
 
 **Registered user**
 
@@ -53,14 +53,14 @@ Features of the application by priority and type of user. ✅ means implemented 
 
 **Employee**
 
-- ✅ Inventory view, read only, with the ingredients in orange if their stock is low and in red if they ran out.
+- ✅ Inventory view, read only, with the ingredients in orange if their stock is low and in red if they ran out, shown first (and a filter to see only those).
 - ⬜ Cash register closing.
-- ⬜ Print or download the PDF ticket of any order.
+- ✅ Print or download the PDF ticket of any order, from the order dashboard or its detail.
 
 **Administrator**
 
 - ✅ Product management: association of each product with its list of ingredients and quantities.
-- ✅ Inventory management: CRUD of ingredients and alert thresholds, with the stock left written in the list, the ingredients below their threshold in orange and the ones that ran out in red, the stock taken by every order (with the changes of the customer) and the products that run out taken out of the menu until there is stock again.
+- ✅ Inventory management: CRUD of ingredients and alert thresholds, with the stock left written in the list, the ingredients below their threshold in orange and the ones that ran out in red, the stock taken by every order (with the changes of the customer) and the products that run out taken out of the menu until there is stock again. As in the view of the employees, the ones that need stock are shown first and can be filtered.
 - ⬜ Basic dashboard: daily sales chart.
 
 ## Advanced features - version 1.0

@@ -6,6 +6,7 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
@@ -74,6 +75,11 @@ public class Order {
     // paid order is given back to the customer.
     private BigDecimal cancellationFee;
 
+    // Random code of the order, given only to whoever places it: an anonymous customer needs it to download the PDF
+    // ticket of their order (GET /api/v1/orders/{id}/ticket?code=...), because they have no session
+    @Column(length = 36)
+    private String ticketCode;
+
     protected Order() {
     }
 
@@ -82,6 +88,7 @@ public class Order {
         this.deliveryType = deliveryType;
         this.paymentMethod = paymentMethod;
         this.createdAt = LocalDateTime.now(ZoneId.systemDefault());
+        this.ticketCode = UUID.randomUUID().toString();
     }
 
     public void addLine(Product product, int quantity) {
@@ -185,6 +192,10 @@ public class Order {
 
     public BigDecimal getCancellationFee() {
         return cancellationFee;
+    }
+
+    public String getTicketCode() {
+        return ticketCode;
     }
 
     //setters

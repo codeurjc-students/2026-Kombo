@@ -47,6 +47,25 @@ class InventoryE2E extends E2ETestSupport {
         assertThat(driver.findElements(By.xpath(rowXpath(name)))).isEmpty();
     }
 
+    // As in the inventory of the employees, the ingredients that need stock come first and the switch leaves only those
+    @Test
+    void theAdministratorSeesTheIngredientsThatNeedStockFirstAndFiltersThem() {
+        logIn("admin@kombo.com", "admin");
+        waitForSession();
+        driver.get(BASE_URL + "/admin/ingredients");
+
+        // Bacon is below its alert limit in the sample data
+        assertThat(row("Bacon").getDomProperty("className")).contains("stock-low");
+        assertThat(driver.findElement(By.cssSelector("tbody tr:first-child")).getDomProperty("className"))
+                .containsAnyOf("stock-low", "stock-out");
+
+        click(By.id("low-stock-only"));
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(By.xpath(rowXpath("Pan de hamburguesa"))));
+        assertThat(driver.findElements(By.cssSelector("tbody tr"))).allSatisfy(
+                tableRow -> assertThat(tableRow.getDomProperty("className")).containsAnyOf("stock-low", "stock-out"));
+        assertThat(row("Bacon").isDisplayed()).isTrue();
+    }
+
     // Without water bottles the water leaves the menu; it comes back when the stock is written again
     @Test
     void aProductWithoutStockLeavesTheMenuUntilThereIsStockAgain() {

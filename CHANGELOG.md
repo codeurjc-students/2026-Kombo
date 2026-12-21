@@ -31,6 +31,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Inventory for the employees (*Inventario* link, `/inventory`): stock left and status of each ingredient (*Correcto*, *Stock bajo* in orange, *Agotado* in red), read only and read again every 30 seconds. REST API: `GET /api/v1/ingredients` for employees and the administrator.
 - Unit, integration and system tests of the inventory of the employees.
 
+- Inventory of the employees and of the administrator: the ingredients that ran out come first, then the ones below their alert limit and then the rest, each group sorted by name (sorted by the database), and a *Ver solo los agotados y con stock bajo* switch (`GET /api/v1/ingredients?lowStock=true`, which the list of the administrator now uses too, with the shared `LowStockSwitch` component).
+
+- PDF ticket of the orders (complementary technology, OpenPDF in the server): `GET /api/v1/orders/{id}/ticket` returns a till roll ticket with the name of the restaurant, the order number, the date, the delivery, the products with their size, choices and changes, the delivery cost, the total and the payment. The employees and the administrator get any ticket and a customer the ones of their orders; every order has a random `ticketCode` (also in `OrderDTO`) that lets the anonymous customer open their ticket without a session (`?code=`). *Descargar ticket (PDF)* in the confirmation and in the detail of the order, and *Ticket* in each order of the dashboard (`TicketButton`).
+- Unit, integration and system tests of the PDF ticket, and Postman requests for it.
+
 ### Changed
 
 - Schedule: the pending tasks of Phase 4 moved after the delay (release 0.2.0 on 28 December), the checkpoint removed and Phase 5 moved to 29 December – 4 January. *Clear the cart when the user changes* and the open kombos and sizes marked as done.

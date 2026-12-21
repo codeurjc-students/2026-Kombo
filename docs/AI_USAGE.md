@@ -323,6 +323,24 @@ Each entry covers one working session with one goal. It separates what the autho
 - **Checks:** linter, unit tests of the client, unit, integration and system tests of the server (MySQL with Testcontainers) and client integration tests against the real REST API; the page checked in a browser at 390, 768 and 1280 px. The Selenium tests were compiled but not run by the AI; their steps were checked with Playwright. The changes were left unstaged, pending the author's review.
 - **Context files:** `CLAUDE.md`, `docs/methodology.md`, `images/inventoryPage.png`.
 
+### K-37 - Low stock first in the inventory of the employees and the administrator
+
+- **Date:** 18 December 2026.
+- **Tool:** `claude-opus-5-5`, configuration C.
+- **Author:** created the branch `add-employee-inventory` with the AI and gave the remaining requirements of the task: low stock shown first (sorted or filtered), in orange, and the ingredients that ran out in red, with tests and documentation.
+- **AI support:** added both: an order made by the database (the ingredients that ran out first, then the low ones, then the rest, each group by name) and a switch to see only the ones that need stock (`GET /api/v1/ingredients?lowStock=true`). It updated the six types of tests, OpenAPI, Postman, the development guide, the features and the screenshot. It also made the REST API test independent of the orders placed by other tests. When the author asked for the same order and filter in the inventory of the administrator, the AI made its list read the same endpoint, moved the switch to a shared `LowStockSwitch` component, removed the client function that is no longer used, and updated the tests, the documentation and the screenshot of that page.
+- **Checks:** linter, unit tests of the client, unit, integration and system tests of the server (MySQL with Testcontainers) and client integration tests against the real REST API; the page checked in a browser at 390, 768 and 1280 px. The Selenium tests were compiled but not run by the AI. The changes were left unstaged, pending the author's review.
+- **Context files:** `CLAUDE.md`.
+
+### K-38 - PDF ticket of the orders
+
+- **Date:** 21 December 2026.
+- **Tool:** `claude-opus-5-5`, configuration C.
+- **Author:** asked for starting the ticket PDF of an order. Said thar the employees and administrator can see their any ticket, but a customer and anonymous customer can only see their own tickets.
+- **AI support:** chose to make the PDF in the server with OpenPDF and the access rules:. It wrote `TicketService`, `GET /api/v1/orders/{id}/ticket` and the `TicketButton` of the confirmation, the order detail and the dashboard, the tests of the six types, OpenAPI, Postman, the guides, the features, the changelog, the schedule and a picture of the ticket. 
+- **Checks:** linter, unit tests of the client, unit, integration and system tests of the server (MySQL with Testcontainers) and client integration tests against the real REST API with a new database; the anonymous and employee flows checked in a browser. The Selenium test was compiled but not run by the AI. The screenshots of the confirmation and the dashboard taken by the author were not changed. The changes were left unstaged in the new branch, pending the author's review.
+- **Context files:** `CLAUDE.md`, `docs/analysis.md`, `docs/methodology.md`, the URJC guide.
+
 ## Template for new entries
 
 ### K-NN - Goal in a few words

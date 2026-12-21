@@ -1,12 +1,12 @@
-import { act, fireEvent, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../services/httpClient';
-import { deleteIngredient, getIngredientPage, updateIngredientStock } from '../services/ingredientService';
+import { deleteIngredient, getInventoryPage, updateIngredientStock } from '../services/ingredientService';
 import { ADMIN, renderApp } from '../test-utils';
 import { REFRESH_MS } from './AdminIngredientsPage';
 
 vi.mock('../services/ingredientService', () => ({
-  getIngredientPage: vi.fn(),
+  getInventoryPage: vi.fn(),
   updateIngredientStock: vi.fn(),
   deleteIngredient: vi.fn(),
 }));
@@ -29,7 +29,7 @@ describe('AdminIngredientsPage', () => {
   });
 
   it('lists the ingredients with the button to add one, low stock in orange and out of stock in red', async () => {
-    getIngredientPage.mockResolvedValue(page([BACON, BREAD, LETTUCE]));
+    getInventoryPage.mockResolvedValue(page([BACON, BREAD, LETTUCE]));
     renderApp('/admin/ingredients', { user: ADMIN });
 
     expect(await screen.findByText('Bacon')).toHaveClass('stock-low-name');
@@ -50,7 +50,7 @@ describe('AdminIngredientsPage', () => {
   });
 
   it('saves the stock written by the administrator and checks it first', async () => {
-    getIngredientPage.mockResolvedValue(page([BACON]));
+    getInventoryPage.mockResolvedValue(page([BACON]));
     updateIngredientStock.mockResolvedValue({ ...BACON, stock: 120, lowStock: false });
     renderApp('/admin/ingredients', { user: ADMIN });
 
@@ -74,7 +74,7 @@ describe('AdminIngredientsPage', () => {
 
   it('reads the stock again every 30 seconds, so it follows the orders', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
-    getIngredientPage.mockResolvedValueOnce(page([BREAD])).mockResolvedValue(page([{ ...BREAD, stock: 0, lowStock: true }]));
+    getInventoryPage.mockResolvedValueOnce(page([BREAD])).mockResolvedValue(page([{ ...BREAD, stock: 0, lowStock: true }]));
     renderApp('/admin/ingredients', { user: ADMIN });
     expect(await screen.findByLabelText('Stock restante de Pan de hamburguesa')).toHaveValue(200);
 
@@ -86,7 +86,7 @@ describe('AdminIngredientsPage', () => {
   });
 
   it('deletes an ingredient after the confirmation, and explains why one in use cannot be deleted', async () => {
-    getIngredientPage.mockResolvedValueOnce(page([BACON, BREAD])).mockResolvedValue(page([BREAD]));
+    getInventoryPage.mockResolvedValueOnce(page([BACON, BREAD])).mockResolvedValue(page([BREAD]));
     deleteIngredient
       .mockRejectedValueOnce(
         new ApiError(409, 'In use', { products: [{ id: 1, name: 'Hamburguesa clásica' }], categories: ['Burgers'] }),
@@ -109,8 +109,39 @@ describe('AdminIngredientsPage', () => {
     expect(screen.queryByLabelText('Stock restante de Bacon')).not.toBeInTheDocument();
   });
 
+  it('shows the ingredients that need stock first and filters them with the switch', async () => {
+    getInventoryPage.mockImplementation(({ lowStock }) =>
+      Promise.resolve(page(lowStock ? [LETTUCE, BACON] : [LETTUCE, BACON, BREAD])),
+    );
+    renderApp('/admin/ingredients', { user: ADMIN });
+
+    expect(await screen.findByText('Pan de hamburguesa')).toBeInTheDocument();
+    expect(getInventoryPage).toHaveBeenLastCalledWith({ page: 0, lowStock: false });
+    expect(screen.getAllByTestId(/^ingredient-/).map((row) => row.dataset.testid)).toEqual([
+      'ingredient-3',
+      'ingredient-2',
+      'ingredient-1',
+    ]);
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Ver solo los agotados y con stock bajo' }));
+
+    await waitFor(() => expect(screen.queryByText('Pan de hamburguesa')).not.toBeInTheDocument());
+    expect(screen.getByText('Bacon')).toBeInTheDocument();
+    expect(getInventoryPage).toHaveBeenLastCalledWith({ page: 0, lowStock: true });
+  });
+
+  it('says so when no ingredient needs stock', async () => {
+    getInventoryPage.mockImplementation(({ lowStock }) => Promise.resolve(page(lowStock ? [] : [BREAD])));
+    renderApp('/admin/ingredients', { user: ADMIN });
+    await screen.findByText('Pan de hamburguesa');
+
+    fireEvent.click(screen.getByRole('switch', { name: 'Ver solo los agotados y con stock bajo' }));
+
+    expect(await screen.findByText('Ningún ingrediente está agotado ni por debajo de su umbral.')).toBeInTheDocument();
+  });
+
   it('shows an error that can be retried', async () => {
-    getIngredientPage.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(page([BREAD]));
+    getInventoryPage.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(page([BREAD]));
     renderApp('/admin/ingredients', { user: ADMIN });
 
     fireEvent.click(await screen.findByRole('button', { name: 'Reintentar' }));

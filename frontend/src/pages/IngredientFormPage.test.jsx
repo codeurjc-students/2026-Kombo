@@ -4,7 +4,7 @@ import { ApiError } from '../services/httpClient';
 import {
   createIngredient,
   getIngredient,
-  getIngredientPage,
+  getInventoryPage,
   updateIngredient,
 } from '../services/ingredientService';
 import { ADMIN, renderApp } from '../test-utils';
@@ -12,7 +12,7 @@ import { ADMIN, renderApp } from '../test-utils';
 vi.mock('../services/ingredientService', () => ({
   createIngredient: vi.fn(),
   getIngredient: vi.fn(),
-  getIngredientPage: vi.fn(),
+  getInventoryPage: vi.fn(),
   updateIngredient: vi.fn(),
   updateIngredientStock: vi.fn(),
   deleteIngredient: vi.fn(),
@@ -23,7 +23,7 @@ const BACON = { id: 2, name: 'Bacon', unit: 'lonchas', stock: 40, alertLimit: 50
 describe('IngredientFormPage', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    getIngredientPage.mockResolvedValue({ content: [], page: { number: 0, totalPages: 1 } });
+    getInventoryPage.mockResolvedValue({ content: [], page: { number: 0, totalPages: 1 } });
   });
 
   it('adds an ingredient and goes back to the inventory', async () => {

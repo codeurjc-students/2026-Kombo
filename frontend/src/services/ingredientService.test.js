@@ -4,7 +4,6 @@ import {
   createIngredient,
   deleteIngredient,
   getIngredient,
-  getIngredientPage,
   getInventoryPage,
   updateIngredient,
   updateIngredientStock,
@@ -17,16 +16,16 @@ describe('ingredientService', () => {
     apiFetch.mockReset().mockResolvedValue({});
   });
 
-  it('reads the inventory sorted by name, one page at a time, and an ingredient', async () => {
-    await getIngredientPage({ page: 1 });
+  it('reads the inventory, one page at a time, and an ingredient', async () => {
     await getIngredient(4);
     await getInventoryPage({ page: 2 });
+    await getInventoryPage({ lowStock: true });
 
     expect(apiFetch.mock.calls.map((call) => call[0])).toEqual([
-      '/api/v1/admin/ingredients?page=1&size=20&sort=name',
       '/api/v1/admin/ingredients/4',
-      // The read only inventory of the employees
-      '/api/v1/ingredients?page=2&size=20&sort=name',
+      // The server sorts the inventory (the ones that need stock first)
+      '/api/v1/ingredients?page=2&size=20',
+      '/api/v1/ingredients?page=0&size=20&lowStock=true',
     ]);
   });
 

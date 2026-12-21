@@ -54,6 +54,11 @@ describe('OrdersDashboardPage', () => {
       'Pedido nº 1002',
     ]);
     expect(getOrders).toHaveBeenCalledWith({ statuses: ['IN_PREPARATION', 'READY'], page: 0, sort: 'createdAt,asc' });
+    // Every order has its PDF ticket, to print it or save it
+    expect(pending.getByRole('button', { name: 'Ticket del pedido nº 1002 (PDF)' })).toHaveAttribute(
+      'href',
+      '/api/v1/orders/2/ticket',
+    );
 
     fireEvent.click(screen.getByRole('tab', { name: 'Terminados' }));
 
@@ -63,6 +68,7 @@ describe('OrdersDashboardPage', () => {
     expect(finished.getByText(/^\d{1,2}:\d{2}$/)).toBeInTheDocument();
     expect(finished.queryByLabelText(/Esperando/)).not.toBeInTheDocument();
     expect(finished.queryByRole('button', { name: 'Cancelar' })).not.toBeInTheDocument();
+    expect(finished.getByRole('button', { name: 'Ticket del pedido nº 1003 (PDF)' })).toBeInTheDocument();
     // Only the finished orders of today
     expect(getOrders).toHaveBeenCalledWith({
       statuses: ['DELIVERED', 'CANCELLED'],

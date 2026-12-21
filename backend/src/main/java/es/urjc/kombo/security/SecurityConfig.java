@@ -57,6 +57,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/orders").permitAll()
                         // Prices of the cart, which anonymous users also have
                         .requestMatchers(HttpMethod.POST, "/api/v1/quotes").permitAll()
+                        // The PDF ticket: the anonymous customer of the order downloads it with its code (checked in
+                        // OrderService); without session and without the right code it is a 401
+                        .requestMatchers(HttpMethod.GET, "/api/v1/orders/*/ticket").permitAll()
                         // The delivery cost is shown to everyone, and only the administrator changes it
                         .requestMatchers(HttpMethod.GET, "/api/v1/settings").permitAll()
                         .requestMatchers(HttpMethod.PUT, "/api/v1/settings").hasRole("ADMIN")

@@ -2,6 +2,7 @@ package es.urjc.kombo.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -23,6 +24,7 @@ import es.urjc.kombo.dto.OrderDTO;
 import es.urjc.kombo.dto.OrderLineRequestDTO;
 import es.urjc.kombo.dto.OrderRequestDTO;
 import es.urjc.kombo.dto.OrderUpdateDTO;
+import es.urjc.kombo.dto.TicketFileDTO;
 import es.urjc.kombo.model.Order;
 import es.urjc.kombo.model.OrderLine;
 import es.urjc.kombo.model.Product;
@@ -42,6 +44,9 @@ class OrderServiceIT {
 
     @Autowired
     private OrderRepository orderRepository;
+
+    @Autowired
+    private TicketService ticketService;
 
     @Autowired
     private ProductRepository productRepository;
@@ -177,6 +182,23 @@ class OrderServiceIT {
         assertThat(stored.getStatus()).isEqualTo(Order.OrderStatus.CANCELLED);
         assertThat(stored.getCancellationFee()).isEqualByComparingTo("16.40");
         assertThat(cancelled.cancellationFee()).isEqualByComparingTo("16.40");
+    }
+
+    // Without a transaction in the test: the ticket reads the lines of the stored order (loaded lazily) inside its own
+    // transaction, and the code given at the checkout is the one stored with the order. The order is deleted after.
+    @Test
+    void theTicketOfAStoredOrderHasItsLinesAndItsCodeOpensIt() throws IOException {
+        OrderDTO placed = orderService.create(request(Order.DeliveryType.TAKE_AWAY, 3), null);
+        try {
+            TicketFileDTO ticket = ticketService.findTicket(placed.id(), null, placed.ticketCode());
+
+            assertThat(ticket.fileName()).isEqualTo("ticket-" + placed.orderNumber() + ".pdf");
+            assertThat(TicketServiceTest.textOf(ticket.content())).contains("Pedido nº " + placed.orderNumber(),
+                    "Para llevar", "Cliente: Ana", "3 Order Test Burger", "27,00 €", "Tarjeta - Pagado");
+        } finally {
+            // The order was really stored: it is deleted so that the other tests can delete their products
+            orderRepository.deleteById(placed.id());
+        }
     }
 
     private OrderRequestDTO request(Order.DeliveryType deliveryType, int quantity) {

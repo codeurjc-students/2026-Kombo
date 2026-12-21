@@ -2,12 +2,14 @@ import { Button } from 'react-bootstrap';
 import { Link, useLocation } from 'react-router';
 import LineDetails from '../components/LineDetails';
 import OrderSummary from '../components/OrderSummary';
+import TicketButton from '../components/TicketButton';
 import { useAuth } from '../context/AuthContext';
 import { DELIVERY_TYPES, PAYMENT_METHODS } from '../utils/delivery';
 import { formatPrice } from '../utils/format';
 
-// Confirmation of the order just placed. The checkout sends the order in the navigation state,
-// so after reloading the page there is nothing to show.
+// Confirmation of the order just placed, with its PDF ticket. The checkout sends the order in the navigation state,
+// so after reloading the page there is nothing to show (the ticket can be opened again from the order history or
+// by the employees).
 export default function OrderConfirmationPage() {
   const order = useLocation().state?.order;
   const { user } = useAuth();
@@ -43,6 +45,7 @@ export default function OrderConfirmationPage() {
             </li>
           ))}
         </ul>
+        <TicketButton order={order} className="w-100 mb-2" />
         <Button as={Link} to="/" variant="outline-ink" className="w-100">Volver a la carta</Button>
         {user?.role === 'EMPLOYEE' && (
           <Button as={Link} to="/orders" variant="outline-ink" className="w-100 mt-2">Ir a los pedidos</Button>

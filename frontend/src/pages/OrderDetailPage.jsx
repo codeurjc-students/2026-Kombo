@@ -7,6 +7,7 @@ import LineDetails from '../components/LineDetails';
 import LoadingState from '../components/LoadingState';
 import OrderSummary from '../components/OrderSummary';
 import StatusPage from '../components/StatusPage';
+import TicketButton from '../components/TicketButton';
 import { useAuth } from '../context/AuthContext';
 import useRepeatOrder from '../hooks/useRepeatOrder';
 import { ApiError } from '../services/httpClient';
@@ -15,8 +16,8 @@ import { DELIVERY_TYPES, paymentStatus } from '../utils/delivery';
 import { ORDER_STATUS, formatDateTime, formatPrice } from '../utils/format';
 import NotFoundPage from './NotFoundPage';
 
-// Detail of an order: products with the price paid, delivery, payment, status and totals, and a button to
-// order the same again. The server only returns the order to its customer, employees and the administrator.
+// Detail of an order: products with the price paid, delivery, payment, status and totals, its PDF ticket, and a
+// button to order the same again. The server only returns the order to its customer, employees and the administrator.
 export default function OrderDetailPage() {
   const { id } = useParams();
   const [request, setRequest] = useState({ id, attempt: 0 });
@@ -130,6 +131,7 @@ function OrderDetail({ order, onCancelled }) {
                 <CancelOrderButton order={order} onCancelled={onCancelled} className="w-100 mt-3" />
               </>
             )}
+            <TicketButton order={order} className="w-100 mt-3" />
           </OrderSummary>
         </Col>
       </Row>

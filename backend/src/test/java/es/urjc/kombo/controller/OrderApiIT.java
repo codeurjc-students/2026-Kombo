@@ -8,6 +8,7 @@ import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.hasLength;
 import static org.hamcrest.Matchers.startsWith;
 
 import java.math.BigDecimal;
@@ -160,6 +161,50 @@ class OrderApiIT {
                 .body("userId", equalTo(null))
                 .body("deliveryCost", equalTo(0))
                 .body("paid", equalTo(true));
+    }
+
+    // The PDF ticket: the anonymous customer opens it with the code of their order; the employees open any ticket
+    @Test
+    void theTicketIsAPdfForTheCodeOfTheOrderOrTheStaff() {
+        Response placed = given().contentType(ContentType.JSON)
+                .body(order(productId("Agua"), 2, "TAKE_AWAY", "null", "CARD"))
+                .when().post("/api/v1/orders")
+                .then().statusCode(201)
+                .body("ticketCode", hasLength(36))
+                .extract().response();
+        int id = placed.path("id");
+        int orderNumber = placed.path("orderNumber");
+        String code = placed.path("ticketCode");
+
+        byte[] pdf = given().queryParam("code", code).when().get("/api/v1/orders/{id}/ticket", id)
+                .then().statusCode(200)
+                .contentType("application/pdf")
+                .header("Content-Disposition", equalTo("inline; filename=\"ticket-" + orderNumber + ".pdf\""))
+                .extract().asByteArray();
+        assertThat(new String(pdf, 0, 5)).isEqualTo("%PDF-");
+
+        given().when().get("/api/v1/orders/{id}/ticket", id).then().statusCode(401);
+        given().queryParam("code", "wrong-code").when().get("/api/v1/orders/{id}/ticket", id).then().statusCode(401);
+        String customer = ApiTestSupport.login("customer@kombo.com", "customer");
+        given().cookie(JwtService.COOKIE_NAME, customer).when().get("/api/v1/orders/{id}/ticket", id)
+                .then().statusCode(403);
+        String employee = ApiTestSupport.login("employee@kombo.com", "employee");
+        given().cookie(JwtService.COOKIE_NAME, employee).when().get("/api/v1/orders/{id}/ticket", id)
+                .then().statusCode(200)
+                .contentType("application/pdf");
+        given().cookie(JwtService.COOKIE_NAME, employee).when().get("/api/v1/orders/{id}/ticket", 999999)
+                .then().statusCode(404);
+    }
+
+    // A customer opens the ticket of their own orders with their session
+    @Test
+    void aCustomerOpensTheTicketOfTheirOrder() {
+        String customer = ApiTestSupport.login("customer@kombo.com", "customer");
+        int id = placeOrderAs(customer, "CASH");
+
+        given().cookie(JwtService.COOKIE_NAME, customer).when().get("/api/v1/orders/{id}/ticket", id)
+                .then().statusCode(200)
+                .contentType("application/pdf");
     }
 
     @Test

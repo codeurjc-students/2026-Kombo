@@ -26,6 +26,10 @@
       "value": "1"
     },
     {
+      "key": "ticketCode",
+      "value": "copy-the-ticketCode-of-the-placed-order"
+    },
+    {
       "key": "productId",
       "value": "1"
     },
@@ -1824,7 +1828,7 @@
                 "orders"
               ]
             },
-            "description": "Checkout (anonymous, customer or employee; 403 for the administrator). The server calculates the prices (base price + size supplement) and adds the delivery cost; a price sent by the client is ignored. A product with sizes sent without size is small. 201 with the order, its number (1000 + id) and the Location header."
+            "description": "Checkout (anonymous, customer or employee; 403 for the administrator). The server calculates the prices (base price + size supplement) and adds the delivery cost; a price sent by the client is ignored. A product with sizes sent without size is small. 201 with the order, its number (1000 + id) and the Location header. The answer has the ticketCode of the order, which opens its PDF ticket without a session."
           },
           "response": []
         },
@@ -2079,6 +2083,66 @@
               ]
             },
             "description": "Detail of an order. Employees and the administrator can read any order; a customer only their own (403 otherwise). 404 if it does not exist."
+          },
+          "response": []
+        },
+        {
+          "name": "Get the PDF ticket of an order",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/pdf"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders/{{orderId}}/ticket",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "{{orderId}}",
+                "ticket"
+              ]
+            },
+            "description": "PDF ticket of an order (application/pdf, shown inline as ticket-<order number>.pdf): the name of the restaurant, the order number, the products with their size, choices and changes, the delivery cost, the total and the payment. Employees and the administrator get any ticket, a customer only the ones of their orders (403 otherwise); 401 without session and 404 if the order does not exist."
+          },
+          "response": []
+        },
+        {
+          "name": "Get the PDF ticket with the code of the order (anonymous)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/pdf"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/orders/{{orderId}}/ticket?code={{ticketCode}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "orders",
+                "{{orderId}}",
+                "ticket"
+              ],
+              "query": [
+                {
+                  "key": "code",
+                  "value": "{{ticketCode}}"
+                }
+              ]
+            },
+            "description": "The customer who placed the order opens its ticket without a session with the ticketCode of the answer of the checkout. A wrong code without session is a 401."
           },
           "response": []
         },
@@ -2510,7 +2574,38 @@
                 }
               ]
             },
-            "description": "Read only inventory for the employees and the administrator: the ingredients sorted by name with the stock left and lowStock. 403 for customers."
+            "description": "Read only inventory for the employees and the administrator: the ingredients that ran out first, then the ones below their alert limit and then the rest, each group sorted by name, with the stock left and lowStock. 403 for customers."
+          },
+          "response": []
+        },
+        {
+          "name": "Get only the ingredients that need stock (employee)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/ingredients?lowStock=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "ingredients"
+              ],
+              "query": [
+                {
+                  "key": "lowStock",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "Only the ingredients that ran out or are below their alert limit, in the same order."
           },
           "response": []
         },

@@ -75,12 +75,12 @@ gantt
     Ingredient inventory management                  :done, f4e, 2026-12-14, 1d
     Inventory colours, navigation bar and responsive :done, f4t, 2026-12-18, 1d
     Inventory view for employees                     :done, f4f, 2026-12-18, 1d
-    PDF order ticket                                 :f4g, 2026-12-19, 2d
-    Cash register closing                            :f4h, 2026-12-21, 1d
-    Daily sales chart                                :f4i, 2026-12-22, 1d
-    Recommendations in the cart                      :f4j, 2026-12-23, 1d
-    Side panel with the current order                :f4k, 2026-12-24, 1d
-    More sample data                                 :f4n, 2026-12-25, 1d
+    PDF order ticket                                 :done, f4g, 2026-12-21, 1d
+    Cash register closing                            :f4h, 2026-12-22, 1d
+    Daily sales chart                                :f4i, 2026-12-23, 1d
+    Recommendations in the cart                      :f4j, 2026-12-24, 1d
+    Side panel with the current order                :f4k, 2026-12-25, 1d
+    More sample data                                 :f4n, 2026-12-26, 1d
     Quality review                                   :f4o, 2026-12-26, 1d
     Documentation, video and release 0.2.0           :f4p, 2026-12-27, 2d
     Release 0.2.0                                    :milestone, f4r, 2026-12-28, 0d
