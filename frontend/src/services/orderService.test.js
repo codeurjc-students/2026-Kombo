@@ -1,13 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { apiFetch } from './httpClient';
-import { cancelOrder, createOrder, getMyOrders, getOrder, getOrders, orderLinesFromCart, PENDING_STATUSES, quoteLines, startOfToday, updateOrder } from './orderService';
+import { cancelOrder, createOrder, getMyOrders, getOrder, getOrders, orderLinesFromCart, PENDING_STATUSES, quoteLines, startOfToday, ticketUrl, updateOrder } from './orderService';
 import { getSettings, updateSettings } from './settingsService';
 
-vi.mock('./httpClient', () => ({ apiFetch: vi.fn() }));
+vi.mock('./httpClient', () => ({ apiFetch: vi.fn(), apiUrl: (path) => path }));
 
 describe('orderService and settingsService', () => {
   beforeEach(() => {
     apiFetch.mockReset().mockResolvedValue({});
+  });
+
+  it('builds the URL of the PDF ticket, with the code of the order when it has one', () => {
+    expect(ticketUrl({ id: 5, ticketCode: 'a1b2-c3' })).toBe('/api/v1/orders/5/ticket?code=a1b2-c3');
+    expect(ticketUrl({ id: 5 })).toBe('/api/v1/orders/5/ticket');
   });
 
   it('reads the orders of the dashboard by status and age', async () => {

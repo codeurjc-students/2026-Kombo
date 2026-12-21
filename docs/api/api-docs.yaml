@@ -933,6 +933,31 @@ paths:
               schema:
                 type: string
                 format: binary
+  /api/v1/orders/{id}/ticket:
+    get:
+      tags:
+      - order-controller
+      operationId: getTicket
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: code
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: byte
   /api/v1/ingredients:
     get:
       tags:
@@ -1739,6 +1764,8 @@ components:
           type: number
         cancellationFee:
           type: number
+        ticketCode:
+          type: string
     LoginRequestDTO:
       type: object
       properties:

@@ -9,6 +9,10 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.data.web.PagedModel;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -25,10 +29,12 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import es.urjc.kombo.dto.OrderDTO;
 import es.urjc.kombo.dto.OrderRequestDTO;
 import es.urjc.kombo.dto.OrderUpdateDTO;
+import es.urjc.kombo.dto.TicketFileDTO;
 import es.urjc.kombo.model.Order;
 import es.urjc.kombo.model.User;
 import es.urjc.kombo.security.KomboUserDetails;
 import es.urjc.kombo.service.OrderService;
+import es.urjc.kombo.service.TicketService;
 import jakarta.validation.Valid;
 
 @RestController
@@ -39,9 +45,11 @@ public class OrderController {
     private static final String STAFF = "hasAnyRole('EMPLOYEE', 'ADMIN')";
 
     private final OrderService orderService;
+    private final TicketService ticketService;
 
-    public OrderController(OrderService orderService) {
+    public OrderController(OrderService orderService, TicketService ticketService) {
         this.orderService = orderService;
+        this.ticketService = ticketService;
     }
 
     // Checkout: anonymous users, customers and employees (counter orders) can place orders; the administrator
@@ -84,5 +92,22 @@ public class OrderController {
     @GetMapping("/{id}")
     public OrderDTO getOrder(@PathVariable long id, @AuthenticationPrincipal KomboUserDetails user) {
         return orderService.findById(id, user);
+    }
+
+    // PDF ticket of an order, shown in the browser, which can print it or save it (ticket-<order number>.pdf). The
+    // employees and the administrator get any ticket, a customer only the ones of their orders, and anyone with the
+    // code of the order (?code=..., given to whoever places it) that one: the anonymous customer, who has no session.
+    // Answers 401 without session and without the right code, 403 for the order of another customer and 404 if the
+    // order does not exist. Public in SecurityConfig: the rules are checked in TicketService.
+    @GetMapping(path = "/{id}/ticket", produces = MediaType.APPLICATION_PDF_VALUE)
+    public ResponseEntity<byte[]> getTicket(@PathVariable long id, @RequestParam(required = false) String code,
+            @AuthenticationPrincipal KomboUserDetails user) {
+        TicketFileDTO ticket = ticketService.findTicket(id, user, code);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.inline().filename(ticket.fileName()).build().toString())
+                .cacheControl(CacheControl.noStore())
+                .body(ticket.content());
     }
 }

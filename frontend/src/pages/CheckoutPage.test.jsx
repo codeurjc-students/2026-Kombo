@@ -25,6 +25,7 @@ const PLACED_ORDER = {
   paymentMethod: 'CARD',
   paid: true,
   customerName: 'Ana Pérez',
+  ticketCode: 'code-of-the-order',
   lines: [{ id: 70, productName: 'Hamburguesa clásica', quantity: 2, unitPrice: 8.5, subtotal: 17 }],
   subtotal: 17,
   deliveryCost: 2.5,
@@ -72,6 +73,11 @@ describe('CheckoutPage', () => {
 
     expect(await screen.findByRole('heading', { name: 'Pedido confirmado' })).toBeInTheDocument();
     expect(screen.getByTestId('order-number')).toHaveTextContent('1007');
+    // The ticket opens with the code of the order, also without a session
+    expect(screen.getByRole('button', { name: 'Descargar ticket (PDF)' })).toHaveAttribute(
+      'href',
+      '/api/v1/orders/7/ticket?code=code-of-the-order',
+    );
     expect(createOrder).toHaveBeenCalledWith({
       lines: [{ productId: 1, quantity: 2, size: null, choices: [] }],
       deliveryType: 'DELIVERY',

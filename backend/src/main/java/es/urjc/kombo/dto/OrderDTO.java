@@ -25,6 +25,9 @@ public record OrderDTO(
         BigDecimal deliveryCost,
         BigDecimal total,
         // Only in cancelled orders: the money the restaurant keeps; a paid order gives back the rest of the total
-        BigDecimal cancellationFee
+        BigDecimal cancellationFee,
+        // Code to download the PDF ticket without a session (the anonymous customer who placed the order); only
+        // whoever can read the order gets it
+        String ticketCode
 ) {
 }

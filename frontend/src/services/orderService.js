@@ -1,5 +1,5 @@
 import { changesRequest } from '../utils/customization';
-import { apiFetch } from './httpClient';
+import { apiFetch, apiUrl } from './httpClient';
 
 const ORDERS_PATH = '/api/v1/orders';
 
@@ -13,6 +13,14 @@ export function createOrder(order) {
 // Detail of an order: the customer who placed it, employees or the administrator (403 for other users)
 export function getOrder(id) {
   return apiFetch(`${ORDERS_PATH}/${id}`);
+}
+
+// URL of the PDF ticket of an order, which the browser opens to print it or save it. The code of the order lets the
+// customer who placed it open it without a session (an anonymous customer); the employees and the administrator open
+// any ticket, and a customer the ones of their orders, with their session.
+export function ticketUrl(order) {
+  const query = order.ticketCode ? `?${new URLSearchParams({ code: order.ticketCode })}` : '';
+  return apiUrl(`${ORDERS_PATH}/${order.id}/ticket${query}`);
 }
 
 // Statuses of the dashboard of the employees

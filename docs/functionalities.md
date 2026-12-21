@@ -46,6 +46,12 @@ The checkout asks how the order is delivered (eat in, take away or home delivery
 
 After paying, the confirmation shows the order number, the products, the delivery, the payment and the total, and the cart is emptied.
 
+### PDF ticket (version 0.2)
+
+![PDF ticket of an order](images/screenshots/order-ticket.png)
+
+*Descargar ticket (PDF)* opens the ticket of the order in a new tab, where the browser can print it or save it. It is made by the server and has the name of the restaurant, the order number, the date, the delivery, the products with their size, choices and changes, the price of each line, the delivery cost, the total and the payment. An anonymous customer opens it from the confirmation without a session: the link has a secret code of their order. A customer also has it in the detail of each of their orders, and the employees and the administrator in every order of the dashboard (*Ticket*) and in its detail.
+
 ### Sign up and log in
 
 ![Log in and sign up](images/screenshots/login.png)
@@ -70,7 +76,7 @@ A logged in customer does not fill in the contact form: the checkout shows the d
 
 ![Order detail](images/screenshots/order-detail.png)
 
-The detail of an order shows the products with the price paid, the delivery, the payment and the totals. A customer can only see their own orders.
+The detail of an order shows the products with the price paid, the delivery, the payment and the totals, and opens its PDF ticket. A customer can only see their own orders.
 
 ### Cancel an order
 
@@ -90,7 +96,7 @@ Before cancelling, a window says how much is given back: everything if the order
 
 ![Order dashboard](images/screenshots/order-dashboard.png)
 
-The *Pendientes* tab lists the orders in preparation and ready, oldest first, with the minutes they have been waiting (in red after 10 minutes). The employee marks an order as ready, charges a cash order, delivers it once it is paid or cancels it after a confirmation. The *Terminados* tab shows the orders delivered or cancelled today. The lists are read again every 30 seconds.
+The *Pendientes* tab lists the orders in preparation and ready, oldest first, with the minutes they have been waiting (in red after 10 minutes). The employee marks an order as ready, charges a cash order, delivers it once it is paid or cancels it after a confirmation. The *Terminados* tab shows the orders delivered or cancelled today. Every order has a *Ticket* button that opens its PDF ticket to print it. The lists are read again every 30 seconds.
 
 ### Counter orders
 

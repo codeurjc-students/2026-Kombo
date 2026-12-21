@@ -11,6 +11,7 @@ vi.mock('../services/orderService', () => ({
   getMyOrders: vi.fn(),
   cancelOrder: vi.fn(),
   quoteLines: vi.fn(),
+  ticketUrl: (order) => `/api/v1/orders/${order.id}/ticket`,
 }));
 vi.mock('../services/settingsService', () => ({ getSettings: vi.fn() }));
 
@@ -65,6 +66,10 @@ describe('OrderDetailPage', () => {
     expect(amount('summary-subtotal')).toBe('18,50 €');
     expect(amount('summary-delivery')).toBe('2,50 €');
     expect(amount('summary-total')).toBe('21,00 €');
+    expect(screen.getByRole('button', { name: 'Descargar ticket (PDF)' })).toHaveAttribute(
+      'href',
+      '/api/v1/orders/7/ticket',
+    );
   });
 
   it('repeats the order with the current prices', async () => {
@@ -130,6 +135,8 @@ describe('OrderDetailPage', () => {
 
     await screen.findByRole('heading', { name: 'Pedido nº 1007' });
     expect(screen.queryByRole('button', { name: 'Repetir pedido' })).not.toBeInTheDocument();
+    // The employees also open the ticket, in a new tab
+    expect(screen.getByRole('button', { name: 'Descargar ticket (PDF)' })).toHaveAttribute('target', '_blank');
   });
 
   it('lets the customer cancel a ready order paying the fee of the settings', async () => {

@@ -304,7 +304,7 @@ The ingredients used by a combo are the sum of the ingredients of the default pr
 
 
 ## Complementary technology
-- **PDF order ticket generation**: the ticket of each order will be generated in a PDF. It will contain the name of the restaurant, the order number, the products of the order and the price paid.
+- **PDF order ticket generation** (OpenPDF, in the server): the ticket of each order will be generated in a PDF. It will contain the name of the restaurant, the order number, the products of the order and the price paid.
 
 - **Email sending** to users when they sign up on the website.
 

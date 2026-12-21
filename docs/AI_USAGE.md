@@ -332,6 +332,15 @@ Each entry covers one working session with one goal. It separates what the autho
 - **Checks:** linter, unit tests of the client, unit, integration and system tests of the server (MySQL with Testcontainers) and client integration tests against the real REST API; the page checked in a browser at 390, 768 and 1280 px. The Selenium tests were compiled but not run by the AI. The changes were left unstaged, pending the author's review.
 - **Context files:** `CLAUDE.md`.
 
+### K-38 - PDF ticket of the orders
+
+- **Date:** 21 December 2026.
+- **Tool:** `claude-opus-5-5`, configuration C.
+- **Author:** asked for starting the ticket PDF of an order. Said thar the employees and administrator can see their any ticket, but a customer and anonymous customer can only see their own tickets.
+- **AI support:** chose to make the PDF in the server with OpenPDF and the access rules:. It wrote `TicketService`, `GET /api/v1/orders/{id}/ticket` and the `TicketButton` of the confirmation, the order detail and the dashboard, the tests of the six types, OpenAPI, Postman, the guides, the features, the changelog, the schedule and a picture of the ticket. 
+- **Checks:** linter, unit tests of the client, unit, integration and system tests of the server (MySQL with Testcontainers) and client integration tests against the real REST API with a new database; the anonymous and employee flows checked in a browser. The Selenium test was compiled but not run by the AI. The screenshots of the confirmation and the dashboard taken by the author were not changed. The changes were left unstaged in the new branch, pending the author's review.
+- **Context files:** `CLAUDE.md`, `docs/analysis.md`, `docs/methodology.md`, the URJC guide.
+
 ## Template for new entries
 
 ### K-NN - Goal in a few words

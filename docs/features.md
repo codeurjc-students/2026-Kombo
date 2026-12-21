@@ -45,7 +45,7 @@ Features of the application by priority and type of user. ✅ means implemented 
 - ✅ Open kombos and sizes: kombos where the customer chooses some of the products (for example, the burger and the drink), and sides, drinks and kombos in small, medium or large size, with a supplement set by the administrator.
 - ⬜ Recommendations section in the cart.
 - ⬜ Drop-down side panel to see the current order without leaving the page.
-- ⬜ Download of the order ticket in PDF.
+- ✅ Download of the order ticket in PDF, made by the server, from the confirmation (also without a session) and the detail of the order.
 
 **Registered user**
 
@@ -55,7 +55,7 @@ Features of the application by priority and type of user. ✅ means implemented 
 
 - ✅ Inventory view, read only, with the ingredients in orange if their stock is low and in red if they ran out, shown first (and a filter to see only those).
 - ⬜ Cash register closing.
-- ⬜ Print or download the PDF ticket of any order.
+- ✅ Print or download the PDF ticket of any order, from the order dashboard or its detail.
 
 **Administrator**
 

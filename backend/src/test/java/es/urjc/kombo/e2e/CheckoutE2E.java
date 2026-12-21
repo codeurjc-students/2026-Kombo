@@ -4,10 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 import org.openqa.selenium.By;
+import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 
-// A real Chrome browser goes from the cart to the confirmation of the order, as an anonymous user
+// A real Chrome browser goes from the cart to the confirmation of the order (and its PDF ticket), as an anonymous user
 class CheckoutE2E extends E2ETestSupport {
 
     private static final By CART_COUNT = By.cssSelector("[data-testid='cart-count']");
@@ -60,6 +61,18 @@ class CheckoutE2E extends E2ETestSupport {
         assertThat(driver.findElement(By.cssSelector("[aria-label='Productos del pedido']")).getText())
                 .contains("3 × Hamburguesa clásica");
         assertThat(text(CART_COUNT)).isEqualTo("0");
+
+        // The PDF ticket opens with the code of the order, without a session: the browser receives a PDF
+        WebElement ticket = driver.findElement(By.linkText("Descargar ticket (PDF)"));
+        assertThat(ticket.getAttribute("target")).isEqualTo("_blank");
+        String href = ticket.getAttribute("href");
+        assertThat(href).containsPattern("/api/v1/orders/\\d+/ticket\\?code=[0-9a-f-]{36}$");
+        Object answer = ((JavascriptExecutor) driver).executeAsyncScript("""
+                const done = arguments[arguments.length - 1];
+                fetch(arguments[0])
+                    .then((response) => done(response.status + ' ' + response.headers.get('Content-Type')));
+                """, href);
+        assertThat(answer).isEqualTo("200 application/pdf");
     }
 
     @Test

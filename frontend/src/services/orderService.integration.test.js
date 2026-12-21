@@ -8,6 +8,7 @@ import {
   getOrders,
   quoteLines,
   startOfToday,
+  ticketUrl,
   updateOrder,
 } from './orderService';
 import { getSettings } from './settingsService';
@@ -188,5 +189,44 @@ describe('Customization of the products with the real REST API', () => {
 
     expect(error).toBeInstanceOf(ApiError);
     expect(error.status).toBe(400);
+  });
+});
+
+describe('PDF ticket with the real REST API', () => {
+  beforeEach(() => {
+    vi.stubEnv('VITE_API_URL', process.env.KOMBO_BACKEND_URL ?? 'https://localhost');
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('opens the ticket of an anonymous order with its code, and the employees open it with their session', async () => {
+    const page = await getProductPage({ category: 'Drinks', size: 20 });
+    const water = page.content.find((product) => product.name === 'Agua');
+    const order = await createOrder({
+      lines: [{ productId: water.id, quantity: 2 }],
+      deliveryType: 'TAKE_AWAY',
+      paymentMethod: 'CARD',
+      customerName: 'Ana',
+      customerEmail: 'ana-ticket@example.com',
+      customerPhone: '',
+    });
+    expect(order.ticketCode).toHaveLength(36);
+
+    const ticket = await fetch(ticketUrl(order));
+    expect(ticket.status).toBe(200);
+    expect(ticket.headers.get('Content-Type')).toBe('application/pdf');
+    expect(ticket.headers.get('Content-Disposition')).toContain(`ticket-${order.orderNumber}.pdf`);
+    const start = new TextDecoder().decode((await ticket.arrayBuffer()).slice(0, 5));
+    expect(start).toBe('%PDF-');
+
+    // Without the code and without a session it is not given
+    const withoutCode = await fetch(ticketUrl({ id: order.id }));
+    expect(withoutCode.status).toBe(401);
+
+    await startSession('employee@kombo.com', 'employee');
+    const forTheEmployee = await fetch(ticketUrl({ id: order.id }), { credentials: 'include' });
+    expect(forTheEmployee.status).toBe(200);
   });
 });

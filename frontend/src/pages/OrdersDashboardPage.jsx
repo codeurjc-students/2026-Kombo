@@ -4,6 +4,7 @@ import { Link } from 'react-router';
 import ErrorState from '../components/ErrorState';
 import LineDetails from '../components/LineDetails';
 import LoadingState from '../components/LoadingState';
+import TicketButton from '../components/TicketButton';
 import useNow from '../hooks/useNow';
 import usePagedList from '../hooks/usePagedList';
 import { ApiError } from '../services/httpClient';
@@ -26,6 +27,7 @@ export const REFRESH_MS = 30000;
 // Dashboard of the employees and the administrator: the pending orders, oldest first (the next one to prepare is
 // on top), with the minutes they have been waiting, and the finished ones of today, most recent first, with the time
 // they were placed. Each change reloads both lists from the server, and they are also read again every 30 seconds.
+// Every order has its PDF ticket, to print it or save it.
 export default function OrdersDashboardPage() {
   // A new version creates new fetch functions, so both lists start again from their first page
   const [version, setVersion] = useState(0);
@@ -190,6 +192,7 @@ function OrderCard({ order, onChange, now }) {
       {order.deliveryAddress && <p className="small text-secondary mb-2">Entrega en {order.deliveryAddress}</p>}
       <div className="d-flex flex-wrap align-items-center gap-2">
         <span className={`small ${paymentClass(order)}`}>{paymentStatus(order)}</span>
+        <TicketButton order={order} label="Ticket" size="sm" />
         {onChange && (
           <div className="d-flex flex-wrap gap-2 ms-auto">
             {working && <Spinner animation="border" size="sm" role="status" aria-label="Guardando" />}
