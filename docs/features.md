@@ -46,6 +46,7 @@ Features of the application by priority and type of user. ✅ means implemented 
 - ⬜ Recommendations section in the cart.
 - ⬜ Drop-down side panel to see the current order without leaving the page.
 - ✅ Download of the order ticket in PDF, made by the server, from the confirmation (also without a session) and the detail of the order.
+- ⬜ Welcome email when a new customer signs up (complementary technology).
 
 **Registered user**
 

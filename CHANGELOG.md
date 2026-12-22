@@ -38,6 +38,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Plan of version 0.2: welcome email on sign-up added as a second complementary technology (26 December), and no deployment, because the author takes a double degree and the deployment is the subject of her second Final Degree Project (section 10 of the guide).
 - Schedule: the pending tasks of Phase 4 moved after the delay (release 0.2.0 on 28 December), the checkpoint removed and Phase 5 moved to 29 December – 4 January. *Clear the cart when the user changes* and the open kombos and sizes marked as done.
 - An ingredient has low stock only when its stock is below the alert limit (it was below or equal).
 - The checkout explains a 409 (some products of the cart ran out).

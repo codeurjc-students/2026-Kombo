@@ -30,7 +30,7 @@
 
 ## Next versions
 
-Version 0.2 will add the intermediate features: a search engine and filters in the menu, customisation of the products (removing ingredients), open kombos where the customer chooses some of the products and sizes for sides, drinks and kombos, recommendations in the cart, the PDF ticket of each order, the ingredient inventory, which is updated with each order, and the cash register closing. The application will also be deployed on a server. Version 1.0 will add the advanced features: the dashboard of the administrator with sales charts (best-selling products, daily or monthly sales, average ticket and peak hours) and the estimation of the remaining stock.
+Version 0.2 will add the intermediate features: a search engine and filters in the menu, customisation of the products (removing ingredients), open kombos where the customer chooses some of the products and sizes for sides, drinks and kombos, recommendations in the cart, the PDF ticket of each order, a welcome email when a customer signs up, the ingredient inventory, which is updated with each order, and the cash register closing. The deployment is not part of this project: the author takes a double degree and it is the subject of her second Final Degree Project. Version 1.0 will add the advanced features: the dashboard of the administrator with sales charts (best-selling products, daily or monthly sales, average ticket and peak hours) and the estimation of the remaining stock.
 
 ## Index
 
