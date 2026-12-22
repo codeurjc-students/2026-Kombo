@@ -31,6 +31,7 @@ const ADMIN_LINKS = [
   { to: '/admin/products', label: 'Productos' },
   { to: '/admin/ingredients', label: 'Inventario' },
   { to: '/admin/users', label: 'Usuarios' },
+  { to: '/admin/sales', label: 'Datos' },
   { to: '/admin/settings', label: 'Ajustes' },
 ];
 

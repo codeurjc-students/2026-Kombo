@@ -52,7 +52,8 @@ public class OrderService {
     // the order of a customer is saved in their history (and a new delivery address in their profile), and an
     // employee places counter orders without a user.
     // The payment is simulated: a card payment is always accepted, and cash is paid when the order is collected.
-    // The ingredients used are taken from the inventory (409 if there is not enough stock).
+    // The ingredients used are taken from the inventory (409 if there is not enough stock), and their cost
+    // is kept in the lines for the expenses of the sales.
     @Transactional
     public OrderDTO create(OrderRequestDTO request, KomboUserDetails currentUser) {
         Order order = new Order(customerOf(currentUser), request.deliveryType(), request.paymentMethod());
@@ -72,6 +73,7 @@ public class OrderService {
         order.setDeliveryCost(settings.deliveryCostFor(request.deliveryType(), order.getSubtotal()));
         order.setPaid(request.paymentMethod() == Order.PaymentMethod.CARD);
         ingredientService.consume(order.getLines());
+        order.getLines().forEach(line -> line.setUnitCost(ingredientService.unitCostOf(line)));
 
         Order saved = orderRepository.save(order);
         saved.assignOrderNumber();

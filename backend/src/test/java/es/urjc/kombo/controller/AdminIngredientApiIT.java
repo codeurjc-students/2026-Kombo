@@ -54,7 +54,8 @@ class AdminIngredientApiIT {
     @Test
     void theAdministratorCreatesChangesAndDeletesAnIngredient() {
         String location = given().cookie(JwtService.COOKIE_NAME, admin).contentType(ContentType.JSON)
-                .body("{\"name\":\" Cebolla morada \",\"unit\":\"g\",\"stock\":500,\"alertLimit\":100}")
+                .body("{\"name\":\" Cebolla morada \",\"unit\":\"g\",\"stock\":500,\"alertLimit\":100,"
+                        + "\"unitCost\":0.0025}")
                 .when().post(PATH)
                 .then().statusCode(201)
                 .header("Location", containsString(PATH + "/"))
@@ -64,11 +65,12 @@ class AdminIngredientApiIT {
         int id = Integer.parseInt(location.substring(location.lastIndexOf('/') + 1));
 
         given().cookie(JwtService.COOKIE_NAME, admin).contentType(ContentType.JSON)
-                .body("{\"name\":\"Cebolla\",\"unit\":\"g\",\"stock\":80,\"alertLimit\":100}")
+                .body("{\"name\":\"Cebolla\",\"unit\":\"g\",\"stock\":80,\"alertLimit\":100,\"unitCost\":0.003}")
                 .when().put(PATH + "/{id}", id)
                 .then().statusCode(200)
                 .body("name", equalTo("Cebolla"))
-                .body("lowStock", equalTo(true));
+                .body("lowStock", equalTo(true))
+                .body("unitCost", equalTo(0.003f));
         // The administrator reads the same inventory as the employees, also with the filter
         given().cookie(JwtService.COOKIE_NAME, admin)
                 .queryParam("lowStock", true).queryParam("size", 100).when().get("/api/v1/ingredients")
@@ -89,11 +91,12 @@ class AdminIngredientApiIT {
     @Test
     void wrongDataReturns400AndAnIngredientInUseCannotBeDeleted() {
         given().cookie(JwtService.COOKIE_NAME, admin).contentType(ContentType.JSON)
-                .body("{\"name\":\" \",\"unit\":\"g\",\"stock\":-1,\"alertLimit\":0}")
+                .body("{\"name\":\" \",\"unit\":\"g\",\"stock\":-1,\"alertLimit\":0,\"unitCost\":-1}")
                 .when().post(PATH)
                 .then().statusCode(400)
                 .body("detail", containsString("name"))
-                .body("detail", containsString("stock"));
+                .body("detail", containsString("stock"))
+                .body("detail", containsString("unitCost"));
         given().cookie(JwtService.COOKIE_NAME, admin).contentType(ContentType.JSON).body("{}")
                 .when().patch(PATH + "/{id}", ingredientId("Lechuga"))
                 .then().statusCode(400);

@@ -2,12 +2,14 @@ package es.urjc.kombo.config;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -81,16 +83,37 @@ class SampleDataLoaderIT {
 
     @Test
     void loadsOrdersInEveryStatus() {
-        assertThat(orderRepository.findAll()).extracting(Order::getStatus)
+        assertThat(orderRepository.findByCreatedAtGreaterThanEqual(LocalDate.now().atStartOfDay(), Pageable.unpaged()))
+                .extracting(Order::getStatus)
                 .containsExactlyInAnyOrder(Order.OrderStatus.DELIVERED, Order.OrderStatus.IN_PREPARATION,
                         Order.OrderStatus.READY, Order.OrderStatus.CANCELLED);
     }
 
+    // For the charts of the sales: orders of the last two months, all finished, paid and with the cost of their lines
+    @Test
+    @Transactional
+    void loadsFinishedOrdersOfTheLastTwoMonths() {
+        LocalDate today = LocalDate.now();
+
+        assertThat(orderRepository.findSalesByDay(today.minusDays(60).atStartOfDay(), today.atStartOfDay()))
+                .hasSize(60);
+        assertThat(orderRepository.findAll()).filteredOn(order -> order.getCreatedAt().isBefore(today.atStartOfDay()))
+                .hasSizeGreaterThan(300)
+                .allMatch(Order::isPaid)
+                .allMatch(order -> order.getStatus() == Order.OrderStatus.DELIVERED
+                        || order.getStatus() == Order.OrderStatus.CANCELLED)
+                .allSatisfy(order -> assertThat(order.getLines())
+                        .allMatch(line -> line.getUnitCost().signum() > 0
+                                && line.getUnitCost().compareTo(line.getUnitPrice()) < 0));
+    }
+
     @Test
     void doesNotLoadTheDataTwice() {
+        long orders = orderRepository.count();
         sampleDataLoader.run();
 
         assertThat(productRepository.count()).isEqualTo(13);
         assertThat(userRepository.count()).isEqualTo(3);
+        assertThat(orderRepository.count()).isEqualTo(orders);
     }
 }

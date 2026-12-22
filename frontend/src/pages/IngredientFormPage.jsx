@@ -5,16 +5,16 @@ import ErrorState from '../components/ErrorState';
 import LoadingState from '../components/LoadingState';
 import { ApiError } from '../services/httpClient';
 import { createIngredient, getIngredient, updateIngredient } from '../services/ingredientService';
-import { validateIngredient } from '../utils/ingredientValidation';
+import { parseCost, validateIngredient } from '../utils/ingredientValidation';
 import NotFoundPage from './NotFoundPage';
 
-const EMPTY_INGREDIENT = { name: '', unit: 'unidades', stock: '0', alertLimit: '0' };
+const EMPTY_INGREDIENT = { name: '', unit: 'unidades', stock: '0', alertLimit: '0', unitCost: '0' };
 
 // Units suggested in the form; any other can be written
 const UNITS = ['unidades', 'g', 'kg', 'ml', 'l', 'lonchas'];
 
 // The administrator adds an ingredient to the inventory (/admin/ingredients/new) or changes one
-// (/admin/ingredients/:id): name, unit, stock left and alert limit. Ingredients have no picture.
+// (/admin/ingredients/:id): name, unit, stock left, alert limit and cost. Ingredients have no picture.
 export default function IngredientFormPage() {
   const { id } = useParams();
   const editing = id !== undefined;
@@ -76,6 +76,7 @@ function IngredientForm({ id, initial }) {
       unit: form.unit.trim(),
       stock: Number(form.stock.trim()),
       alertLimit: Number(form.alertLimit.trim()),
+      unitCost: parseCost(form.unitCost),
     };
     setSaving(true);
     try {
@@ -125,6 +126,11 @@ function IngredientForm({ id, initial }) {
               inputMode="numeric" value={form.alertLimit} onChange={changeField('alertLimit')}
               error={errors.alertLimit} help="Por debajo de esta cantidad el ingrediente sale en rojo." />
           </Col>
+          <Col md={6}>
+            <Field id="ingredient-unit-cost" label="Coste por unidad (€)" inputMode="decimal" autoComplete="off"
+              value={form.unitCost} onChange={changeField('unitCost')} error={errors.unitCost}
+              help={`Lo que cuesta cada ${form.unit.trim() || 'unidad'}, hasta 4 decimales. Se usa para los gastos.`} />
+          </Col>
         </Row>
         <Button type="submit" variant="primary" className="mt-3" disabled={saving}>
           {saving && <Spinner animation="border" size="sm" className="me-2" aria-hidden="true" />}
@@ -152,5 +158,6 @@ function toForm(ingredient) {
     unit: ingredient.unit,
     stock: String(ingredient.stock),
     alertLimit: String(ingredient.alertLimit),
+    unitCost: String(ingredient.unitCost).replace('.', ','),
   };
 }

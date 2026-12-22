@@ -23,6 +23,7 @@ class InventoryE2E extends E2ETestSupport {
         replaceText(By.id("ingredient-unit"), "g");
         replaceText(By.id("ingredient-stock"), "500");
         replaceText(By.id("ingredient-alert-limit"), "100");
+        replaceText(By.id("ingredient-unit-cost"), "0.0025");
         click(By.xpath("//form//button[normalize-space()='Añadir ingrediente']"));
         wait.until(ExpectedConditions.textToBePresentInElementLocated(By.tagName("body"),
                 "Se ha añadido " + name + " al inventario."));

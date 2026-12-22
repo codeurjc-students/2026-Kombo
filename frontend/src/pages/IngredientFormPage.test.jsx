@@ -18,7 +18,7 @@ vi.mock('../services/ingredientService', () => ({
   deleteIngredient: vi.fn(),
 }));
 
-const BACON = { id: 2, name: 'Bacon', unit: 'lonchas', stock: 40, alertLimit: 50, lowStock: true };
+const BACON = { id: 2, name: 'Bacon', unit: 'lonchas', stock: 40, alertLimit: 50, lowStock: true, unitCost: 0.18 };
 
 describe('IngredientFormPage', () => {
   beforeEach(() => {
@@ -34,10 +34,13 @@ describe('IngredientFormPage', () => {
     fireEvent.change(screen.getByLabelText('Unidad'), { target: { value: 'g' } });
     fireEvent.change(screen.getByLabelText('Stock restante'), { target: { value: '500' } });
     fireEvent.change(screen.getByLabelText('Umbral de alerta'), { target: { value: '100' } });
+    fireEvent.change(screen.getByLabelText('Coste por unidad (€)'), { target: { value: '0,0025' } });
     fireEvent.click(screen.getByRole('button', { name: 'Añadir ingrediente' }));
 
     expect(await screen.findByText('Se ha añadido Cebolla al inventario.')).toBeInTheDocument();
-    expect(createIngredient).toHaveBeenCalledWith({ name: 'Cebolla', unit: 'g', stock: 500, alertLimit: 100 });
+    expect(createIngredient).toHaveBeenCalledWith({
+      name: 'Cebolla', unit: 'g', stock: 500, alertLimit: 100, unitCost: 0.0025,
+    });
     expect(router.state.location.pathname).toBe('/admin/ingredients');
   });
 
@@ -58,12 +61,15 @@ describe('IngredientFormPage', () => {
     renderApp('/admin/ingredients/2', { user: ADMIN });
 
     expect(await screen.findByLabelText('Nombre')).toHaveValue('Bacon');
+    expect(screen.getByLabelText('Coste por unidad (€)')).toHaveValue('0,18');
     fireEvent.change(screen.getByLabelText('Umbral de alerta'), { target: { value: '20' } });
     fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }));
 
     expect(await screen.findByText('Se ha modificado Bacon.')).toBeInTheDocument();
     expect(getIngredient).toHaveBeenCalledWith('2');
-    expect(updateIngredient).toHaveBeenCalledWith('2', { name: 'Bacon', unit: 'lonchas', stock: 40, alertLimit: 20 });
+    expect(updateIngredient).toHaveBeenCalledWith('2', {
+      name: 'Bacon', unit: 'lonchas', stock: 40, alertLimit: 20, unitCost: 0.18,
+    });
   });
 
   it('shows the not found page for an ingredient that does not exist', async () => {

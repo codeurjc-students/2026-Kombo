@@ -20,6 +20,7 @@ import ProductDetailPage from './pages/ProductDetailPage';
 import ProductFormPage from './pages/ProductFormPage';
 import ProfilePage from './pages/ProfilePage';
 import ProfileSettingsPage from './pages/ProfileSettingsPage';
+import SalesPage from './pages/SalesPage';
 import UserEditPage from './pages/UserEditPage';
 import UsersPage from './pages/UsersPage';
 
@@ -65,6 +66,7 @@ export const routes = [
           { path: 'admin/users', element: <UsersPage /> },
           { path: 'admin/users/new', element: <NewUserPage /> },
           { path: 'admin/users/:id', element: <UserEditPage /> },
+          { path: 'admin/sales', element: <SalesPage /> },
           { path: 'admin/settings', element: <AdminSettingsPage /> },
         ],
       },

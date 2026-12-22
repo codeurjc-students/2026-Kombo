@@ -76,8 +76,8 @@ gantt
     Inventory colours, navigation bar and responsive :done, f4t, 2026-12-18, 1d
     Inventory view for employees                     :done, f4f, 2026-12-18, 1d
     PDF order ticket                                 :done, f4g, 2026-12-21, 1d
-    Cash register closing                            :f4h, 2026-12-22, 1d
-    Daily sales chart                                :f4i, 2026-12-23, 1d
+    Sales charts, expenses and profit                :done, f4i, 2026-12-22, 1d
+    Cash register closing                            :f4h, 2026-12-23, 1d
     Recommendations in the cart                      :f4j, 2026-12-24, 1d
     Side panel with the current order                :f4k, 2026-12-25, 1d
     Welcome email on sign-up                         :f4u, 2026-12-26, 1d

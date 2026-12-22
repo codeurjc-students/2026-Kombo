@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -55,6 +56,11 @@ public class OrderLine {
     // What the changes add to the unit price: the ones of the product and the ones of the products of a kombo (null
     // for the orders placed before the customization existed). The unit price already includes it.
     private BigDecimal customizationSupplement;
+
+    // Cost of the ingredients of one unit when the order was placed (IngredientService.unitCostOf), so the expenses
+    // of the past sales do not change with the costs of the inventory. Null for the orders placed before.
+    @Column(precision = 10, scale = 4)
+    private BigDecimal unitCost;
 
     protected OrderLine() {
     }
@@ -134,5 +140,13 @@ public class OrderLine {
     }
     public BigDecimal getCustomizationSupplement() {
         return customizationSupplement;
+    }
+    public BigDecimal getUnitCost() {
+        return unitCost;
+    }
+
+    //setters
+    public void setUnitCost(BigDecimal unitCost) {
+        this.unitCost = unitCost;
     }
 }

@@ -37,8 +37,10 @@ COPY --from=backend /backend/kombo.jar /app/kombo.jar
 COPY --chmod=755 docker/entrypoint.sh /app/entrypoint.sh
 
 # A non-root user cannot listen on ports below 1024, so the container uses 8443
-# and docker compose publishes it as port 443 of the host
+# and docker compose publishes it as port 443 of the host.
+# TZ: the orders keep the local time of the restaurant, used by the charts of the sales by hour (UTC by default)
 ENV SERVER_PORT=8443 \
+    TZ=Europe/Madrid \
     KOMBO_SSL_KEY_STORE=file:/app/certs/kombo-keystore.p12
 EXPOSE 8443
 # Keeps the generated keystore when the container is recreated

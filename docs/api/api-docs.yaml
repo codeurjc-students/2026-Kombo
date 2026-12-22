@@ -994,6 +994,40 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/UserDTO"
+  /api/v1/admin/sales:
+    get:
+      tags:
+      - admin-sales-controller
+      operationId: getSales
+      parameters:
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: groupBy
+        in: query
+        required: false
+        schema:
+          type: string
+          default: DAY
+          enum:
+          - DAY
+          - HOUR
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/SalesReportDTO"
   /api/v1/admin/extras:
     get:
       tags:
@@ -1353,9 +1387,13 @@ components:
           format: int32
           maximum: 1000000
           minimum: 0
+        unitCost:
+          type: number
+          minimum: 0
       required:
       - name
       - unit
+      - unitCost
     IngredientDTO:
       type: object
       properties:
@@ -1374,6 +1412,8 @@ components:
           format: int32
         lowStock:
           type: boolean
+        unitCost:
+          type: number
     ExtraRequestDTO:
       type: object
       properties:
@@ -1943,6 +1983,86 @@ components:
             $ref: "#/components/schemas/IngredientDTO"
         page:
           $ref: "#/components/schemas/PageMetadata"
+    ProductSalesPointDTO:
+      type: object
+      properties:
+        productId:
+          type: integer
+          format: int64
+        date:
+          type: string
+          format: date
+        hour:
+          type: integer
+          format: int32
+        units:
+          type: integer
+          format: int64
+    SalesPointDTO:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        hour:
+          type: integer
+          format: int32
+        orders:
+          type: integer
+          format: int64
+        income:
+          type: number
+    SalesReportDTO:
+      type: object
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        groupBy:
+          type: string
+          enum:
+          - DAY
+          - HOUR
+        summary:
+          $ref: "#/components/schemas/SalesSummaryDTO"
+        sales:
+          type: array
+          items:
+            $ref: "#/components/schemas/SalesPointDTO"
+        topProducts:
+          type: array
+          items:
+            $ref: "#/components/schemas/TopProductDTO"
+        productSales:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductSalesPointDTO"
+    SalesSummaryDTO:
+      type: object
+      properties:
+        orders:
+          type: integer
+          format: int64
+        income:
+          type: number
+        expenses:
+          type: number
+        profit:
+          type: number
+    TopProductDTO:
+      type: object
+      properties:
+        productId:
+          type: integer
+          format: int64
+        name:
+          type: string
+        units:
+          type: integer
+          format: int64
     PagedModelAdminProductDTO:
       type: object
       properties:

@@ -36,10 +36,18 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - PDF ticket of the orders (complementary technology, OpenPDF in the server): `GET /api/v1/orders/{id}/ticket` returns a till roll ticket with the name of the restaurant, the order number, the date, the delivery, the products with their size, choices and changes, the delivery cost, the total and the payment. The employees and the administrator get any ticket and a customer the ones of their orders; every order has a random `ticketCode` (also in `OrderDTO`) that lets the anonymous customer open their ticket without a session (`?code=`). *Descargar ticket (PDF)* in the confirmation and in the detail of the order, and *Ticket* in each order of the dashboard (`TicketButton`).
 - Unit, integration and system tests of the PDF ticket, and Postman requests for it.
 
+- Sales data of the administrator (*Datos*, `/admin/sales`, in the *Administración* menu): income, expenses and profit of the chosen period, and four charts made with Recharts: sales and best-selling products, by hour and by day. The period is a preset until today (1 day, 2 days, 1 week or 1 month ago), a week of the calendar or from a day to another (`PeriodPicker`). Each chart has its data in a table. REST API: `GET /api/v1/admin/sales?from=&to=&groupBy=DAY|HOUR`, which adds up in the database the orders that are paid and not cancelled.
+- Cost of one unit of each ingredient (`unitCost`, *Coste por unidad* in the form of the inventory), and the cost of the ingredients in each order line, for the expenses of the sales.
+- Sample data: about 550 finished orders of the last two months and the cost of the ingredients.
+- Unit, integration and system tests of the sales, and Postman requests for them.
+
 ### Changed
 
 - Plan of version 0.2: welcome email on sign-up added as a second complementary technology (26 December), and no deployment, because the author takes a double degree and the deployment is the subject of her second Final Degree Project (section 10 of the guide).
 - Schedule: the pending tasks of Phase 4 moved after the delay (release 0.2.0 on 28 December), the checkpoint removed and Phase 5 moved to 29 December – 4 January. *Clear the cart when the user changes* and the open kombos and sizes marked as done.
+- `POST` and `PUT /api/v1/admin/ingredients` require `unitCost`.
+- The Docker image uses the time zone of Madrid (`TZ`), so the orders keep the local hour (it was UTC).
+- Schedule: the sales charts done on 22 December and the cash register closing moved to 23 December.
 - An ingredient has low stock only when its stock is below the alert limit (it was below or equal).
 - The checkout explains a 409 (some products of the cart ran out).
 - Navigation bar: the pages of the administrator (*Productos*, *Inventario*, *Usuarios* and *Ajustes*) are grouped in an *Administración* menu, and the name and picture of the user open a menu with their full name, email, role, *Mi perfil* and *Cerrar sesión* (for every role), instead of the visible *Mi perfil* link and *Cerrar sesión* button.

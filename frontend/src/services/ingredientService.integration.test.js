@@ -32,11 +32,12 @@ describe('ingredientService with the real REST API', () => {
 
   it('adds, changes, writes the stock and deletes an ingredient', async () => {
     const name = `Cebolla ${Date.now()}`;
-    const created = await createIngredient({ name, unit: 'g', stock: 500, alertLimit: 100 });
+    const created = await createIngredient({ name, unit: 'g', stock: 500, alertLimit: 100, unitCost: 0.0025 });
     expect(created).toMatchObject({ name, unit: 'g', stock: 500, lowStock: false });
 
-    const updated = await updateIngredient(created.id, { name, unit: 'g', stock: 50, alertLimit: 100 });
+    const updated = await updateIngredient(created.id, { name, unit: 'g', stock: 50, alertLimit: 100, unitCost: 0.003 });
     expect(updated.lowStock).toBe(true);
+    expect(updated.unitCost).toBe(0.003);
     // The administrator also filters the ingredients that need stock
     const lowOnes = await getInventoryPage({ size: 100, lowStock: true });
     expect(lowOnes.content.map((ingredient) => ingredient.name)).toContain(name);

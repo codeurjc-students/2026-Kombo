@@ -30,7 +30,7 @@ describe('ingredientService', () => {
   });
 
   it('creates, changes, writes the stock and deletes ingredients', async () => {
-    const ingredient = { name: 'Cebolla', unit: 'g', stock: 500, alertLimit: 100 };
+    const ingredient = { name: 'Cebolla', unit: 'g', stock: 500, alertLimit: 100, unitCost: 0.0025 };
     await createIngredient(ingredient);
     await updateIngredient(4, ingredient);
     await updateIngredientStock(4, 250);
