@@ -1,5 +1,6 @@
 package es.urjc.kombo.service;
 
+import java.math.BigDecimal;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -72,7 +73,7 @@ public class IngredientService {
     @Transactional
     public IngredientDTO create(IngredientRequestDTO request) {
         Ingredient ingredient = new Ingredient(request.name().trim(), request.unit().trim(), request.stock(),
-                request.alertLimit());
+                request.alertLimit(), request.unitCost());
         return ingredientMapper.toDTO(ingredientRepository.save(ingredient));
     }
 
@@ -84,6 +85,7 @@ public class IngredientService {
         ingredient.setUnit(request.unit().trim());
         ingredient.setStock(request.stock());
         ingredient.setAlertLimit(request.alertLimit());
+        ingredient.setUnitCost(request.unitCost());
         refreshAvailability();
         return ingredientMapper.toDTO(ingredient);
     }
@@ -136,13 +138,25 @@ public class IngredientService {
     public Map<Ingredient, Integer> usageOf(List<OrderLine> lines) {
         Map<Ingredient, Integer> usage = new HashMap<>();
         for (OrderLine line : lines) {
-            Map<Ingredient, Integer> unit = new HashMap<>();
-            if (line.getChoices().isEmpty()) {
-                addProductUsage(unit, line.getProduct(), line.getChanges());
-            } else {
-                line.getChoices().forEach(choice -> addProductUsage(unit, choice.getProduct(), choice.getChanges()));
-            }
-            unit.forEach((ingredient, amount) -> usage.merge(ingredient, amount * line.getQuantity(), Integer::sum));
+            unitUsageOf(line).forEach(
+                    (ingredient, amount) -> usage.merge(ingredient, amount * line.getQuantity(), Integer::sum));
+        }
+        return usage;
+    }
+
+    // Cost of the ingredients of one unit of the line, with the current costs of the inventory
+    public BigDecimal unitCostOf(OrderLine line) {
+        return unitUsageOf(line).entrySet().stream()
+                .map(entry -> entry.getKey().getUnitCost().multiply(BigDecimal.valueOf(entry.getValue())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private Map<Ingredient, Integer> unitUsageOf(OrderLine line) {
+        Map<Ingredient, Integer> usage = new HashMap<>();
+        if (line.getChoices().isEmpty()) {
+            addProductUsage(usage, line.getProduct(), line.getChanges());
+        } else {
+            line.getChoices().forEach(choice -> addProductUsage(usage, choice.getProduct(), choice.getChanges()));
         }
         return usage;
     }

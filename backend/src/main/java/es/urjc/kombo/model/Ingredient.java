@@ -1,5 +1,8 @@
 package es.urjc.kombo.model;
 
+import java.math.BigDecimal;
+
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -16,6 +19,11 @@ public class Ingredient {
     private int stock;
     private int alertLimit;
 
+    // What the restaurant pays for one unit (a gram, a slice...), with 4 decimals because a gram costs less than a
+    // cent. Null for the ingredients created before the costs existed.
+    @Column(precision = 10, scale = 4)
+    private BigDecimal unitCost;
+
     protected Ingredient(){}
 
     public Ingredient(String name, String unit, int stock, int alertLimit){
@@ -23,6 +31,12 @@ public class Ingredient {
         this.unit = unit;
         this.alertLimit = alertLimit;
         this.stock = stock;
+        this.unitCost = BigDecimal.ZERO;
+    }
+
+    public Ingredient(String name, String unit, int stock, int alertLimit, BigDecimal unitCost) {
+        this(name, unit, stock, alertLimit);
+        this.unitCost = unitCost;
     }
 
     // The stock is below the alert limit: the administrator sees it in red in the inventory
@@ -53,6 +67,9 @@ public class Ingredient {
     public void setAlertLimit(int alertLimit){
         this.alertLimit =alertLimit;
     }
+    public void setUnitCost(BigDecimal unitCost) {
+        this.unitCost = unitCost;
+    }
 
 //getters
     public Long getId(){
@@ -69,6 +86,9 @@ public class Ingredient {
     }
     public int getAlertLimit(){
         return this.alertLimit;
+    }
+    public BigDecimal getUnitCost() {
+        return unitCost == null ? BigDecimal.ZERO : unitCost;
     }
 
     @Override

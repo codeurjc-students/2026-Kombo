@@ -207,6 +207,11 @@ public class Order {
         this.status = status;
     }
 
+    // Only for the orders of the past of the sample data: an order is created with the current date
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
+    }
+
     public void setPaid(boolean paid) {
         this.paid = paid;
     }

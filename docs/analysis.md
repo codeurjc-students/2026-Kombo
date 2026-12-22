@@ -178,7 +178,8 @@ The last order of a user is not stored as an attribute: it is obtained from the 
 - Name.
 - Unit of measurement.
 - Current stock.
-- Alert limit: when the stock is equal to or lower than this value, the ingredient is shown as low stock.
+- Alert limit: when the stock is lower than this value, the ingredient is shown as low stock.
+- Unit cost: what the restaurant pays for one unit, used to calculate the expenses of the sales.
 
 **Product**
 - Id: identifier.
@@ -314,5 +315,9 @@ The ingredients used by a combo are the sum of the ingredients of the default pr
 
 
 ## Charts
-- **Daily sales chart**: a bar chart showing the number of orders sold per hour.
-- **Best-selling products chart**: a pie chart showing the best-selling products of the month.
+The administrator sees four charts in the *Datos* page, for the period they choose (1 day, 2 days, 1 week or 1 month ago until today, a week of the calendar or from a day to another), with a summary of the income, the expenses (cost of the ingredients) and the profit above them:
+
+- **Sales by hour**: a bar chart with the sales of each hour of the day, adding up the days of the period.
+- **Best-selling products by hour**: a stacked bar chart with the units of the 5 best-selling products of the period in each hour.
+- **Sales by day**: a bar chart with the sales of each day of the period.
+- **Best-selling products by day**: the same 5 products, with their units in each day.

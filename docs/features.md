@@ -55,14 +55,14 @@ Features of the application by priority and type of user. ✅ means implemented 
 **Employee**
 
 - ✅ Inventory view, read only, with the ingredients in orange if their stock is low and in red if they ran out, shown first (and a filter to see only those).
-- ⬜ Cash register closing.
 - ✅ Print or download the PDF ticket of any order, from the order dashboard or its detail.
 
 **Administrator**
 
 - ✅ Product management: association of each product with its list of ingredients and quantities.
 - ✅ Inventory management: CRUD of ingredients and alert thresholds, with the stock left written in the list, the ingredients below their threshold in orange and the ones that ran out in red, the stock taken by every order (with the changes of the customer) and the products that run out taken out of the menu until there is stock again. As in the view of the employees, the ones that need stock are shown first and can be filtered.
-- ⬜ Basic dashboard: daily sales chart.
+- ✅ Sales (*Datos*, in the *Administración* menu): income, expenses (cost of the ingredients) and profit, and four charts of the chosen period: sales and best-selling products, by hour and by day. The period is a preset until today (1 day, 2 days, 1 week or 1 month ago), a week of the calendar or from a day to another.
+- ⬜ Full dashboard: monthly view of the sales and average ticket (the best-selling products and the sales by hour are already in version 0.2).
 
 ## Advanced features - version 1.0
 
@@ -70,7 +70,9 @@ Features of the application by priority and type of user. ✅ means implemented 
 
 - ⬜ Saved cards: the customer can save a card in the checkout, choose it in later orders and delete it in *Mi perfil*. The number and the holder are encrypted in the database and the CVV is never saved (simulated payment).
 
-**Administrator**
+**Employee**
+- ⬜ Cash register closing.
 
-- ⬜ Full dashboard: best-selling products chart, daily or monthly view of the sales, average ticket and peak hours.
+**Administrator**
+- ⬜ Cash register closing.
 - ⬜ Estimation of the remaining stock based on historical consumption.

@@ -13,6 +13,7 @@ Until 14 December 2026 these entries were rows of a table. They now follow the f
   - **A:** Claude app with agentic mode (file reading and code execution), inside a Claude Project that contains the TFG guide.
   - **B:** A, plus read and write access to the local repository through the Claude desktop app (a Linux shell on the author's computer, also used for Git).
   - **C:** B, plus the cloud environment of the AI to build and test the code (Java 21, Maven, Node.js 22, Docker and a headless browser).
+- **Claude (Anthropic), model `claude-opus-5-6`:** from 22 December 2026 (K-40), with the same configurations.
 - **Copilot SDK in Visual Studio Code:** used once in Phase 4 (12 December 2026). Its model version is not exposed.
 
 Each entry states the configuration used and any extra source of context (GitHub issues, CI logs, the SonarQube API, past chats or Claude Docs).
@@ -349,6 +350,15 @@ Each entry covers one working session with one goal. It separates what the autho
 - **AI support:** summarized what was left of Phases 4 and 5 from the schedule, the features and the guide and updated the schedule, the features, the analysis, the README and the changelog with the author's decisions.
 - **Checks:** the changes were reviewed with `git diff --check` and left unstaged, pending the author's review.
 - **Context files:** `CLAUDE.md`, `docs/methodology.md`, `docs/features.md`, `docs/analysis.md`, the URJC guide.
+
+### K-40 - Sales charts of the administrator
+
+- **Date:** 22 December 2026.
+- **Tool:** `claude-opus-5-6`, configuration C.
+- **Author:** defined the feature: a *Datos* page for the administrator with a summary of the expenses and the profit on top and four charts (sales and best-selling products, daily and weekly), the data sorted by the database in the repository of the orders, and sample orders of the last months. The database had no costs, so among the options of the AI she chose a cost for each ingredient; she also chose the days of the week for the weekly charts and the 5 best-selling products stacked in each bar. Asked to choose the period: a week of the calendar, from a day to another, or 1 day, 2 days, 1 week or 1 month ago until today.
+- **AI support:** wrote the queries, `SalesService`, `GET /api/v1/admin/sales`, the cost of the ingredients and of the order lines, the page with the charts, the sample orders, the tests of the six types, OpenAPI and Postman. Recharts as the library of the charts; the week goes from Monday to Sunday; the four charts and the summary are of the same period, a year at most; the expenses are only the ingredients; a cancelled order does not count at all, not even its fee; a kombo counts as one product; and the Docker image uses the time zone of Madrid, because the hours of the orders were in UTC.
+- **Checks:** linter, build, unit tests of the client, unit, integration and system tests of the server (MySQL with Testcontainers), client integration tests against the real REST API, every Selenium test, and the page checked in a browser at 390, 768 and 1280 px. The Docker image was not built. The changes were left unstaged, pending the author's review.
+- **Context files:** `CLAUDE.md`, `docs/methodology.md`, `docs/analysis.md`, the URJC guide.
 
 ## Template for new entries
 

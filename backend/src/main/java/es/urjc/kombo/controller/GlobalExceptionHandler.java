@@ -23,6 +23,7 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import es.urjc.kombo.service.EmailAlreadyUsedException;
 import es.urjc.kombo.service.ImageTooLargeException;
 import es.urjc.kombo.service.IngredientInUseException;
+import es.urjc.kombo.service.InvalidDateRangeException;
 import es.urjc.kombo.service.InvalidImageException;
 import es.urjc.kombo.service.InvalidOrderException;
 import es.urjc.kombo.service.InvalidProductException;
@@ -57,6 +58,11 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(InvalidOrderException.class)
     public ProblemDetail handleInvalidOrder(InvalidOrderException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
+    }
+
+    @ExceptionHandler(InvalidDateRangeException.class)
+    public ProblemDetail handleInvalidDateRange(InvalidDateRangeException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
     }
 

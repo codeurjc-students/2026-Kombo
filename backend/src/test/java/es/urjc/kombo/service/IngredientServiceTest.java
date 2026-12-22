@@ -134,6 +134,28 @@ class IngredientServiceTest {
                 .containsOnly(Map.entry(bread, 2), Map.entry(beef, 2), Map.entry(cola, 2));
     }
 
+    // Without lettuce and with an extra of bacon: bread 0.25 + beef 1.10 + 2 slices of bacon at 0.18, for one unit
+    @Test
+    void theCostOfALineIsTheOneOfItsIngredientsForOneUnit() {
+        bread.setUnitCost(new BigDecimal("0.25"));
+        beef.setUnitCost(new BigDecimal("1.10"));
+        lettuce.setUnitCost(new BigDecimal("0.003"));
+        bacon.setUnitCost(new BigDecimal("0.18"));
+        OrderLine line = new OrderLine(burger, 3, null, null, List.of(),
+                List.of(IngredientChange.removed(lettuce), IngredientChange.extra(bacon, 1)), new BigDecimal("1.00"));
+
+        assertThat(ingredientService.unitCostOf(line)).isEqualByComparingTo("1.71");
+        assertThat(ingredientService.unitCostOf(new OrderLine(burger, 1))).isEqualByComparingTo("1.41");
+    }
+
+    // The ingredients created before the costs existed have none in the database
+    @Test
+    void anIngredientWithoutCostCostsNothing() {
+        bread.setUnitCost(null);
+
+        assertThat(ingredientService.unitCostOf(new OrderLine(burger, 1))).isEqualByComparingTo("0");
+    }
+
     @Test
     void consumeTakesTheIngredientsFromTheStockAndChecksTheProducts() {
         ingredientService.consume(List.of(new OrderLine(burger, 4)));
@@ -199,13 +221,16 @@ class IngredientServiceTest {
         when(ingredientRepository.save(any(Ingredient.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(ingredientRepository.findById(1L)).thenReturn(Optional.of(bread));
 
-        IngredientDTO created = ingredientService.create(new IngredientRequestDTO(" Cebolla ", " g ", 500, 100));
+        IngredientDTO created = ingredientService.create(new IngredientRequestDTO(" Cebolla ", " g ", 500, 100,
+                new BigDecimal("0.0025")));
         IngredientDTO updated = ingredientService.update(1L, new IngredientRequestDTO("Pan brioche", "unidades",
-                1, 5));
+                1, 5, new BigDecimal("0.30")));
 
         assertThat(created.name()).isEqualTo("Cebolla");
         assertThat(created.unit()).isEqualTo("g");
         assertThat(created.lowStock()).isFalse();
+        assertThat(created.unitCost()).isEqualByComparingTo("0.0025");
+        assertThat(updated.unitCost()).isEqualByComparingTo("0.30");
         assertThat(updated.name()).isEqualTo("Pan brioche");
         assertThat(updated.alertLimit()).isEqualTo(5);
         assertThat(updated.lowStock()).isTrue();

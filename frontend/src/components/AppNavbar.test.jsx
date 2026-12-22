@@ -101,7 +101,8 @@ describe('AppNavbar', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Administración' }));
 
-    expect(navLinks()).toEqual(['Kombo', 'Carta', 'Pedidos', 'Productos', 'Inventario', 'Usuarios', 'Ajustes']);
+    expect(navLinks()).toEqual(['Kombo', 'Carta', 'Pedidos', 'Productos', 'Inventario', 'Usuarios', 'Datos', 'Ajustes']);
+    expect(screen.getByRole('link', { name: 'Datos' })).toHaveAttribute('href', '/admin/sales');
     expect(screen.getByRole('link', { name: 'Inventario' })).toHaveAttribute('href', '/admin/ingredients');
   });
 

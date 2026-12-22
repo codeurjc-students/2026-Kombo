@@ -2652,7 +2652,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Cebolla\",\n  \"unit\": \"g\",\n  \"stock\": 500,\n  \"alertLimit\": 100\n}",
+              "raw": "{\n  \"name\": \"Cebolla\",\n  \"unit\": \"g\",\n  \"stock\": 500,\n  \"alertLimit\": 100,\n  \"unitCost\": 0.0025\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2691,7 +2691,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Pan de hamburguesa\",\n  \"unit\": \"unidades\",\n  \"stock\": 180,\n  \"alertLimit\": 50\n}",
+              "raw": "{\n  \"name\": \"Pan de hamburguesa\",\n  \"unit\": \"unidades\",\n  \"stock\": 180,\n  \"alertLimit\": 50,\n  \"unitCost\": 0.25\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -2806,6 +2806,153 @@
               ]
             },
             "description": "Answers 204. Use the id of an ingredient that no product or extra uses (for example, the one created above). The past orders keep its name."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Sales",
+      "item": [
+        {
+          "name": "Get the sales of the last 7 days (administrator)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/sales",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "sales"
+              ]
+            },
+            "description": "Income, expenses, profit, sales of each day and best-selling products of the paid orders that were not cancelled."
+          },
+          "response": []
+        },
+        {
+          "name": "Get the sales of a week by day (administrator)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/sales?from=2026-12-14&to=2026-12-20&groupBy=DAY",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "sales"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-12-14"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-20"
+                },
+                {
+                  "key": "groupBy",
+                  "value": "DAY"
+                }
+              ]
+            },
+            "description": "Both days are included."
+          },
+          "response": []
+        },
+        {
+          "name": "Get the sales of a day by hour (administrator)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/sales?from=2026-12-19&to=2026-12-19&groupBy=HOUR",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "sales"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-12-19"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-19"
+                },
+                {
+                  "key": "groupBy",
+                  "value": "HOUR"
+                }
+              ]
+            },
+            "description": "The hours without sales are not in the lists."
+          },
+          "response": []
+        },
+        {
+          "name": "Get the sales of a period that ends before it starts (400)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/sales?from=2026-12-20&to=2026-12-14",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "sales"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-12-20"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-14"
+                }
+              ]
+            },
+            "description": "from must not be after to."
           },
           "response": []
         }

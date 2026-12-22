@@ -746,6 +746,73 @@ h1, h2, h3, .h1, .h2, .h3, .display-font {
   margin: 0 auto;
 }
 
+/* Sales of the administrator */
+.sales-summary {
+  padding: 1rem 1.25rem;
+  border-radius: var(--kombo-radius-card);
+  background: var(--kombo-surface);
+}
+
+.sales-summary dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  margin: 0;
+}
+
+.sales-summary dt {
+  color: var(--kombo-slate);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.sales-summary dd {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.sales-chart {
+  margin: 0;
+  min-width: 0;
+}
+
+/* The table of a long period does not make the page endless */
+.sales-chart .table-responsive {
+  max-height: 20rem;
+}
+
+.sales-date {
+  max-width: 12rem;
+}
+
+.sales-chart summary {
+  color: var(--kombo-slate);
+  font-size: 0.85rem;
+}
+
+.chart-legend {
+  color: var(--kombo-ink);
+  font-size: 0.85rem;
+}
+
+.chart-tooltip {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--kombo-line);
+  border-radius: 0.5rem;
+  background: var(--kombo-white);
+  box-shadow: var(--kombo-shadow);
+  font-size: 0.85rem;
+}
+
+.chart-swatch {
+  display: inline-block;
+  width: 0.65rem;
+  height: 0.65rem;
+  margin-right: 0.4rem;
+  border-radius: 2px;
+}
+
 .settings-header {
   display: flex;
   align-items: center;

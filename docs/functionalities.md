@@ -112,7 +112,7 @@ The *Inventario* link of the employees opens the stock left of each ingredient w
 
 ## Administrator
 
-The pages of the administrator (*Productos*, *Inventario*, *Usuarios* and *Ajustes*) are in the *Administración* menu of the navigation bar. For every role, the name and the picture of the user open a menu with their email, role, *Mi perfil* and *Cerrar sesión*.
+The pages of the administrator (*Productos*, *Inventario*, *Usuarios*, *Datos* and *Ajustes*) are in the *Administración* menu of the navigation bar. For every role, the name and the picture of the user open a menu with their email, role, *Mi perfil* and *Cerrar sesión*.
 
 ### Products and kombos
 
@@ -136,13 +136,19 @@ A product that is an option or the default product of a group of an active kombo
 
 ![Inventory](images/screenshots/admin-inventory.png)
 
-The *Inventario* page lists the ingredients as the inventory of the employees does: the ones that ran out first, then the low ones and then the rest, each group sorted by name, with *Añadir ingrediente* at the top and the *Ver solo los agotados y con stock bajo* switch. Each row has the stock left in a box that the administrator can change and save with *Guardar*, the alert limit, and *Modificar* (name, unit, stock and alert limit) and *Eliminar*. The stock goes down with every order (also with the extras added and without the ingredients removed by the customer) and the list is read again every 30 seconds. A cancelled order gives nothing back, because the food cannot be used again. The ingredients below their alert limit are shown with a soft orange shade (*Stock bajo*) and the ones that ran out in red (*Agotado*). On phones and tablets each ingredient is shown as a card. When there is not enough stock of an ingredient for one unit of a product, the product leaves the menu, and so do the kombos whose default product it is; they come back when the administrator adds stock. An ingredient used by a product or by the extras of a category cannot be deleted: the window says which ones use it.
+The *Inventario* page lists the ingredients as the inventory of the employees does: the ones that ran out first, then the low ones and then the rest, each group sorted by name, with *Añadir ingrediente* at the top and the *Ver solo los agotados y con stock bajo* switch. Each row has the stock left in a box that the administrator can change and save with *Guardar*, the alert limit, and *Modificar* (name, unit, stock, alert limit and cost of one unit) and *Eliminar*. The stock goes down with every order (also with the extras added and without the ingredients removed by the customer) and the list is read again every 30 seconds. A cancelled order gives nothing back, because the food cannot be used again. The ingredients below their alert limit are shown with a soft orange shade (*Stock bajo*) and the ones that ran out in red (*Agotado*). On phones and tablets each ingredient is shown as a card. When there is not enough stock of an ingredient for one unit of a product, the product leaves the menu, and so do the kombos whose default product it is; they come back when the administrator adds stock. An ingredient used by a product or by the extras of a category cannot be deleted: the window says which ones use it.
 
 ### Users
 
 ![Users](images/screenshots/admin-users.png)
 
 The administrator lists the users, creates customers and employees with their first password, and changes their personal data, picture and addresses, or deletes their account.
+
+### Sales data (version 0.2)
+
+![Sales data](images/screenshots/admin-sales.png)
+
+The *Datos* page of the *Administración* menu shows the sales of the chosen period: from 1 day, 2 days, 1 week (at first) or 1 month ago until today, a week of the calendar (*Elegir semana*: any day chooses its week, from Monday to Sunday) or from a day to another (*Elegir fechas*, a year at most). At the top, the income, the expenses, the profit and the number of orders of the period. Below, four charts: the sales and the 5 best-selling products by hour (each bar adds up that hour of every day) and by day. A product has the same colour in both charts, each bar shows its values when the mouse is over it, and *Ver los datos en una tabla* shows the exact numbers of each chart. Only the orders that are paid and not cancelled count, and the expenses are the cost of the ingredients they used (written by the administrator in the inventory).
 
 ### Settings
 
