@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CART_STORAGE_KEY } from '../context/CartProvider';
 import { cancelOrder, getMyOrders, quoteLines } from '../services/orderService';
@@ -84,9 +84,12 @@ describe('ProfilePage', () => {
 
     expect(await screen.findByText(/Hemos añadido al carrito los productos del pedido nº 1002/)).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/cart');
-    expect(JSON.parse(sessionStorage.getItem(CART_STORAGE_KEY))).toEqual([
-      { key: '1||', product: { id: 1, name: 'Hamburguesa clásica', price: 8.5 }, size: null, choices: [], unitPrice: 8.5, quantity: 2 },
-    ]);
+    // The cart is saved in sessionStorage just after the navigation: wait for it
+    await waitFor(() =>
+      expect(JSON.parse(sessionStorage.getItem(CART_STORAGE_KEY))).toEqual([
+        { key: '1||', product: { id: 1, name: 'Hamburguesa clásica', price: 8.5 }, size: null, choices: [], unitPrice: 8.5, quantity: 2 },
+      ]),
+    );
   });
 
   it('invites the customer to order when there are no orders', async () => {

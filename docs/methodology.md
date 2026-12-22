@@ -9,7 +9,7 @@ The development is organised in seven phases with the final delivery around 10 J
 | **1** | Definition of features and screens (wireframes, entity model, algorithm, complementary technology, README) | 28 Sep – 4 Oct 2026 |
 | **2** | Repository, tests and CI (backend and frontend projects, minimal feature, automated tests, continuous integration and static code analysis) | 5 Oct – 26 Oct 2026 |
 | **3** | Version 0.1 - Basic features (MVP) and Docker | 27 Oct – 28 Nov 2026 |
-| **4** | Version 0.2 - Intermediate features (open kombos and sizes, search, customisation, recommendations, PDF ticket, inventory, cash register closing). The deployment is pending the decision of the tutor, because it is the subject of another Final Degree Project of the author | 4 Dec – 28 Dec 2026 |
+| **4** | Version 0.2 - Intermediate features (open kombos and sizes, search, customisation, recommendations, PDF ticket, welcome email, inventory, cash register closing). No deployment: the author takes a double degree and, as section 10 of the guide says, the deployment is the subject of her second Final Degree Project | 4 Dec – 28 Dec 2026 |
 | **5** | Version 1.0 - Advanced features (saved cards, charts, stock estimation) | 29 Dec 2026 – 4 Jan 2027 |
 | **6** | Report | 28 Dec 2026 – 10 Jan 2027 |
 | **7** | Defence | To be determined |
@@ -80,6 +80,7 @@ gantt
     Daily sales chart                                :f4i, 2026-12-23, 1d
     Recommendations in the cart                      :f4j, 2026-12-24, 1d
     Side panel with the current order                :f4k, 2026-12-25, 1d
+    Welcome email on sign-up                         :f4u, 2026-12-26, 1d
     More sample data                                 :f4n, 2026-12-26, 1d
     Quality review                                   :f4o, 2026-12-26, 1d
     Documentation, video and release 0.2.0           :f4p, 2026-12-27, 2d

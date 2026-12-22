@@ -341,6 +341,15 @@ Each entry covers one working session with one goal. It separates what the autho
 - **Checks:** linter, unit tests of the client, unit, integration and system tests of the server (MySQL with Testcontainers) and client integration tests against the real REST API with a new database; the anonymous and employee flows checked in a browser. The Selenium test was compiled but not run by the AI. The screenshots of the confirmation and the dashboard taken by the author were not changed. The changes were left unstaged in the new branch, pending the author's review.
 - **Context files:** `CLAUDE.md`, `docs/analysis.md`, `docs/methodology.md`, the URJC guide.
 
+### K-39 - Plan of the end of Phase 4
+
+- **Date:** 22 December 2026.
+- **Tool:** `claude-opus-5-5`, configuration C.
+- **Author:** decided that the deployment is not part of this project, because she takes a double degree and the deployment is the subject of her second Final Degree Project, and that the welcome email on sign-up is added to version 0.2 as a second complementary technology, only planned for now.
+- **AI support:** summarized what was left of Phases 4 and 5 from the schedule, the features and the guide and updated the schedule, the features, the analysis, the README and the changelog with the author's decisions.
+- **Checks:** the changes were reviewed with `git diff --check` and left unstaged, pending the author's review.
+- **Context files:** `CLAUDE.md`, `docs/methodology.md`, `docs/features.md`, `docs/analysis.md`, the URJC guide.
+
 ## Template for new entries
 
 ### K-NN - Goal in a few words

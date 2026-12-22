@@ -81,10 +81,13 @@ describe('OrderDetailPage', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Repetir pedido' }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe('/cart'));
-    expect(JSON.parse(sessionStorage.getItem(CART_STORAGE_KEY))).toEqual([
-      { key: '1||', product: { id: 1, name: 'Hamburguesa clásica', price: 9 }, size: null, choices: [], unitPrice: 9, quantity: 2 },
-      { key: '8||', product: { id: 8, name: 'Agua', price: 1.5 }, size: null, choices: [], unitPrice: 1.5, quantity: 1 },
-    ]);
+    // The cart is saved in sessionStorage just after the navigation: wait for it
+    await waitFor(() =>
+      expect(JSON.parse(sessionStorage.getItem(CART_STORAGE_KEY))).toEqual([
+        { key: '1||', product: { id: 1, name: 'Hamburguesa clásica', price: 9 }, size: null, choices: [], unitPrice: 9, quantity: 2 },
+        { key: '8||', product: { id: 8, name: 'Agua', price: 1.5 }, size: null, choices: [], unitPrice: 1.5, quantity: 1 },
+      ]),
+    );
   });
 
   // The size and the choices of the line are shown and copied when the order is repeated; the server replaces a
