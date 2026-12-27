@@ -43,7 +43,7 @@ Features of the application by priority and type of user. ✅ means implemented 
 - ✅ Search engine and filters in the menu: a search box next to the categories shows the products whose name contains the text while the user writes, also inside a category. On small screens the categories are in a *Categorías* drop-down menu.
 - ✅ Product customisation: any ingredient of a burger can be removed and the extras of the burgers added (for example bacon, set by the administrator in *Ajustes*), and any product can have groups of ingredients to choose (for example the syrup of the ice cream, with the units included and the price of each one more, set in the form of the product). The products of a kombo can be customized too.
 - ✅ Open kombos and sizes: kombos where the customer chooses some of the products (for example, the burger and the drink), and sides, drinks and kombos in small, medium or large size, with a supplement set by the administrator.
-- ⬜ Recommendations section in the cart.
+- ✅ Recommendations section in the cart (*Te puede interesar*): the best-selling products at the current hour that are not in the cart, added from there with the same cards as the menu. When one is added, the next best-selling one takes its place. They are also shown when the cart is empty.
 - ⬜ Drop-down side panel to see the current order without leaving the page.
 - ✅ Download of the order ticket in PDF, made by the server, from the confirmation (also without a session) and the detail of the order.
 - ⬜ Welcome email when a new customer signs up (complementary technology).
@@ -62,7 +62,7 @@ Features of the application by priority and type of user. ✅ means implemented 
 - ✅ Product management: association of each product with its list of ingredients and quantities.
 - ✅ Inventory management: CRUD of ingredients and alert thresholds, with the stock left written in the list, the ingredients below their threshold in orange and the ones that ran out in red, the stock taken by every order (with the changes of the customer) and the products that run out taken out of the menu until there is stock again. As in the view of the employees, the ones that need stock are shown first and can be filtered.
 - ✅ Sales (*Datos*, in the *Administración* menu): income, expenses (cost of the ingredients) and profit, and four charts of the chosen period: sales and best-selling products, by hour and by day. The period is a preset until today (1 day, 2 days, 1 week or 1 month ago), a week of the calendar or from a day to another.
-- ⬜ Full dashboard: monthly view of the sales and average ticket (the best-selling products and the sales by hour are already in version 0.2).
+- ✅ Full dashboard: monthly view of the sales and average ticket (the best-selling products and the sales by hour are already in version 0.2).
 
 ## Advanced features - version 1.0
 

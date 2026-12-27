@@ -1,5 +1,7 @@
 package es.urjc.kombo.repository;
 
+import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -24,6 +26,18 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
             """)
     Page<Product> findActive(@Param("category") String category, @Param("search") String search,
             Pageable pageable);
+
+    // Units of the product p sold from :start to :end, with the same orders as the sales charts (OrderRepository)
+    String UNITS_SOLD = "(select coalesce(sum(l.quantity), 0) from Order o join o.lines l"
+            + OrderRepository.SOLD_ORDERS + " and l.product = p";
+
+    // Recommendations of the cart: the active products that are not in :excludedIds, the ones with more units sold in
+    // an hour of the day (0 to 23) first. The products that sell the same at that hour (also the ones not sold at it)
+    // are sorted by their units sold at any hour, and then by name, so no active product is left out.
+    @Query("select p from Product p where p.active = true and p.id not in :excludedIds"
+            + " order by " + UNITS_SOLD + " and hour(o.createdAt) = :hour) desc, " + UNITS_SOLD + ") desc, p.name")
+    Page<Product> findRecommended(@Param("excludedIds") Collection<Long> excludedIds, @Param("hour") int hour,
+            @Param("start") LocalDateTime start, @Param("end") LocalDateTime end, Pageable pageable);
 
     Optional<Product> findByIdAndActiveTrue(Long id);
 

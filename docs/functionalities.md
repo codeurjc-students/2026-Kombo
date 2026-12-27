@@ -34,6 +34,12 @@ Adding a burger to the cart opens the same window, which also shows its ingredie
 
 The cart, opened from the icon of the navigation bar (which shows the number of units), lists the products with their size, the products chosen in a kombo, their units and price (calculated again by the server when the cart is opened). The units can be changed and a product can be removed. It shows the subtotal; the delivery cost and the total are calculated in the checkout. The cart is kept in the tab of the browser, so it is not lost after reloading the page, but it is not kept between sessions: it is emptied when the browser is closed, when the user logs out and when another user logs in. An anonymous user who logs in to place the order keeps their cart.
 
+### Recommendations in the cart (version 0.2)
+
+![Recommendations in the cart](images/screenshots/cart-recommendations.png)
+
+Below the products of the cart, or below the message of an empty cart, *Te puede interesar* shows 4 products of the menu that are not in it: the ones that sell the most at the current hour of the day (from 14:00 to 14:59, for example), with the sales of the last 30 days. They have the same cards as the menu: *Añadir* adds a product with nothing to choose at once, and opens the window to choose the size, the products or the changes of the others. The product goes to the list above and the next best-selling one takes its place, so there are recommendations until the whole menu is in the cart. The products that are not sold at that hour come last, sorted by their sales at any hour. Only the products on the menu are recommended, not the deactivated ones or the ones without stock.
+
 ### Checkout and simulated payment
 
 ![Checkout](images/screenshots/checkout.png)

@@ -1,5 +1,8 @@
 package es.urjc.kombo.service;
 
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -9,6 +12,7 @@ import java.util.Set;
 import java.util.stream.Stream;
 
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,6 +43,8 @@ public class ProductService {
 
     // Category of every kombo (the code calls them combos)
     public static final String COMBOS = "Combos";
+    // The recommendations use the sales of the last days, so they follow the changes of the menu and of the customers
+    static final int RECOMMENDATION_DAYS = 30;
 
     private final ProductRepository productRepository;
     private final ComboRepository comboRepository;
@@ -71,6 +77,15 @@ public class ProductService {
                 .map(productMapper::toBasicDTO);
     }
 
+    // Recommendations of the cart: the active products that are not in it (excludedIds), the best-selling ones at this
+    // hour of the day first. The order is always the one of the sales, so the sort of the Pageable is not used.
+    @Transactional(readOnly = true)
+    public Page<ProductDTO> findRecommended(Collection<Long> excludedIds, Pageable pageable) {
+        LocalDateTime now = LocalDateTime.now(ZoneId.systemDefault());
+        return productRepository.findRecommended(excludedIds, now.getHour(), now.minusDays(RECOMMENDATION_DAYS), now,
+                PageRequest.of(pageable.getPageNumber(), pageable.getPageSize()))
+                .map(productMapper::toBasicDTO);
+    }
 
     // The mapping runs inside the transaction because the ingredients, the products and the slots of a combo are
     // loaded lazily. The options of the slots are resolved at this moment (ChoiceGroupService), and the extras are the

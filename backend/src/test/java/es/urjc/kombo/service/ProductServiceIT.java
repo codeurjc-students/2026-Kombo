@@ -6,6 +6,7 @@ import static org.assertj.core.groups.Tuple.tuple;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 import org.hibernate.engine.jdbc.proxy.BlobProxy;
@@ -17,6 +18,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
+import org.springframework.transaction.annotation.Transactional;
 
 import es.urjc.kombo.TestcontainersConfiguration;
 import es.urjc.kombo.dto.AdminProductDTO;
@@ -38,10 +40,12 @@ import es.urjc.kombo.model.ChoiceGroup;
 import es.urjc.kombo.model.Combo;
 import es.urjc.kombo.model.Image;
 import es.urjc.kombo.model.Ingredient;
+import es.urjc.kombo.model.Order;
 import es.urjc.kombo.model.Product;
 import es.urjc.kombo.repository.CategoryExtraRepository;
 import es.urjc.kombo.repository.ComboRepository;
 import es.urjc.kombo.repository.IngredientRepository;
+import es.urjc.kombo.repository.OrderRepository;
 import es.urjc.kombo.repository.ProductRepository;
 
 // Without sample data: each test creates the products it needs
@@ -60,6 +64,9 @@ class ProductServiceIT {
 
     @Autowired
     private IngredientRepository ingredientRepository;
+
+    @Autowired
+    private OrderRepository orderRepository;
 
     @Autowired
     private CustomizationService customizationService;
@@ -120,6 +127,57 @@ class ProductServiceIT {
         Page<ProductDTO> result = productService.findActive(null, "BURGER", PageRequest.of(0, 10));
 
         assertThat(result.getContent()).extracting(ProductDTO::name).containsExactly("Test Burger");
+    }
+
+    // Recommendations of the cart. The orders are deleted at the end (@Transactional), because the other tests delete
+    // the products.
+
+    @Test
+    @Transactional
+    void findRecommendedSortsTheProductsByTheirSalesAtThisHour() {
+        LocalDateTime yesterday = LocalDateTime.now().minusDays(1);
+        LocalDateTime anotherHour = yesterday.minusHours(5);
+        sell(drink, 3, yesterday, true, Order.OrderStatus.DELIVERED);
+        sell(menu, 1, yesterday, true, Order.OrderStatus.DELIVERED);
+        sell(menu, 1, yesterday.minusDays(7), true, Order.OrderStatus.READY);
+        // Not sold at this hour: another hour, not paid, cancelled and more than 30 days ago
+        sell(burger, 9, anotherHour, true, Order.OrderStatus.DELIVERED);
+        sell(burger, 9, yesterday, false, Order.OrderStatus.IN_PREPARATION);
+        sell(burger, 9, yesterday, true, Order.OrderStatus.CANCELLED);
+        sell(burger, 9, yesterday.minusDays(30), true, Order.OrderStatus.DELIVERED);
+
+        assertThat(recommended(List.of())).containsExactly("Test Drink", "Test Menu", "Test Burger");
+        // With the best-selling ones in the cart, the next ones are recommended
+        assertThat(recommended(List.of(drink.getId()))).containsExactly("Test Menu", "Test Burger");
+        assertThat(recommended(List.of(drink.getId(), menu.getId()))).containsExactly("Test Burger");
+        assertThat(recommended(List.of(drink.getId(), menu.getId(), burger.getId()))).isEmpty();
+    }
+
+    // At an hour without sales, the best-selling products of the whole day come first and then the rest by name
+    @Test
+    @Transactional
+    void findRecommendedUsesTheSalesOfTheDayWhenThereAreNoneAtThisHour() {
+        assertThat(recommended(List.of())).containsExactly("Test Burger", "Test Drink", "Test Menu");
+
+        sell(menu, 2, LocalDateTime.now().minusDays(1).minusHours(5), true, Order.OrderStatus.DELIVERED);
+
+        assertThat(recommended(List.of())).containsExactly("Test Menu", "Test Burger", "Test Drink");
+        // The active products only: a product that sells is not recommended once it leaves the menu
+        menu.setActive(false);
+        assertThat(recommended(List.of())).containsExactly("Test Burger", "Test Drink");
+    }
+
+    private List<String> recommended(List<Long> excludedIds) {
+        return productService.findRecommended(excludedIds, PageRequest.of(0, 10)).map(ProductDTO::name).getContent();
+    }
+
+    private void sell(Product product, int units, LocalDateTime createdAt, boolean paid, Order.OrderStatus status) {
+        Order order = new Order(null, Order.DeliveryType.EAT_IN, Order.PaymentMethod.CASH);
+        order.addLine(product, units);
+        order.setCreatedAt(createdAt);
+        order.setPaid(paid);
+        order.setStatus(status);
+        orderRepository.save(order);
     }
 
     @Test

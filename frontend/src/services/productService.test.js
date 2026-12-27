@@ -10,6 +10,7 @@ import {
   getProduct,
   getProductPage,
   getProducts,
+  getRecommendations,
   productImageUrl,
   setProductActive,
   updateCombo,
@@ -56,6 +57,14 @@ describe('productService', () => {
 
     expect(fetch.mock.calls[0][0]).toBe('/api/v1/products?page=0&size=12&search=de+pollo');
     expect(fetch.mock.calls[1][0]).toBe('/api/v1/products?page=0&size=12');
+  });
+
+  it('asks for the recommendations without the products of the cart', async () => {
+    mockFetch({ ok: true, status: 200, json: () => Promise.resolve(page) });
+
+    expect(await getRecommendations([3, 8])).toEqual(page);
+
+    expect(fetch.mock.calls[0][0]).toBe('/api/v1/products/recommendations?size=4&exclude=3&exclude=8');
   });
 
   it('throws an error when the REST API answers with an error', async () => {

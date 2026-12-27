@@ -4,9 +4,13 @@ import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasItems;
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.not;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 import org.hibernate.engine.jdbc.proxy.BlobProxy;
 import org.junit.jupiter.api.BeforeEach;
@@ -79,6 +83,45 @@ class ProductApiIT {
                 .body("page.number", equalTo(1))
                 .body("page.totalElements", equalTo(4))
                 .body("page.totalPages", equalTo(2));
+    }
+
+    // Recommendations of the cart, for anonymous users too: 4 products by default, never the ones of the cart. The
+    // ones of the next page take the place of the excluded ones.
+    @Test
+    void getRecommendationsReturnsTheNextProductsWithoutTheOnesOfTheCart() {
+        List<Integer> bestSelling = given().queryParam("size", 6)
+                .when().get("/api/v1/products/recommendations")
+                .then().statusCode(200)
+                .body("content", hasSize(6))
+                .extract().path("content.id");
+
+        given().queryParam("exclude", bestSelling.subList(0, 2))
+                .when().get("/api/v1/products/recommendations")
+                .then().statusCode(200)
+                .body("content.id", equalTo(bestSelling.subList(2, 6)))
+                .body("page.size", equalTo(4))
+                .body("page.number", equalTo(0));
+    }
+
+    @Test
+    void getRecommendationsHasOnlyActiveProducts() {
+        Product product = new Product("Hidden Test Burger", new BigDecimal("5.00"), "Test description", "Test");
+        product.setActive(false);
+        productRepository.save(product);
+
+        given().queryParam("size", 100)
+                .when().get("/api/v1/products/recommendations")
+                .then().statusCode(200)
+                .body("content.name", hasItem("Agua"))
+                .body("content.name", not(hasItem("Hidden Test Burger")));
+    }
+
+    @Test
+    void getRecommendationsWithAnInvalidIdReturns400() {
+        given().queryParam("exclude", "abc")
+                .when().get("/api/v1/products/recommendations")
+                .then().statusCode(400)
+                .contentType("application/problem+json");
     }
 
     @Test

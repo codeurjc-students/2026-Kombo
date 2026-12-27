@@ -360,6 +360,16 @@ Each entry covers one working session with one goal. It separates what the autho
 - **Checks:** linter, build, unit tests of the client, unit, integration and system tests of the server (MySQL with Testcontainers), client integration tests against the real REST API, every Selenium test, and the page checked in a browser at 390, 768 and 1280 px. The Docker image was not built. The changes were left unstaged, pending the author's review.
 - **Context files:** `CLAUDE.md`, `docs/methodology.md`, `docs/analysis.md`, the URJC guide.
 
+### K-41 - Recommendations in the cart
+
+- **Date:** 23 December 2026.
+- **Tool:** `claude-opus-5-6`, configuration C.
+- **Author:** did the sales charts first so that the recommendations could use their data, and defined the feature: a *Te puede interesar* section below the products of the cart with the active products that sell the most at that hour of the day and are not in it, the next ones when the best-selling ones are already in the cart, the cards of the home page, and the customization of the kombos and sides that already exists.
+- **AI support:** wrote the query, `GET /api/v1/products/recommendations`, the `CartRecommendations` component, the tests of the six types, OpenAPI, Postman and the documentation.
+- **Checks:** linter, build, unit tests of the client, `mvn verify` of the server (unit, integration and system tests with MySQL in Testcontainers), client integration tests against the real REST API and every Selenium test; the order of the recommendations compared with a direct SQL query, and the page checked in a browser at 390, 768 and 1280 px. The changes were left unstaged in the branch `add-cart-recommendations`, pending the author's review.
+- **Context files:** `CLAUDE.md`, `docs/analysis.md`, `images/cartPage.png`, the URJC guide.
+
+
 ## Template for new entries
 
 ### K-NN - Goal in a few words

@@ -1,5 +1,7 @@
 package es.urjc.kombo.controller;
 
+import java.util.List;
+
 import org.springframework.core.io.Resource;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
@@ -33,6 +35,15 @@ public class ProductController {
             @RequestParam(required = false) String search,
             @PageableDefault(size = 10, sort = "id") Pageable pageable) {
         return new PagedModel<>(productService.findActive(category, search, pageable));
+    }
+
+    // Recommendations of the cart: the active products that are not in it (exclude), the best-selling ones at this hour
+    // of the day first. For example:
+    // GET /api/v1/products/recommendations?exclude=1&exclude=4&page=0&size=4
+    @GetMapping("/recommendations")
+    public PagedModel<ProductDTO> getRecommendations(@RequestParam(defaultValue = "") List<Long> exclude,
+            @PageableDefault(size = 4) Pageable pageable) {
+        return new PagedModel<>(productService.findRecommended(exclude, pageable));
     }
 
     @GetMapping("/{id}")

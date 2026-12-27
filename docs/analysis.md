@@ -311,7 +311,7 @@ The ingredients used by a combo are the sum of the ingredients of the default pr
 
 
 ## Advanced query algorithm
-- **Cart recommendations**: users will be recommended products they can buy based on the products most often bought together with the ones already in the cart.
+- **Cart recommendations**: users will be recommended the products that sell the most at the current hour of the day and are not in the cart yet. The database adds up the units of each active product in the paid orders, not cancelled, of the last 30 days that were placed at that hour, and sorts the products by them; the ones that sell the same (also the ones not sold at that hour) are sorted by their units at any hour, and then by name. When the best-selling products are already in the cart, the next ones are recommended. At first the algorithm was going to use the products most often bought together with the ones of the cart; it was changed in version 0.2 to use the same data as the sales charts by hour.
 
 
 ## Charts

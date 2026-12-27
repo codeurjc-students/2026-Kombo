@@ -41,10 +41,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Sample data: about 550 finished orders of the last two months and the cost of the ingredients.
 - Unit, integration and system tests of the sales, and Postman requests for them.
 
+- *Te puede interesar* section in the cart: the 4 best-selling products at the current hour that are not in the cart (sales of the last 30 days), with the same cards as the menu, so they are added from there, with their size, choices and changes. When a product is added, the next best-selling one takes its place. An empty cart has the section too. REST API: `GET /api/v1/products/recommendations?exclude=`, sorted by the database with the same orders as the sales charts.
+- Unit, integration and system tests of the recommendations, and Postman requests for them.
+
 ### Changed
 
 - Plan of version 0.2: welcome email on sign-up added as a second complementary technology (26 December), and no deployment, because the author takes a double degree and the deployment is the subject of her second Final Degree Project (section 10 of the guide).
 - Schedule: the pending tasks of Phase 4 moved after the delay (release 0.2.0 on 28 December), the checkpoint removed and Phase 5 moved to 29 December – 4 January. *Clear the cart when the user changes* and the open kombos and sizes marked as done.
+- Cart recommendations: they are the best-selling products at the current hour.
 - `POST` and `PUT /api/v1/admin/ingredients` require `unitCost`.
 - The Docker image uses the time zone of Madrid (`TZ`), so the orders keep the local hour (it was UTC).
 - Schedule: the sales charts done on 22 December and the cash register closing moved to 23 December.
