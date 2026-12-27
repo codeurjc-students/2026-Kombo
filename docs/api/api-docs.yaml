@@ -933,6 +933,33 @@ paths:
               schema:
                 type: string
                 format: binary
+  /api/v1/products/recommendations:
+    get:
+      tags:
+      - product-controller
+      operationId: getRecommendations
+      parameters:
+      - name: exclude
+        in: query
+        required: false
+        schema:
+          type: array
+          default: []
+          items:
+            type: integer
+            format: int64
+      - name: pageable
+        in: query
+        required: true
+        schema:
+          $ref: "#/components/schemas/Pageable"
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PagedModelProductDTO"
   /api/v1/orders/{id}/ticket:
     get:
       tags:

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.groups.Tuple.tuple;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -11,6 +12,7 @@ import static org.mockito.Mockito.when;
 
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -19,12 +21,14 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mapstruct.factory.Mappers;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -121,6 +125,28 @@ class ProductServiceTest {
         Page<ProductDTO> result = productService.findActive(" ", "", pageable);
 
         assertThat(result.getContent()).extracting(ProductDTO::name).containsExactly("Test Burger");
+    }
+
+    // The recommendations are the ones of the current hour, with the sales of the last 30 days and always in the order
+    // of the sales (the sort of the request is not used)
+    @Test
+    void findRecommendedAsksForTheBestSellingProductsOfThisHour() {
+        List<Product> products = List.of(new Product("Test Drink", new BigDecimal("2.70"), "Test description", "Drinks"));
+        ArgumentCaptor<Integer> hour = ArgumentCaptor.forClass(Integer.class);
+        ArgumentCaptor<LocalDateTime> start = ArgumentCaptor.forClass(LocalDateTime.class);
+        ArgumentCaptor<LocalDateTime> end = ArgumentCaptor.forClass(LocalDateTime.class);
+        Pageable firstFour = PageRequest.of(0, 4);
+        when(productRepository.findRecommended(eq(List.of(1L, 3L)), hour.capture(), start.capture(), end.capture(),
+                eq(firstFour))).thenReturn(new PageImpl<>(products, firstFour, 1));
+        LocalDateTime before = LocalDateTime.now();
+
+        Page<ProductDTO> result = productService.findRecommended(List.of(1L, 3L),
+                PageRequest.of(0, 4, Sort.by("price")));
+
+        assertThat(result.getContent()).extracting(ProductDTO::name).containsExactly("Test Drink");
+        assertThat(end.getValue()).isBetween(before, LocalDateTime.now());
+        assertThat(hour.getValue()).isEqualTo(end.getValue().getHour());
+        assertThat(start.getValue()).isEqualTo(end.getValue().minusDays(30));
     }
 
     @Test

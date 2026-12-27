@@ -1,5 +1,6 @@
 import { Alert, Button, Col, Row } from 'react-bootstrap';
 import { Link, useLocation } from 'react-router';
+import CartRecommendations from '../components/CartRecommendations';
 import LineDetails from '../components/LineDetails';
 import OrderSummary from '../components/OrderSummary';
 import { useAuth } from '../context/AuthContext';
@@ -9,10 +10,21 @@ import useCartPrices from '../hooks/useCartPrices';
 import useSettings from '../hooks/useSettings';
 import { formatPrice } from '../utils/format';
 
+// Page of the cart: the cart, also when it is empty, and the recommendations below. They are outside CartContent so the
+// section stays on the page (it is not loaded from scratch) when the first product is added to an empty cart.
+export default function CartPage() {
+  return (
+    <>
+      <CartContent />
+      <CartRecommendations />
+    </>
+  );
+}
+
 // Cart: change the units, remove lines and see the subtotal. Each line shows its size and the products chosen in an
 // open kombo; the prices are the ones calculated by the server, which prices the cart again when the page opens.
 // The delivery type is chosen in the checkout, so the cart only explains the delivery cost of home deliveries.
-export default function CartPage() {
+function CartContent() {
   const { items, subtotal, updateQuantity, removeItem } = useCart();
   const { user } = useAuth();
   const { settings } = useSettings();

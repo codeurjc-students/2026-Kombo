@@ -274,6 +274,74 @@
           "response": []
         },
         {
+          "name": "Get the recommendations of a cart",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/products/recommendations?exclude=1&exclude=4",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products",
+                "recommendations"
+              ],
+              "query": [
+                {
+                  "key": "exclude",
+                  "value": "1"
+                },
+                {
+                  "key": "exclude",
+                  "value": "4"
+                }
+              ]
+            },
+            "description": "Returns the 4 active products that sell the most at the current hour of the day (sales of the last 30 days) without the ones of `exclude`, the products of the cart. `size` and `page` ask for more."
+          },
+          "response": []
+        },
+        {
+          "name": "Get the recommendations with an invalid id (400)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/products/recommendations?exclude=abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products",
+                "recommendations"
+              ],
+              "query": [
+                {
+                  "key": "exclude",
+                  "value": "abc"
+                }
+              ]
+            },
+            "description": "The ids of `exclude` are numbers."
+          },
+          "response": []
+        },
+        {
           "name": "Get product detail",
           "request": {
             "method": "GET",

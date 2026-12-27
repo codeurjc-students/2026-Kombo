@@ -33,6 +33,14 @@ export async function getProducts() {
   return page.content;
 }
 
+// Recommendations of the cart: a page of the best-selling products at this hour, without the ones of the cart
+// (excludedIds)
+export function getRecommendations(excludedIds, size = 4) {
+  const params = new URLSearchParams({ size });
+  excludedIds.forEach((id) => params.append('exclude', id));
+  return apiFetch(`${PRODUCTS_PATH}/recommendations?${params}`);
+}
+
 export function getProduct(id) {
   return apiFetch(`${PRODUCTS_PATH}/${id}`);
 }
