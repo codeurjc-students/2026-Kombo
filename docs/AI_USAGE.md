@@ -369,6 +369,15 @@ Each entry covers one working session with one goal. It separates what the autho
 - **Checks:** linter, build, unit tests of the client, `mvn verify` of the server (unit, integration and system tests with MySQL in Testcontainers), client integration tests against the real REST API and every Selenium test; the order of the recommendations compared with a direct SQL query, and the page checked in a browser at 390, 768 and 1280 px. The changes were left unstaged in the branch `add-cart-recommendations`, pending the author's review.
 - **Context files:** `CLAUDE.md`, `docs/analysis.md`, `images/cartPage.png`, the URJC guide.
 
+### K-42 - Bugs found by SonarQube Cloud
+
+- **Date:** 27 December 2026.
+- **Tool:** `claude-opus-5-6`, configuration C.
+- **Author:** created the branch `fix-sonarcloud-bugs`, reviewed the analysis of SonarQube Cloud and gave the list of issues to fix with their code.
+- **AI support:** fixed the issues in `SampleDataLoader`, `TicketFileDTO`, `TicketService`, `AccountForms`, `AdminProductsPage`, `ComboFormPage`, `ProductFormPage` and `checkoutValidation`. In `TicketService` it did not follow the suggested cast to `double`, because the integer division is intended (whole lines of text). It wrote the tests of `TicketFileDTO` and of the email pattern, and updated the changelog and the schedule.
+- **Checks:** linter, build and unit tests of the client, and `mvn verify` of the server (unit, integration and system tests with MySQL in Testcontainers). The client integration tests, the Selenium tests and the SonarQube Cloud analysis were not run. The changes were left unstaged, pending the author's review.
+- **Context files:** `CLAUDE.md`.
+
 
 ## Template for new entries
 

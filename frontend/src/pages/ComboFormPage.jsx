@@ -128,7 +128,7 @@ function ComboForm({ combo, products }) {
         defaultProductId: Number(group.defaultProductId),
       })),
     };
-    save(() => (combo ? updateCombo(combo.id, request) : createCombo(request)), file);
+    void save(() => (combo ? updateCombo(combo.id, request) : createCombo(request)), file);
   }
 
   const title = combo ? `Modificar ${combo.name}` : 'Nuevo kombo';

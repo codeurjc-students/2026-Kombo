@@ -69,6 +69,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - The window of a product in active kombos lets the administrator remove it again, with a new price for the kombo, from every kombo that keeps at least 2 products: a group where it is the only option is removed, and where it is the default product the first option left takes its place. *Desactivar kombo* is only offered when the kombo would keep fewer than 2 products.
 - A deactivated kombo can be activated again when a deactivated product is only one of the options of a group (it is not offered); only a deactivated default product or a group without active options block it. The result of activating or deactivating a product is shown in its card, so it is seen wherever the card is.
+- SonarQube Cloud issues fixed: the promises of the account, product and kombo forms marked with `void` (their errors were already shown), the pattern of the email without backtracking (a domain that starts with a dot is now rejected), `equals`, `hashCode` and `toString` of `TicketFileDTO` with the content of the array, the whole lines of the height of the ticket calculated as an integer, and the random numbers of the sample orders marked as safe.
 
 ### Removed
 

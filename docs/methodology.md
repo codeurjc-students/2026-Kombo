@@ -80,6 +80,7 @@ gantt
     More sample data                                 :done, f4h, 2026-12-22, 1d
     Dashboard and charts                             :done, f4j, 2026-12-22, 1d
     Recommendations in the cart                      :done, f4v, 2026-12-23, 1d
+    SonarQube Cloud issues fixed                     :done, f4w, 2026-12-27, 1d
     Side panel with the current order                :f4k, 2026-12-25, 1d
     Welcome email on sign-up                         :f4u, 2026-12-26, 1d
     Quality review                                   :f4o, 2026-12-26, 1d

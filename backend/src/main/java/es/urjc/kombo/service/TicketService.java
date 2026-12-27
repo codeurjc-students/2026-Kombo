@@ -239,7 +239,9 @@ public class TicketService {
     private static float heightFor(Order order) {
         float lines = 0;
         for (OrderLine line : order.getLines()) {
-            lines += 14 + 9 * (detailsOf(line).length() / 42 + 1);
+            // Whole lines of text, of 42 characters each
+            int detailLines = detailsOf(line).length() / 42 + 1;
+            lines += 14 + 9 * detailLines;
         }
         return 275 + lines;
     }

@@ -91,7 +91,7 @@ export default function AdminProductsPage() {
           onKomboChanged={(saved) => setChanged((current) => ({ ...current, [saved.id]: saved }))}
           onDeactivateProduct={() => {
             setBlocked(null);
-            toggleActive(blocked.product);
+            void toggleActive(blocked.product);
           }}
         />
       )}
@@ -198,7 +198,7 @@ function KomboOfProductRow({ kombo, product, onSaved }) {
       return;
     }
     const choiceGroups = choiceGroupsRequest(groupsLeft);
-    save(() =>
+    void save(() =>
       updateCombo(kombo.id, {
         name: kombo.name,
         price: parsePrice(price),

@@ -144,13 +144,13 @@ export function PictureForm({ user, upload, remove, onSaved, own = true }) {
     const fileError = validateImageFile(file);
     setError(fileError);
     if (!fileError) {
-      run(() => upload(file), own ? 'Tu foto se ha guardado.' : 'La foto se ha guardado.',
+      void run(() => upload(file), own ? 'Tu foto se ha guardado.' : 'La foto se ha guardado.',
         `No hemos podido guardar ${own ? 'tu' : 'la'} foto. Inténtalo de nuevo.`);
     }
   }
 
   function handleDelete() {
-    run(remove, own ? 'Tu foto se ha quitado.' : 'La foto se ha quitado.',
+    void run(remove, own ? 'Tu foto se ha quitado.' : 'La foto se ha quitado.',
       `No hemos podido quitar ${own ? 'tu' : 'la'} foto. Inténtalo de nuevo.`);
   }
 
@@ -227,7 +227,7 @@ export function AddressesForm({ user, save: saveAddresses, onSaved, own = true }
 
   function handleDelete(address) {
     setError(null);
-    save(addresses.filter((saved) => saved !== address), 'Dirección borrada.');
+    void save(addresses.filter((saved) => saved !== address), 'Dirección borrada.');
   }
 
   return (

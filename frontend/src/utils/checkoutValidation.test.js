@@ -25,6 +25,13 @@ describe('validateCheckout', () => {
     expect(Object.keys(errors)).toEqual(['name', 'email', 'phone']);
   });
 
+  it('accepts an email with subdomains and rejects a domain without a dot in the middle', () => {
+    expect(validateCheckout({ ...VALID, email: 'ana.perez@alumnos.urjc.es' }, TODAY)).toEqual({});
+    for (const email of ['ana', 'ana@example', 'ana@.com', 'ana@example.', 'ana@@example.com', 'a na@example.com']) {
+      expect(Object.keys(validateCheckout({ ...VALID, email }, TODAY))).toEqual(['email']);
+    }
+  });
+
   it('asks only for the name of the customer in a counter order, without card data', () => {
     const counterOrder = { ...VALID, email: '', phone: '', cardNumber: '', cardExpiry: '', cardCvv: '' };
 
