@@ -158,7 +158,7 @@ function ProductForm({ product, ingredients }) {
         defaultIngredientId: Number(group.defaultIngredientId),
       })),
     };
-    save(() => (product ? updateProduct(product.id, request) : createProduct(request)), file);
+    void save(() => (product ? updateProduct(product.id, request) : createProduct(request)), file);
   }
 
   const title = product ? `Modificar ${product.name}` : 'Nuevo producto';

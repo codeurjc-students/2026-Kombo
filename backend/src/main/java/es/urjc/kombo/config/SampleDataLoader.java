@@ -253,7 +253,8 @@ public class SampleDataLoader implements CommandLineRunner {
 
     // Finished orders of anonymous users in the last two months, until yesterday, for the charts of the sales. There
     // are more on Fridays and weekends and at lunch and dinner time. The random numbers have a fixed seed, so every
-    // new database has the same pattern of orders.
+    // new database has the same pattern of orders. Random is safe here: it only invents sample orders, nothing secret.
+    @SuppressWarnings("java:S2245")
     private void createPastOrders() {
         Random random = new Random(PAST_ORDERS_SEED);
         LocalDate today = LocalDate.now(ZoneId.systemDefault());
