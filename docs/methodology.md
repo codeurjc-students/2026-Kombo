@@ -82,7 +82,7 @@ gantt
     Recommendations in the cart                      :done, f4v, 2026-12-23, 1d
     SonarQube Cloud issues fixed                     :done, f4w, 2026-12-27, 1d
     Side panel with the current order                :f4k, 2026-12-25, 1d
-    Welcome email on sign-up                         :f4u, 2026-12-26, 1d
+    Welcome email on sign-up                         :done, f4u, 2026-12-27, 1d
     Quality review                                   :f4o, 2026-12-26, 1d
     Documentation, video and release 0.2.0           :f4p, 2026-12-27, 2d
     Release 0.2.0                                    :milestone, f4r, 2026-12-28, 0d

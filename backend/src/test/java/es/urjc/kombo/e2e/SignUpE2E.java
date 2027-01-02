@@ -22,6 +22,7 @@ class SignUpE2E extends E2ETestSupport {
         openUserMenu();
         assertThat(driver.findElement(By.cssSelector(".navbar")).getText()).contains("Ana", "Cliente", "Cerrar sesión");
         assertThat(driver.findElement(By.tagName("main")).getText()).contains(email);
+        waitForWelcomeEmail(email);
     }
 
     @Test

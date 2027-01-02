@@ -378,6 +378,15 @@ Each entry covers one working session with one goal. It separates what the autho
 - **Checks:** linter, build and unit tests of the client, and `mvn verify` of the server (unit, integration and system tests with MySQL in Testcontainers). The client integration tests, the Selenium tests and the SonarQube Cloud analysis were not run. The changes were left unstaged, pending the author's review.
 - **Context files:** `CLAUDE.md`.
 
+### K-43 - Welcome email on sign-up
+
+- **Date:** 27 December 2026.
+- **Tool:** `claude-opus-5-6`, configuration C.
+- **Author:** defined the feature: an email that welcomes the customer to the website, sent only when they create a new account. After reviewing it, she changed its text and asked to send it also to the users created by the administrator.
+- **AI support:** drafted the text of the issue and wrote `EmailService`, its call after the sign up, the configuration, the tests and the documentation. Then it extended the email to the accounts created by the administrator, with a text for the employees.
+- **Checks:** `mvn verify` of the server (unit, integration and system tests with MySQL and Mailpit in Testcontainers), client integration tests against the real REST API (not repeated after the last change), every Selenium test, the email checked in a picture, and a sign up with the SMTP server stopped. The client did not change. The Docker image was not built and no real email was sent (for example with Gmail). The changes were left unstaged, pending the author's review.
+- **Context files:** `CLAUDE.md`, `docs/analysis.md`, `docs/features.md`, `docs/methodology.md`.
+
 
 ## Template for new entries
 

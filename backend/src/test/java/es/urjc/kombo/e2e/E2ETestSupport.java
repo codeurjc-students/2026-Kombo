@@ -1,5 +1,7 @@
 package es.urjc.kombo.e2e;
 
+import static io.restassured.RestAssured.given;
+
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -25,6 +27,8 @@ import org.openqa.selenium.support.ui.WebDriverWait;
 abstract class E2ETestSupport {
 
     protected static final String BASE_URL = System.getProperty("e2e.baseUrl", "http://localhost:5173");
+    // Mailpit, the SMTP server of the Compose files
+    private static final String MAIL_URL = System.getProperty("e2e.mailUrl", "http://localhost:8025");
 
     private static final Path FAILURES_FOLDER = Path.of("target", "e2e-failures");
 
@@ -60,6 +64,18 @@ abstract class E2ETestSupport {
         options.setAcceptInsecureCerts(true);
         driver = new ChromeDriver(options);
         wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+    }
+
+    // Waits until the SMTP server has the welcome email of a new user, received only once
+    protected void waitForWelcomeEmail(String email) {
+        wait.withMessage("The welcome email has not arrived").until(browser -> welcomeEmailsOf(email) == 1);
+    }
+
+    private static int welcomeEmailsOf(String email) {
+        return given().queryParam("query", "to:" + email + " subject:\"Te damos la bienvenida a Kombo\"")
+                .when().get(MAIL_URL + "/api/v1/search")
+                .then().statusCode(200)
+                .extract().path("messages_count");
     }
 
     // The browser is closed by the watcher (not in @AfterEach) because JUnit calls the watcher after

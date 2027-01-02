@@ -307,7 +307,7 @@ The ingredients used by a combo are the sum of the ingredients of the default pr
 ## Complementary technology
 - **PDF order ticket generation** (OpenPDF, in the server): the ticket of each order will be generated in a PDF. It will contain the name of the restaurant, the order number, the products of the order and the price paid.
 
-- **Email sending** to users when they sign up on the website (a welcome email, version 0.2).
+- **Email sending** (Spring Mail, in the server): a new user receives a welcome email with their name when their account is created, by themselves (sign up) or by the administrator (customers and employees, each role with its text). It is only sent then, and it never contains the password.
 
 
 ## Advanced query algorithm

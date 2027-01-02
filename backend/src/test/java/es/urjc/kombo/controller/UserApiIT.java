@@ -2,6 +2,7 @@ package es.urjc.kombo.controller;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
@@ -11,6 +12,8 @@ import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 
 import java.io.IOException;
+import java.time.Duration;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,13 +23,18 @@ import org.springframework.boot.test.context.SpringBootTest.WebEnvironment;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.wait.strategy.Wait;
 
 import es.urjc.kombo.TestcontainersConfiguration;
 import es.urjc.kombo.repository.UserRepository;
 import es.urjc.kombo.security.JwtService;
 import io.restassured.http.ContentType;
 
-// System tests of the sign up and the account of the user: real server over HTTPS and database with the sample data
+// System tests of the sign up and the account of the user: real server over HTTPS, database with the sample data and
+// SMTP server (Mailpit), whose REST API gives the emails received
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 @Import(TestcontainersConfiguration.class)
 class UserApiIT {
@@ -39,6 +47,17 @@ class UserApiIT {
             {"name":"Luis","surname":"Gómez","email":"luis@kombo.com","password":"secret-password","role":"EMPLOYEE"}
             """;
 
+    private static final GenericContainer<?> MAILPIT = new GenericContainer<>("axllent/mailpit:v1.30")
+            .withExposedPorts(1025, 8025)
+            .waitingFor(Wait.forHttp("/readyz").forPort(8025));
+
+    @DynamicPropertySource
+    static void mailProperties(DynamicPropertyRegistry registry) {
+        MAILPIT.start();
+        registry.add("spring.mail.host", MAILPIT::getHost);
+        registry.add("spring.mail.port", () -> MAILPIT.getMappedPort(1025));
+    }
+
     @LocalServerPort
     private int port;
 
@@ -50,6 +69,8 @@ class UserApiIT {
         ApiTestSupport.configureHttps(port);
         userRepository.findByEmail("ana@example.com").ifPresent(userRepository::delete);
         userRepository.findByEmail("luis@kombo.com").ifPresent(userRepository::delete);
+        given().baseUri(mailpitUrl()).port(MAILPIT.getMappedPort(8025)).when().delete("/api/v1/messages")
+                .then().statusCode(200);
     }
 
     @Test
@@ -68,6 +89,30 @@ class UserApiIT {
                 .then().statusCode(200)
                 .body("id", equalTo(id))
                 .body("name", equalTo("Ana"));
+    }
+
+    // The email is sent in another thread, so the test waits for it
+    @Test
+    void everyNewAccountReceivesOneWelcomeEmail() {
+        String adminToken = adminToken();
+        given().cookie(JwtService.COOKIE_NAME, adminToken).contentType(ContentType.JSON).body(NEW_EMPLOYEE)
+                .when().post("/api/v1/admin/users")
+                .then().statusCode(201);
+        signUpAna();
+        // The accounts that are not created send nothing
+        given().cookie(JwtService.COOKIE_NAME, adminToken).contentType(ContentType.JSON).body(NEW_EMPLOYEE)
+                .when().post("/api/v1/admin/users")
+                .then().statusCode(409);
+        given().contentType(ContentType.JSON).body(NEW_USER).when().post("/api/v1/users").then().statusCode(409);
+
+        await().atMost(Duration.ofSeconds(10)).until(() -> emailsReceived().size() >= 2);
+        // Some time for an email that should not be sent
+        await().during(Duration.ofSeconds(1)).atMost(Duration.ofSeconds(3)).until(() -> emailsReceived().size() == 2);
+        assertThat(emailsReceived()).containsExactlyInAnyOrder("ana@example.com", "luis@kombo.com");
+        given().baseUri(mailpitUrl()).port(MAILPIT.getMappedPort(8025)).when().get("/api/v1/message/latest")
+                .then().statusCode(200)
+                .body("Subject", equalTo("Te damos la bienvenida a Kombo"))
+                .body("From.Address", equalTo("no-reply@kombo.com"));
     }
 
     @Test
@@ -370,6 +415,17 @@ class UserApiIT {
                 .when().post("/api/v1/admin/users")
                 .then().statusCode(403);
         assertThat(userRepository.findByEmail("luis@kombo.com")).isEmpty();
+    }
+
+    private static String mailpitUrl() {
+        return "http://" + MAILPIT.getHost();
+    }
+
+    // Address of the recipient of each email received by the SMTP server
+    private static List<String> emailsReceived() {
+        return given().baseUri(mailpitUrl()).port(MAILPIT.getMappedPort(8025)).when().get("/api/v1/messages")
+                .then().statusCode(200)
+                .extract().path("messages.collect { it.To[0].Address }");
     }
 
     private static String adminToken() {

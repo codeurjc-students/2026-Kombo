@@ -44,6 +44,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - *Te puede interesar* section in the cart: the 4 best-selling products at the current hour that are not in the cart (sales of the last 30 days), with the same cards as the menu, so they are added from there, with their size, choices and changes. When a product is added, the next best-selling one takes its place. An empty cart has the section too. REST API: `GET /api/v1/products/recommendations?exclude=`, sorted by the database with the same orders as the sales charts.
 - Unit, integration and system tests of the recommendations, and Postman requests for them.
 
+- Welcome email for the new users (complementary technology): `EmailService` sends it with Spring Mail, in plain text and HTML, when a customer signs up and when the administrator creates a customer or an employee (with a text for each role). It is sent in another thread, and an error of the SMTP server does not affect the new account.
+- Mailpit, a test SMTP server that shows the emails at http://localhost:8025, in the three Compose files, and the `KOMBO_MAIL_*` variables to use a real SMTP server.
+- Unit, system and UI tests of the welcome email.
+
 ### Changed
 
 - Plan of version 0.2: welcome email on sign-up added as a second complementary technology (26 December), and no deployment, because the author takes a double degree and the deployment is the subject of her second Final Degree Project (section 10 of the guide).
