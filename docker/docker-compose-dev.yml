@@ -24,6 +24,13 @@ services:
       retries: 30
       start_period: 20s
 
+  # Test SMTP server: it delivers nothing, the emails are read at http://localhost:8025 (only from this computer)
+  mail:
+    image: axllent/mailpit:v1.30
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
+
   app:
     image: deliaml10/kombo:dev
     # Paths relative to this file: the build context is the root of the repository
@@ -44,6 +51,11 @@ services:
       KOMBO_JWT_SECRET: ${KOMBO_JWT_SECRET:-kombo-local-only-jwt-secret-change-it-on-a-server}
       KOMBO_SSL_KEY_STORE_PASSWORD: ${KOMBO_SSL_KEY_STORE_PASSWORD:-kombo-local-keystore}
       KOMBO_SAMPLEDATA_ENABLED: ${KOMBO_SAMPLEDATA_ENABLED:-true}
+      KOMBO_MAIL_HOST: ${KOMBO_MAIL_HOST:-mail}
+      KOMBO_MAIL_PORT: ${KOMBO_MAIL_PORT:-1025}
+      KOMBO_MAIL_USERNAME: ${KOMBO_MAIL_USERNAME:-}
+      KOMBO_MAIL_PASSWORD: ${KOMBO_MAIL_PASSWORD:-}
+      KOMBO_MAIL_FROM: ${KOMBO_MAIL_FROM:-Kombo <no-reply@kombo.com>}
     volumes:
       - certs:/app/certs
 

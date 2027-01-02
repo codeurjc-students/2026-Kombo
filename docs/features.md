@@ -46,7 +46,7 @@ Features of the application by priority and type of user. ✅ means implemented 
 - ✅ Recommendations section in the cart (*Te puede interesar*): the best-selling products at the current hour that are not in the cart, added from there with the same cards as the menu. When one is added, the next best-selling one takes its place. They are also shown when the cart is empty.
 - ⬜ Drop-down side panel to see the current order without leaving the page.
 - ✅ Download of the order ticket in PDF, made by the server, from the confirmation (also without a session) and the detail of the order.
-- ⬜ Welcome email when a new customer signs up (complementary technology).
+- ✅ Welcome email when an account is created, by the customer who signs up or by the administrator (complementary technology).
 
 **Registered user**
 

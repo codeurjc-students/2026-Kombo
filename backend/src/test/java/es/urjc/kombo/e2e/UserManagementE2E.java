@@ -19,6 +19,7 @@ class UserManagementE2E extends E2ETestSupport {
         String email = "ui-employee-" + System.currentTimeMillis() + "@kombo.com";
         logIn("admin@kombo.com", "admin");
         createEmployee(email);
+        waitForWelcomeEmail(email);
 
         logOut();
         wait.until(ExpectedConditions.textToBePresentInElementLocated(By.cssSelector(".navbar"), "Iniciar sesión"));

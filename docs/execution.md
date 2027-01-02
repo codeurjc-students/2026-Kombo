@@ -13,14 +13,14 @@ Only Docker is needed:
 
 ## Running the application
 
-The application is published in DockerHub as a Docker Compose file ([`deliaml10/kombo-compose`](https://hub.docker.com/r/deliaml10/kombo-compose/tags)) that runs two containers: the application ([`deliaml10/kombo`](https://hub.docker.com/r/deliaml10/kombo/tags)) and a MySQL 8.4 database. Run it from any folder:
+The application is published in DockerHub as a Docker Compose file ([`deliaml10/kombo-compose`](https://hub.docker.com/r/deliaml10/kombo-compose/tags)) that runs the application ([`deliaml10/kombo`](https://hub.docker.com/r/deliaml10/kombo/tags)), a MySQL 8.4 database and, from version 0.2, a test email server (Mailpit). Run it from any folder:
 
 ```
 docker compose -f oci://docker.io/deliaml10/kombo-compose:latest up -d
 ```
 
 - `latest` is the last published version. To run a specific version, use its tag instead (the tags are listed in DockerHub and in the [changelog](../CHANGELOG.md)), for example `kombo-compose:0.1`.
-- The first time, Docker downloads the images, so it takes a few minutes. The application is ready when `docker compose -f oci://docker.io/deliaml10/kombo-compose:latest ps` shows both containers running.
+- The first time, Docker downloads the images, so it takes a few minutes. The application is ready when `docker compose -f oci://docker.io/deliaml10/kombo-compose:latest ps` shows all the containers running.
 
 Open **https://localhost**. The certificate is self-signed (it is generated when the container starts for the first time), so the browser shows a warning: choose *Advanced* → *Continue to localhost*.
 
@@ -41,7 +41,7 @@ The first time the application starts with an empty database, it loads sample da
 | Employee | `employee@kombo.com` | `employee` |
 | Administrator | `admin@kombo.com` | `admin` |
 
-Anonymous users can see the menu and place orders without logging in, and new customers can sign up.
+Anonymous users can see the menu and place orders without logging in, and new customers can sign up. From version 0.2 every new user receives a welcome email: by default it is not delivered, it is shown at http://localhost:8025 (to send real emails, see the `KOMBO_MAIL_*` variables in [Configuration](development-guide.md#configuration-environment-variables)).
 
 ## Running without the sample data
 

@@ -33,6 +33,7 @@ import es.urjc.kombo.dto.SignUpRequestDTO;
 import es.urjc.kombo.dto.UserDTO;
 import es.urjc.kombo.security.JwtService;
 import es.urjc.kombo.security.KomboUserDetails;
+import es.urjc.kombo.service.EmailService;
 import es.urjc.kombo.service.OrderService;
 import es.urjc.kombo.service.UserService;
 import jakarta.validation.Valid;
@@ -48,11 +49,14 @@ public class UserController {
     private final UserService userService;
     private final OrderService orderService;
     private final JwtService jwtService;
+    private final EmailService emailService;
 
-    public UserController(UserService userService, OrderService orderService, JwtService jwtService) {
+    public UserController(UserService userService, OrderService orderService, JwtService jwtService,
+            EmailService emailService) {
         this.userService = userService;
         this.orderService = orderService;
         this.jwtService = jwtService;
+        this.emailService = emailService;
     }
 
     // Only the administrator (rule in SecurityConfig)
@@ -64,9 +68,11 @@ public class UserController {
     // Sign up of a new customer (public, rule in SecurityConfig). Answers 201 with the new user and its URL
     // in the Location header, 400 if a field is not valid and 409 if the email is already registered.
     // It does not log in: the client calls POST /api/v1/auth/login afterwards.
+    // The welcome email is sent when the account is already saved in the database.
     @PostMapping
     public ResponseEntity<UserDTO> signUp(@Valid @RequestBody SignUpRequestDTO request) {
         UserDTO user = userService.signUp(request);
+        emailService.sendWelcome(user);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}").buildAndExpand(user.id()).toUri();
         return ResponseEntity.created(location).body(user);
     }
